@@ -530,18 +530,7 @@ function detectDivergence(
 }
 
 function confirmWindows(n: number, events: DivEvent[], kind: 'TOP' | 'BOT') {
-  const active: boolean[] = new Array(n).fill(false);
-  const idxAt: number[] = new Array(n).fill(-1);
-  const confirmDays = new Set(events.filter(e => e.kind === kind && e.fullConfirm).map(e => e.idx));
-  let last = -1;
-  for (let i = 0; i < n; i++) {
-    if (confirmDays.has(i)) last = i;
-    if (last >= 0 && i - last <= 20) {
-      active[i] = true;
-      idxAt[i] = last;
-    }
-  }
-  return { active, idxAt };
+  return windowFromDays(n, events.filter(e => e.kind === kind && e.fullConfirm).map(e => e.idx));
 }
 
 function windowFromDays(n: number, dayIdxs: number[]) {
