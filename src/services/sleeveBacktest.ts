@@ -740,23 +740,7 @@ const REASON_LABELS: Record<string, string> = {
   FULL_CLEAR: '全清出場',
   WEEKLY_BREAK_TRIM: '週線突變減倉',
   DIR_FLIP_UP: '反彈出場（方向翻上）',
-  DIR_FLIP_DOWN: '出場（方向翻下）',
-  TP_3: '固定止賺 3%（日中高穿買入價 +3% 即沽）',
-  TP_5: '固定止賺 5%（日中高穿買入價 +5% 即沽）',
-  TP_SL: '固定止蝕 -8%（日中低穿買入價 -8% 即沽）',
-  TP_MAXHOLD: '持有期上限到期沽出',
-  TP_PARTIAL: '固定止賺沽一半（餘下一半跟原版出場）',
-  HYB_RSI2: '混合 RSI2 腿買入（R3＋轉色確認／按勢分流）',
-  HYB_COLOR: '混合轉色腿買入（轉紅＋RSI2 確認／按勢分流）',
-  WPR_BUY: 'Williams %R 買入（%R 上穿 -80 回升）',
-  WPR_BUY_SL: 'Williams %R 止蝕 -8%（日中低穿買入價 -8% 即沽）',
-  WPR_BUY_HOLD30: 'Williams %R 持有期上限（買入後 30 日收市沽）',
-  CCI_BUY: 'CCI 買入（CCI 升返穿 -100／趨勢版升穿 +100）',
-  CCI_BUY_SL: 'CCI 止蝕 -8%（日中低穿買入價 -8% 即沽）',
-  CCI_BUY_HOLD30: 'CCI 持有期上限（買入後 30 日收市沽）',
-  BB_BUY: '布林帶買入（收市跌穿下軌／收返入帶）',
-  BB_BUY_SL: '布林帶止蝕 -8%（日中低穿買入價 -8% 即沽）',
-  BB_BUY_HOLD30: '布林帶持有期上限（買入後 30 日收市沽）'
+  DIR_FLIP_DOWN: '出場（方向翻下）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
