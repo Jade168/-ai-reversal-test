@@ -877,7 +877,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'sell60' | 'sell' | 'sell60Engine' | 'sellEngine' | 'max60Engine' | 'max60' | 'max45' | 'max75' | 'max90' | 'max105' | 'max120' | 'max150' } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'max90' } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1010,15 +1010,7 @@ export function runSleeveBacktest(
     confSignal2 = 'CONF_BK70CROSSNOVCP';
     confSellArr = cf.map(s => s.atRsiSell);
     confMaxHold = 60;
-    if (opts.bkExit === 'sell60' || opts.bkExit === 'sell' || opts.bkExit === 'sell60Engine' || opts.bkExit === 'sellEngine') confSell2Arr = confSellArr;
-    if (opts.bkExit === 'sell60' || opts.bkExit === 'sell60Engine' || opts.bkExit === 'max60Engine' || opts.bkExit === 'max60') confSell2MaxHold = 60;
-    if (opts.bkExit === 'max45') confSell2MaxHold = 45;
-    if (opts.bkExit === 'max75') confSell2MaxHold = 75;
-    if (opts.bkExit === 'max90') confSell2MaxHold = 90;
-    if (opts.bkExit === 'max105') confSell2MaxHold = 105;
-    if (opts.bkExit === 'max120') confSell2MaxHold = 120;
-    if (opts.bkExit === 'max150') confSell2MaxHold = 150;
-    if (opts.bkExit === 'sell60' || opts.bkExit === 'sell' || opts.bkExit === 'max60' || opts.bkExit === 'max45' || opts.bkExit === 'max75' || opts.bkExit === 'max90' || opts.bkExit === 'max105' || opts.bkExit === 'max120' || opts.bkExit === 'max150') confSell2EngineExit = false;
+    if (opts.bkExit === 'max90') { confSell2MaxHold = 90; confSell2EngineExit = false; }
   }
   const tSleeve = simTSleeveMA(
     bars,
