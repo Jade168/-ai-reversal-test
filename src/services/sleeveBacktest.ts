@@ -877,7 +877,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'max90' } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'max90'; coreLockGate?: 'off' | 'monthly' | 'maxBuy0' } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -971,7 +971,18 @@ export function runSleeveBacktest(
   );
 
   // 雙袖模擬（VWAP 開關只傳入做 T 袖；關嗰陣 vwapSeries = null，行為同原版一樣）
-  const core = simCoreFrac(bars, machine.frac, machine.reasons, coreInit);
+  let coreFrac = machine.frac;
+  if (opts.coreLockGate === 'monthly' || opts.coreLockGate === 'maxBuy0') {
+    coreFrac = [];
+    let entered = false;
+    for (let i = 0; i < n; i++) {
+      const locked = opts.coreLockGate === 'monthly' ? !!verdictsByIdx[i]?.monthlyTopLock : (verdictsByIdx[i]?.maxBuyRatio ?? 1) <= 0;
+      if (machine.frac[i] <= 0) entered = false;
+      else if (!locked) entered = true;
+      coreFrac.push(entered ? machine.frac[i] : 0);
+    }
+  }
+  const core = simCoreFrac(bars, coreFrac, machine.reasons, coreInit);
   const upArr = machine.frac.map(f => f > 0);
   const bullDipGate = opts.bullDipGate ?? 'off';
   let bullDipAllow: boolean[] | null = null;
