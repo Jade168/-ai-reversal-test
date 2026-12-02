@@ -851,32 +851,7 @@ function maxDrawdownPct(eq: number[]): number {
 export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
-  // VWAP 開關：預設關（= 原版，一字不差）；開咗都只改做 T 袖，核心袖不變
-  // chaseGate 開關（試驗 1）：預設關；開咗只攔做T買入，核心袖不變
-  // minHoldDays（試驗 2）：預設 0 = 關；>0 時做T買入後該日數內方向翻轉唔沽（跌穿 -8% 除外）
-  // flipConfirm（試驗 3）：預設 0 = 關；>=2 時做T袖方向翻轉要連續該日數先沽
-  // sameDayCloseBuy（試驗 4）：預設關；開咗做T袖引擎買入訊號當日收市即買，唔等次日開市
-  // takeProfitPct（試驗 5）：預設 0 = 關；>0 時做T袖 ENGINE 倉固定止賺，詳見 simTSleeveMA
-  // trailingStopPct（試驗 6）：預設 0 = 關；>0 時做T袖 ENGINE 倉追蹤止賺，詳見 simTSleeveMA
-  // stageEntry／tierSize／atrSize（試驗 7）：買入端分注／調注碼，詳見 simTSleeveMA；全部預設關
-  // bullDipGate（試驗 8）：收緊 BULL_DIP，'off' 預設關；vol12／vol10／vol09／vol11／tfdr35／tfdr40／closeMid／vol12_tfdr35／vol10_tfdr35 詳見 simTSleeveMA
-  // stFilter／stExit（試驗 9）：SuperTrend 趨勢過濾／由升轉跌沽出，預設關；stPeriod 預設 10、stMult 預設 3.0（圖中預設）
-  // jwcMode（試驗 10）：金屋藏嬌，'off' 預設關；standaloneF／standaloneE／standaloneFConf／filterF，詳見 computeJwcSeries
-  // kdjMode（試驗 11）：程序化指標 KDJ，'off' 預設關；standalone（上穿 30 買＋調整沽）／standaloneNoExit（只買，唔用調整沽）／standalone60（上穿 30 或 60 買＋調整沽）／filter（ZLDN<30 或 5 日內上穿 30 先准引擎買）／momFilter（短期動能線>長期底線先准引擎買）／combo（成套組合：上穿 30 且動能紅柱買＋調整或動能轉綠沽）／comboNoExit（成套組合買，唔用附加沽）／comboTrend（成套組合：上穿 30 且三線向上買＋調整或動能轉綠沽）／comboTrendNoExit（成套組合三線向上買，唔用附加沽）／comboFilter（動能紅柱且三線向上先准引擎買），詳見 computeKdjSeries
-  // rsi2Mode（試驗 12）：Connors RSI(2)，'off' 預設關；combo（RSI2<10 買，引擎出場）／comboHold30（RSI2<10 買，引擎出場＋自身 -8% 止蝕／30 日上限）／comboFilter（RSI2<10 且收市>200 日線買，引擎出場）／comboFilterHold30（同上＋自身 -8% 止蝕／30 日上限）／comboFilter50／comboFilter100（鄰近均線穩健性：50／100 日線）／comboFilter8／comboFilter15（鄰近閾值穩健性：RSI2<8／<15 且收市>200 日線），詳見 computeRsi2Series
-  // indKind／indMode（試驗 14）：新開源短線指標通用腿，'off' 預設關；indKind wpr（Williams %R 上穿 -80）／cci（CCI 升返穿 -100）／cciTrend（CCI 升穿 +100，Lambert 趨勢）／bb（收市跌穿布林下軌）／bbReclaim（跌穿後收返入帶）；indMode combo（引擎出場）／comboHold30（引擎出場＋自身 -8% 止蝕／30 日上限），詳見 computeNewIndSeries
-  // hybridMode（試驗 13）：混合提煉，'off' 預設關；h1a／h1b／h1c／h1d／h1e／h2a／h2b／h2c／h3a／h3b／h3c／h4a／h4b／h4c／h4d，詳見 simTSleeveMA 試驗 13
-  // regimeMode（試驗 15）：程式本身勢提煉，'off' 預設關；rsiUp／rsiDn／rsiSplit／rsiSplitB／rsiSplitS4／rsiSplitH30／zUp／zDn／zSplit／zUpH30／zSplitH30，詳見 simTSleeveMA 試驗 15
-  // 消融試驗 19（第 1 條線）：zAllH30（轉色腿本身，唔限勢）／zNoDnqsxH30（剔除 DNQSX：ZLDN 上穿 30 買）／zMomH30（動能柱單獨：綠轉紅買），全部 REG_COLOR＋自身 -8%／30 日沽出
-  // mergeMode（試驗 16）：合併版，'off' 預設關；m1 = H3c＋SPLIT-B（RSI2-B 只喺非 S4＋S3/S4 ZBDS 腿），
-  // m1_50／m1_100／m1_8／m1_15 為 M1 穩健性鄰近版（RSI2 腿改用 buyB50／buyB100／buyB8／buyB15），詳見 simTSleeveMA 試驗 16
-  // confMode（試驗 17）：共振混合版五件套，'off' 預設關；腿 cnVb4／cnStrict13／cnLoose13／spDyn／
-  // spMulti／spTrend／spMr／mcsA／mcsB／mcsC／bk70x／bk80／bk70cross／fkA／fkB／fkAB（引擎出場）；
-  // 消融試驗 19（第 1 條線）：mcsA-A-noST／noWT／noWTx／noStoch／noADX／noATR／noEMA／noVol／noRegime（原文出場）、
-  // bk70cross-noVCP／noSqz／noVol／noMA／noRSI／noNR、spMulti-noTrend／noMR／noSFP、cnStrict13-noGZA／noWX／noVB4、
-  // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
-  // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
-  // 詳見 computeConfluenceSeries
+  // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
   opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'max90' } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
