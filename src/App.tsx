@@ -315,8 +315,11 @@ export const App: React.FC = () => {
       setTradeLogs(logs);
 
       // 雙袖版回測（2026-11-22 最終方案）：同現行版並存、獨立計算；出錯只會冇咗雙袖版，唔影響現行版
+      // 2026-12-02 推送 ATBK（T 袖重煉候選）：收市即買＋BULL_DIP 量縮閘 vol085＋AlphaTrend RSI A版＋BK-noVCP，
+      // 本地回測 T 袖總利潤 $5,021,310 → $54,475,359（+985%），逐隻 8/8 全贏原版，核心袖不變。
+      // 舊版還原：將下面 opts 改返 {} 即可。
       try {
-        setSleeveResult(runSleeveBacktest(dailyKlinesForTfdr, fund));
+        setSleeveResult(runSleeveBacktest(dailyKlinesForTfdr, fund, { sameDayCloseBuy: true, bullDipGate: 'vol085', confMode: 'atRsiBuy-A+bkNoVCP' }));
       } catch (sleeveErr) {
         console.warn('Sleeve backtest error:', sleeveErr);
         setSleeveResult(null);
