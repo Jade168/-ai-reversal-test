@@ -367,13 +367,13 @@ const FourTimeframeOverlayPiP: React.FC<{
                 </div>
                 <div className="flex flex-wrap gap-x-2">
                   <span className="text-sky-200">
-                    季50%:${(activeCandle.qMid50 ?? tsp.qMid50).toFixed(2)}
+                    季箱50%:${(activeCandle.qMid50 ?? tsp.qMid50).toFixed(2)}
                   </span>
                   <span className="text-slate-200">
-                    月50%:${(activeCandle.mMid50 ?? tsp.mMid50).toFixed(2)}
+                    月箱50%:${(activeCandle.mMid50 ?? tsp.mMid50).toFixed(2)}
                   </span>
                   <span className="text-emerald-300">
-                    週50%:${(activeCandle.wMid50 ?? tsp.wMid50).toFixed(2)}
+                    週箱50%:${(activeCandle.wMid50 ?? tsp.wMid50).toFixed(2)}
                   </span>
                 </div>
               </div>
