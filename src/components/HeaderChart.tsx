@@ -484,7 +484,6 @@ interface HeaderChartProps {
   isReplay: boolean;
   replayIndex: number;
   hologramLine?: number[];
-  onBarClick?: (bar: ModelBar) => void;
   timeframe?: string;
   supportLevels?: number[];
   resistanceLevels?: number[];
