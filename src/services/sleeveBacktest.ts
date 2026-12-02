@@ -6,7 +6,6 @@
 // 現行版計算完全唔受影響。執行：次日開市、單邊費用 0.25%、整數股、兩袖各自複利。
 import { buildFullPuzzleTimeline, OverlayPoint, PuzzleVerdict } from './puzzleDecisionEngine';
 import { RawKline } from '../types/quant';
-import { computeKdjSeries } from './kdj';
 import { computeRsi2Series } from './rsi2';
 import { computeConfluenceSeries } from './confluence';
 
@@ -193,17 +192,6 @@ function simTSleeveMA(
   // （≥ 1.0 倍）／vol09／vol11（鄰近閾值穩健性檢查）／tfdr35（dTfdr < 35 深超賣）／
   // tfdr40（鄰近閾值）／closeMid（收市仍在 20 日中線之下）。
   bullDipAllow: boolean[] | null = null,
-  // 試驗 11：程序化指標 KDJ——kdjBuy[i]=true 嗰日做T袖獨立買入（ZLDN 上穿 30，standalone60
-  // 仲包上穿 60；combo 版要加動能確認：combo／comboNoExit = 上穿 30 且動能紅柱（短期>長期）；
-  // comboTrend／comboTrendNoExit = 上穿 30 且三線向上（短期>中期>長期）；當日尾盤收市買，沽出照原版）；
-  // kdjAllow[i]=false 嗰日唔准引擎買入（filter：ZLDN<30 或 5 日內上穿 30；momFilter：短期動能線>長期底線；
-  // comboFilter：動能紅柱且三線向上先准買）；kdjExit[i]=true 嗰日做T袖 ENGINE 倉次日開市沽
-  // （DNQSX 上穿 ZLDN 且 DNQSX>80「調整」，只限 standalone／standalone60／combo／comboTrend；
-  // combo 版仲包動能柱轉綠 momDownCross）。
-  kdjBuy: boolean[] | null = null,
-  kdjAllow: boolean[] | null = null,
-  kdjExit: boolean[] | null = null,
-  kdjMode: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter' = 'off',
   // 試驗 12：Connors RSI(2)——rsi2Buy[i]=true 嗰日做T袖獨立買入（RSI2 < 10，comboFilter 仲要
   // 收市 > 200 日線；當日尾盤收市買，沽出：combo／comboFilter 照原版引擎出場；
   // comboHold30 另加自身 -8% 止蝕＋30 日上限，口徑同獨立 D 版一致）。
@@ -330,10 +318,7 @@ function simTSleeveMA(
         else if (confSellMaxHold > 0 && i - buyIdx >= confSellMaxHold) { sellMcsNow(close, 'MCS_MAX' + confSellMaxHold); tpHandled = true; }
       }
       if (!tpHandled && !(confSellMaxHold > 0 && openBuy?.signal === confSignal)) {
-      // 試驗 11：KDJ「調整」——DNQSX 上穿 ZLDN 且 DNQSX>80，做T袖 ENGINE 倉次日開市沽（附加沽出，行先於原版出場）
-      if (kdjExit != null && kdjExit[i] && origin === 'ENGINE') {
-        pending = { side: 'SELL', signal: 'KDJ_ADJ', mode: posMode ?? 'T', origin: 'ENGINE' };
-      } else if (posMode === 'REB') {
+      if (posMode === 'REB') {
         if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', origin: 'ENGINE' };
         else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
       } else {
@@ -359,22 +344,14 @@ function simTSleeveMA(
       };
       // 試驗 8：收緊 BULL_DIP——閘擋住嗰日就算 verdict 係 BULL_DIP_BUY 都唔買，留現金等下一個訊號
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
-      // 試驗 11：KDJ 過濾——filter／momFilter 唔准嗰日唔准引擎買入
-      const kdjBlocked = kdjAllow != null && !kdjAllow[i];
       if (up[i]) {
-        if (!bullDipBlocked && !kdjBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
+        if (!bullDipBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
           if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', origin: 'ENGINE' };
         }
       } else if (reboundEnabled) {
-        if (!kdjBlocked && v && v.signal === 'GOLDEN_BUY') {
+        if (v && v.signal === 'GOLDEN_BUY') {
           if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
         }
-      }
-      // 試驗 11：KDJ 獨立買入——引擎嗰日冇開倉先考慮；ZLDN 上穿 30（standalone60 仲包上穿 60）
-      // 當日尾盤收市買（A/B 全部用 sd 基礎，即係收市買）。
-      if (pending === null && shares === 0 && kdjBuy != null && kdjBuy[i] && (kdjMode === 'standalone' || kdjMode === 'standaloneNoExit' || kdjMode === 'standalone60' || kdjMode === 'combo' || kdjMode === 'comboNoExit' || kdjMode === 'comboTrend' || kdjMode === 'comboTrendNoExit')) {
-        const mode = up[i] ? 'T' : 'REB';
-        if (!fillBuyNow('KDJ_BUY', mode)) pending = { side: 'BUY', signal: 'KDJ_BUY', mode, origin: 'ENGINE' };
       }
       // 試驗 12：RSI2 獨立買入——引擎嗰日冇開倉先考慮；RSI2 < 10（comboFilter 仲要收市 > 200 日線）
       // 當日尾盤收市買（A/B 全部用 sd 基礎，即係收市買）。沽出：combo／comboFilter 照原版引擎出場；
@@ -931,7 +908,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; confMode?: string } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1044,21 +1021,6 @@ export function runSleeveBacktest(
     }
   }
   // 試驗 10：金屋藏嬌——standalone 用 buy／buyConf，filter 用 allow；關就唔計
-  // 試驗 11：程序化指標 KDJ——只計一次；買／過濾／沽出陣列按模式取用，關就唔計（混合試驗 13、勢試驗 15、合併試驗 16 都要用到）
-  const kdjMode = opts.kdjMode ?? 'off';
-  const kdjSeries = kdjMode === 'off' ? null : computeKdjSeries(bars);
-  const kdjBuyArr: boolean[] | null = kdjSeries == null ? null :
-    (kdjMode === 'standalone60' ? kdjSeries.map(s => s.cross30 || s.cross60)
-    : (kdjMode === 'standalone' || kdjMode === 'standaloneNoExit') ? kdjSeries.map(s => s.cross30)
-    : (kdjMode === 'combo' || kdjMode === 'comboNoExit') ? kdjSeries.map(s => s.cross30 && s.momUp)
-    : (kdjMode === 'comboTrend' || kdjMode === 'comboTrendNoExit') ? kdjSeries.map(s => s.cross30 && s.trendUp) : null);
-  const kdjAllowArr: boolean[] | null = kdjSeries == null ? null :
-    kdjMode === 'filter' ? kdjSeries.map((s, i) => s.zldn != null && (s.zldn < 30 || kdjSeries.slice(Math.max(0, i - 5), i + 1).some(x => x.cross30)))
-    : kdjMode === 'momFilter' ? kdjSeries.map(s => s.momUp)
-    : kdjMode === 'comboFilter' ? kdjSeries.map(s => s.momUp && s.trendUp) : null;
-  const kdjExitArr: boolean[] | null = kdjSeries == null ? null :
-    (kdjMode === 'standalone' || kdjMode === 'standalone60') ? kdjSeries.map(s => s.adjust)
-    : (kdjMode === 'combo' || kdjMode === 'comboTrend') ? kdjSeries.map(s => s.adjust || s.momDownCross) : null;
   // 試驗 12：Connors RSI(2)——只計一次；買入陣列按模式取用，關就唔計（混合試驗 13、勢試驗 15、合併試驗 16 都要用到）
   const rsi2Mode = opts.rsi2Mode ?? 'off';
   const rsi2Series = rsi2Mode === 'off' ? null : computeRsi2Series(bars);
@@ -1095,10 +1057,6 @@ export function runSleeveBacktest(
     true,
     opts.sameDayCloseBuy === true,
     bullDipAllow,
-    kdjBuyArr,
-    kdjAllowArr,
-    kdjExitArr,
-    kdjMode,
     rsi2BuyArr,
     rsi2Mode,
     confBuyArr,
