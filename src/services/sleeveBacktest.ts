@@ -694,7 +694,7 @@ function gateAArray(bars: SleeveBar[], closes: number[], maVals: (number | null)
     monthOfDay[i] = monthFirstIdx.length - 1;
   });
   const maByMonth: (number | null)[] = monthFirstIdx.map(fi => maVals[fi]);
-  return bars.map((k, i) => {
+  return bars.map((_k, i) => {
     const m = monthOfDay[i];
     const ma = maByMonth[m];
     if (ma == null) return false;
