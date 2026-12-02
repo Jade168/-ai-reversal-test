@@ -176,52 +176,6 @@ function simCoreFrac(
   return { equity, trades, finalEquity: equity[n - 1], heldDays, finalShares: shares };
 }
 
-// ── 金屋藏嬌（試驗 10，預設關）──
-// 形式化（見 jwc-test/calibrate.py、calibrate2.py、calibrate3.py）：
-//   錘子日 i：20 日跌幅 <= decline（F 版 -5%、E 版 -10%）；陰線（c<o）；
-//     長下影線：下影 >= shadowMult×實體 且 >= shadowPct×收市價；
-//     帶量：當日量 >= volMult×前 20 日均量。
-//   第 2 日 i+1（形態完成日，買入日）：l >= 錘子日 l（不創新低）；
-//     其低位落喺錘子日下影範圍內 [l, min(o,c)]；小實體（|o-c|/c <= 2%）；縮量（量 < 錘子日量）。
-//   buy[i+1] = true（當日尾盤收市買）；buyConf[i+2] = true 當且僅當第 3 日收市價 > 錘子日開市價
-//     （陽克陰確認，買入日改為第 3 日收市）；allow[i] = 3 日內有過 buy（過濾用）。
-// 注意：原文「整根小線躲在下影線內」（h <= min(o,c)）20 年 8 隻得 0-1 次，字面定義根本唔
-// 能用——第 2 日高點幾乎一定穿過錘子日收市價。F/E 版改用「低位落喺影線內」呢個可執行讀法，
-// 並已放寬平台條件（原文 13 日線附近平台整理喺消融測試入面同樣幾乎零次，唔入正式定義）。
-// 全部用截至當日收市嘅數據，冇未來函數（buyConf 用第 3 日自身收市價，買入就係嗰日收市）。
-export interface JwcSeries { buy: boolean[]; buyConf: boolean[]; allow: boolean[]; }
-function computeJwcSeries(bars: SleeveBar[], mode: 'E' | 'F'): JwcSeries {
-  const n = bars.length;
-  const buy: boolean[] = new Array(n).fill(false);
-  const buyConf: boolean[] = new Array(n).fill(false);
-  const allow: boolean[] = new Array(n).fill(false);
-  const decline = mode === 'E' ? -0.10 : -0.05;
-  const shadowMult = mode === 'E' ? 2 : 1.5;
-  const shadowPct = mode === 'E' ? 0.015 : 0.01;
-  const volMult = 1.0;
-  for (let i = 25; i < n - 1; i++) {
-    const b1 = bars[i]; const b0 = bars[i + 1];
-    if (b1.c / bars[i - 20].c - 1 > decline) continue;
-    if (b1.c >= b1.o) continue;
-    const body = Math.abs(b1.o - b1.c);
-    const lowSh = Math.min(b1.o, b1.c) - b1.l;
-    if (lowSh < shadowMult * Math.max(body, 1e-9) || lowSh / b1.c < shadowPct) continue;
-    const vs = bars.slice(Math.max(0, i - 20), i).map(b => b.vol).filter(x => x != null) as number[];
-    if (vs.length < 10 || b1.vol == null || b1.vol < volMult * (vs.reduce((a, b) => a + b, 0) / vs.length)) continue;
-    if (b0.l < b1.l) continue;
-    const top = Math.min(b1.o, b1.c);
-    if (!(b1.l <= b0.l && b0.l <= top)) continue;
-    if (Math.abs(b0.o - b0.c) / b0.c > 0.02) continue;
-    if (b0.vol != null && b1.vol != null && b0.vol >= b1.vol) continue;
-    buy[i + 1] = true;
-    if (i + 2 < n && bars[i + 2].c > b1.o) buyConf[i + 2] = true;
-  }
-  for (let i = 0; i < n; i++) {
-    for (let j = Math.max(0, i - 3); j <= i; j++) if (buy[j]) { allow[i] = true; break; }
-  }
-  return { buy, buyConf, allow };
-}
-
 // ── 做 T／反彈袖（照 sell-gate-test S1）───────────────────────────────────────
 function simTSleeveMA(
   bars: SleeveBar[],
@@ -240,12 +194,6 @@ function simTSleeveMA(
   // （≥ 1.0 倍）／vol09／vol11（鄰近閾值穩健性檢查）／tfdr35（dTfdr < 35 深超賣）／
   // tfdr40（鄰近閾值）／closeMid（收市仍在 20 日中線之下）。
   bullDipAllow: boolean[] | null = null,
-  // 試驗 10：金屋藏嬌——jwcBuy[i]=true 嗰日做T袖獨立買入（當日尾盤收市買，up 嗰陣 T 袖、
-  // 否則 REB 袖，沽出照原版）；jwcAllow[i]=false 嗰日唔准引擎買入（過濾，預設 null = 關）。
-  // jwcMode 'off'（預設）／'standaloneF'／'standaloneE'／'standaloneFConf'（只買陽克陰確認嗰日）／'filterF'。
-  jwcBuy: boolean[] | null = null,
-  jwcAllow: boolean[] | null = null,
-  jwcMode: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF' = 'off',
   // 試驗 11：程序化指標 KDJ——kdjBuy[i]=true 嗰日做T袖獨立買入（ZLDN 上穿 30，standalone60
   // 仲包上穿 60；combo 版要加動能確認：combo／comboNoExit = 上穿 30 且動能紅柱（短期>長期）；
   // comboTrend／comboTrendNoExit = 上穿 30 且三線向上（短期>中期>長期）；當日尾盤收市買，沽出照原版）；
@@ -495,25 +443,16 @@ function simTSleeveMA(
       };
       // 試驗 8：收緊 BULL_DIP——閘擋住嗰日就算 verdict 係 BULL_DIP_BUY 都唔買，留現金等下一個訊號
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
-      // 試驗 10：金屋藏嬌過濾——3 日內冇金屋藏嬌嗰日唔准引擎買入
-      const jwcBlocked = jwcAllow != null && !jwcAllow[i];
       // 試驗 11：KDJ 過濾——filter／momFilter 唔准嗰日唔准引擎買入
       const kdjBlocked = kdjAllow != null && !kdjAllow[i];
       if (up[i]) {
-        if (!bullDipBlocked && !jwcBlocked && !kdjBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
+        if (!bullDipBlocked && !kdjBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
           if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', origin: 'ENGINE' };
         }
       } else if (reboundEnabled) {
-        if (!jwcBlocked && !kdjBlocked && v && v.signal === 'GOLDEN_BUY') {
+        if (!kdjBlocked && v && v.signal === 'GOLDEN_BUY') {
           if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
         }
-      }
-      // 試驗 10：金屋藏嬌獨立買入——引擎嗰日冇開倉先考慮；當日尾盤收市買（sameDayCloseBuy
-      // 係開嗰陣先即日買，否則 pending 次日開市——A/B 全部用 sd 基礎，即係收市買）。
-      if (pending === null && shares === 0 && jwcBuy != null && jwcBuy[i] && jwcMode !== 'off' && jwcMode !== 'filterF') {
-        const sig = jwcMode === 'standaloneFConf' ? 'JWC_CONF' : 'JWC_BUY';
-        const mode = up[i] ? 'T' : 'REB';
-        if (!fillBuyNow(sig, mode)) pending = { side: 'BUY', signal: sig, mode, origin: 'ENGINE' };
       }
       // 試驗 11：KDJ 獨立買入——引擎嗰日冇開倉先考慮；ZLDN 上穿 30（standalone60 仲包上穿 60）
       // 當日尾盤收市買（A/B 全部用 sd 基礎，即係收市買）。
@@ -1171,7 +1110,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1284,10 +1223,6 @@ export function runSleeveBacktest(
     }
   }
   // 試驗 10：金屋藏嬌——standalone 用 buy／buyConf，filter 用 allow；關就唔計
-  const jwcMode = opts.jwcMode ?? 'off';
-  const jwcSeries = jwcMode === 'off' ? null : computeJwcSeries(bars, jwcMode === 'standaloneE' ? 'E' : 'F');
-  const jwcBuyArr: boolean[] | null = jwcSeries == null ? null : (jwcMode === 'standaloneFConf' ? jwcSeries.buyConf : jwcSeries.buy);
-  const jwcAllowArr: boolean[] | null = jwcMode === 'filterF' && jwcSeries ? jwcSeries.allow : null;
   // 試驗 11：程序化指標 KDJ——只計一次；買／過濾／沽出陣列按模式取用，關就唔計（混合試驗 13、勢試驗 15、合併試驗 16 都要用到）
   const kdjMode = opts.kdjMode ?? 'off';
   const hybridMode = opts.hybridMode ?? 'off';
@@ -2056,9 +1991,6 @@ export function runSleeveBacktest(
     true,
     opts.sameDayCloseBuy === true,
     bullDipAllow,
-    jwcBuyArr,
-    jwcAllowArr,
-    jwcMode,
     kdjBuyArr,
     kdjAllowArr,
     kdjExitArr,
