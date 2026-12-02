@@ -21,7 +21,7 @@ export interface LocalAnalysisInput {
   monthlyTFDR: number;
   band90: number;
   band15: number;
-  puzzle?: PuzzleState;
+  puzzle: PuzzleState;
   haStructure?: HaStructureContext | null;
 }
 
@@ -268,113 +268,17 @@ export function generatePuzzleExpertReport(symbol: string, dailyData: OHLCBar[],
 }
 
 export function evaluateLocalExpertSummary(input: LocalAnalysisInput): LocalExpertSummary {
-  if (input.puzzle) {
-    const summary = evaluatePuzzleExpertSummary(input.puzzle);
-    if (input.haStructure) {
-      const blocks = formatHaStructureBlocks(input.haStructure, {
-        buyLow: input.puzzle.levels.buyZone.low,
-        buyHigh: input.puzzle.levels.buyZone.high,
-        tpLow: input.puzzle.levels.takeProfitZone.low,
-        tpHigh: input.puzzle.levels.takeProfitZone.high
-      });
-      return { ...summary, fullReport: [...summary.fullReport.split('\n'), ...blocks].join('\n') };
-    }
-    return summary;
+  const summary = evaluatePuzzleExpertSummary(input.puzzle);
+  if (input.haStructure) {
+    const blocks = formatHaStructureBlocks(input.haStructure, {
+      buyLow: input.puzzle.levels.buyZone.low,
+      buyHigh: input.puzzle.levels.buyZone.high,
+      tpLow: input.puzzle.levels.takeProfitZone.low,
+      tpHigh: input.puzzle.levels.takeProfitZone.high
+    });
+    return { ...summary, fullReport: [...summary.fullReport.split('\n'), ...blocks].join('\n') };
   }
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const invPrice = Number(input.monthlyMidline.toFixed(2));
-  const isBullRegime = input.isMonthlyUptrend && input.currentPrice >= input.monthlyMidline;
-  const syntheticScenario = isBullRegime
-    ? 'SCENARIO_B_BULL_FLOOR'
-    : 'SCENARIO_A_BEAR_CEILING';
-  const trendBannerLabel = isBullRegime
-    ? '穩站月/季趨勢中線之上・上升浪只買不空'
-    : '跌穿月/季趨勢中線之下・下跌浪禁買只空';
-  const syntheticPuzzle: PuzzleState = {
-    schema: 'puzzle/v2-strict',
-    symbol: input.symbol,
-    signalDate: todayStr,
-    asOfDate: todayStr,
-    asOfIndex: Math.max(0, input.closes.length - 1),
-    currentPrice: input.currentPrice,
-    isPuzzleCross: false,
-    timeSpacePrompt: {
-      triggerDate: todayStr,
-      currentPrice: input.currentPrice,
-      qMid50: input.monthlyMidline,
-      mMid50: input.monthlyMidline,
-      wMid50: input.weeklyMidline,
-      q50Line: input.monthlyMidline,
-      m50Line: input.monthlyMidline,
-      qHigh: input.currentPrice,
-      qLow: input.monthlyMidline,
-      mHigh: input.currentPrice,
-      mLow: input.monthlyMidline,
-      wHigh: input.currentPrice,
-      wLow: input.weeklyMidline,
-      dTfdr: input.dailyTFDR,
-      wTfdr: input.weeklyTFDR,
-      mTfdr: input.monthlyTFDR,
-      qTfdr: input.monthlyTFDR,
-      dBreakUp: false,
-      dBreakDown: false,
-      wBreakUp: false,
-      wBreakDown: false,
-      dTfdrLow6: input.dailyTFDR,
-      dTfdrHigh6: input.dailyTFDR,
-      distTo13: Math.max(0, input.dailyTFDR - 13),
-      distTo23: Math.max(0, input.dailyTFDR - 23),
-      distTo85: Math.max(0, 88 - input.dailyTFDR),
-      distTo95: Math.max(0, 95 - input.dailyTFDR),
-      isMonthlyBreakDown: false,
-      isMonthlyBreakUp: false,
-      monthlyHaStatusLabel: trendBannerLabel,
-      inDiscountZone: isBullRegime,
-      isBullRegime,
-      isBearRegime: !isBullRegime,
-      trendBannerLabel,
-      conductionScenario: syntheticScenario,
-      conductionLabel: trendBannerLabel,
-      haDirectionSummary: isBullRegime ? '季:陽｜月:陽｜週:陽' : '季:陰｜月:陰｜週:陰',
-      singularityStatus:
-        input.dailyTFDR >= 88
-          ? 'UPPER_EXPANSION'
-          : input.dailyTFDR <= 25
-          ? 'LOWER_EXPANSION'
-          : 'SAFE_MID_ZONE',
-      singularityLabel: '等待完整日線運算',
-      regimeLabel: trendBannerLabel,
-      actionTitle: isBullRegime
-        ? '🛡️ 穩站月/季趨勢中線之上・死抱核心多單（100%禁空）'
-        : '🚫 跌穿月/季趨勢中線之下・空倉禁買觀望',
-      buyZone: { low: input.band15, high: input.weeklyMidline },
-      takeProfitZone: { low: input.band90, high: input.band90 },
-      invalidationPrice: invPrice,
-      compactHint: `${trendBannerLabel}｜月趨勢中線:$${input.monthlyMidline}｜引擎日TFDR:${input.dailyTFDR}`
-    },
-    timeframes: {
-      Q: { bars: 0, haBull: input.isMonthlyUptrend, haHigh: input.currentPrice, prevHaHigh: input.currentPrice, haLow: 0, prevHaLow: 0, haBreakUp: false, haBreakDown: false, midline: input.monthlyMidline, prevMidline: input.monthlyMidline, high: input.currentPrice, low: input.monthlyMidline, mid50: input.monthlyMidline, atr: 0, tfdr: input.monthlyTFDR, rsi: 50, mom: Number(((50 + input.monthlyTFDR) / 2).toFixed(1)), sampleOK: false, isLastBarComplete: false },
-      M: { bars: 0, haBull: input.isMonthlyUptrend, haHigh: input.currentPrice, prevHaHigh: input.currentPrice, haLow: 0, prevHaLow: 0, haBreakUp: false, haBreakDown: false, midline: input.monthlyMidline, prevMidline: input.monthlyMidline, high: input.currentPrice, low: input.monthlyMidline, mid50: input.monthlyMidline, atr: 0, tfdr: input.monthlyTFDR, rsi: 50, mom: Number(((50 + input.monthlyTFDR) / 2).toFixed(1)), sampleOK: false, isLastBarComplete: false },
-      W: { bars: 0, haBull: input.isMonthlyUptrend, haHigh: input.currentPrice, prevHaHigh: input.currentPrice, haLow: 0, prevHaLow: 0, haBreakUp: false, haBreakDown: false, midline: input.weeklyMidline, prevMidline: input.weeklyMidline, high: input.currentPrice, low: input.weeklyMidline, mid50: input.weeklyMidline, atr: 0, tfdr: input.weeklyTFDR, rsi: 50, mom: Number(((50 + input.weeklyTFDR) / 2).toFixed(1)), sampleOK: false, isLastBarComplete: false },
-      D: { bars: input.closes.length, haBull: input.isMonthlyUptrend, haHigh: input.currentPrice, prevHaHigh: input.currentPrice, haLow: 0, prevHaLow: 0, haBreakUp: false, haBreakDown: false, midline: input.weeklyMidline, prevMidline: input.weeklyMidline, high: input.currentPrice, low: input.weeklyMidline, mid50: input.currentPrice, atr: 0, tfdr: input.dailyTFDR, rsi: 50, mom: Number(((50 + input.dailyTFDR) / 2).toFixed(1)), sampleOK: true, isLastBarComplete: true }
-    },
-    regime: input.isMonthlyUptrend && input.currentPrice >= input.monthlyMidline ? 'UPTREND_CHANNEL' : 'DOWNTREND_CHANNEL',
-    signal: 'HOLD',
-    signalStrength: 50,
-    positionSizingHint: 0,
-    levels: {
-      buyZone: { low: input.band15, high: input.weeklyMidline },
-      takeProfitZone: { low: input.band90, high: input.band90 },
-      invalidationPrice: invPrice
-    },
-    ker: calculateKaufmanER(input.closes, 14),
-    shortLock8dActive: false,
-    reasons: ['等待原生四週期 50% 切線計算完成'],
-    keyPoints: ['等待原生四週期 50% 切線計算完成'],
-    riskFlags: [],
-    provenance: { computedBy: 'computePuzzleDecision', llmGeneratedNumbers: [] }
-  };
-  return evaluatePuzzleExpertSummary(syntheticPuzzle);
+  return summary;
 }
 
 /**
