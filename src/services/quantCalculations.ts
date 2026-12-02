@@ -1588,11 +1588,11 @@ export function runBacktestEngine(
             action: `🟣 順勢引擎・下跌浪輕倉沽空${shortPct}%`,
             shares,
             units: `下跌浪奇點沽跌穿低位沽空${shortPct}%`,
-            confidence: `破月50($${m50.toFixed(2)})/季50($${q50.toFixed(2)})｜奇點沽跌穿奇點低 $${(verdict.singularityLow ?? prevBar.low).toFixed(2)}｜日TFDR ${prevOverlay.dTfdr}≥80`,
+            confidence: `破月50($${m50.toFixed(2)})/季50($${q50.toFixed(2)})｜奇點沽跌穿奇點低 $${(verdict.singularityLow ?? prevBar.low).toFixed(2)}｜奇點沽武裝門檻日TFDR≥80；觸發日TFDR ${prevOverlay.dTfdr}`,
             price: todayOpen.toFixed(2),
             totalHolding: shortShares,
             holdingType: 'SHORT',
-            source: `跌穿月/季50中間線進入下跌浪，反彈觸發奇點沽 (日TFDR=${prevOverlay.dTfdr} ≥80) 後收市跌穿奇點 K 線最低位 $${(verdict.singularityLow ?? prevBar.low).toFixed(2)}，開立${shortPct}%輕倉順勢空單`,
+            source: `跌穿月/季50中間線進入下跌浪，反彈奇點沽預警（武裝門檻日TFDR≥80）後，觸發日TFDR ${prevOverlay.dTfdr}，收市跌穿奇點 K 線最低位 $${(verdict.singularityLow ?? prevBar.low).toFixed(2)}，開立${shortPct}%輕倉順勢空單`,
             profitPct: null,
             msg: `[${execDate}] 🟣 順勢引擎・下跌浪輕倉沽空${shortPct}% ${shares.toLocaleString()}股 @ 開盤$${todayOpen.toFixed(2)} (含0.25%成本)`
           });
