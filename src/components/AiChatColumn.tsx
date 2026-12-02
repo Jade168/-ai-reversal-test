@@ -54,9 +54,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
     WEEKLY_BREAK_TRIM: '🚨 週線突變減倉40%留60%底倉',
     SHORT_ENTRY: '🟣 35%輕倉順勢沽空',
     COVER_SHORT: '💎 100%全數平空',
-    HOLD: latestPuzzle?.timeSpacePrompt?.isBullRegime
-      ? '🛡️ 死抱核心多單(禁空)'
-      : '🚫 空倉禁買觀望'
+    HOLD: latestPuzzle?.timeSpacePrompt?.trendBannerLabel ?? 'HOLD'
   };
 
   return (
