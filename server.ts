@@ -212,45 +212,8 @@ app.get('/api/news-proxy', async (req: Request, res: Response) => {
       // fallback
     }
 
-    // 當外部API不可用時提供精選即時財經新聞
-    const now = new Date();
-    const formatTime = (minusMinutes: number) => {
-      const d = new Date(now.getTime() - minusMinutes * 60000);
-      return d.toISOString().replace('T', ' ').substring(0, 16);
-    };
-
-    const fallbackNews = [
-      {
-        title: `【美股焦點】標普500指數震盪蓄勢，AI算力及晶片板塊資金淨流入加速`,
-        time: formatTime(15),
-        source: '全球量化快訊'
-      },
-      {
-        title: `【港股動態】恒生科技指數支撐位強韌，龍頭科網股逢低買盤積極`,
-        time: formatTime(42),
-        source: '港股觀察'
-      },
-      {
-        title: `【宏觀利率】美聯儲官員重申數據依賴路徑，市場預期年內政策靈活調節`,
-        time: formatTime(90),
-        source: '財經深度'
-      },
-      {
-        title: `【數律共振】1836.15中樞模型提示主流權重股多空博弈進入關鍵變盤窗口`,
-        time: formatTime(135),
-        source: '數律量化研究'
-      },
-      {
-        title: `【資金流向】全球主權基金增配亞太成長型資產，流動性充裕支持結構性行情`,
-        time: formatTime(180),
-        source: '東方財富精選'
-      }
-    ];
-
-    res.json({
-      code: 0,
-      data: fallbackNews
-    });
+    // 外部 API 不可用時回空清單，唔編造新聞標題／時間。
+    res.json({ code: 0, data: [] });
   } catch (err: any) {
     res.status(500).json({ code: -1, msg: err.message });
   }
