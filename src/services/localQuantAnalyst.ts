@@ -182,8 +182,8 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
 
   const regimeLabel = tsp.trendBannerLabel || tsp.conductionLabel ||
     (puzzle.regime === 'UPTREND_CHANNEL'
-      ? '穩站月/季50之上・上升浪只買不空'
-      : '跌穿月/季50之下・下跌浪禁買只空');
+      ? '穩站月/季趨勢中線之上・上升浪只買不空'
+      : '跌穿月/季趨勢中線之下・下跌浪禁買只空');
 
   const trendQuality =
     puzzle.ker >= 0.6
@@ -194,9 +194,9 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
 
   const signalBadgeMap: Record<PuzzleState['signal'], string> = {
     GOLDEN_BUY: `🔥【信心 ${puzzle.signalStrength}%・上升浪重倉買入 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
-    BULL_DIP_BUY: `📈【信心 ${puzzle.signalStrength}%・牛市回踩中線拐頭補滿80%】`,
-    PARTIAL_PROFIT: `🟠【信心 ${puzzle.signalStrength}%・跌穿奇點低減倉45% (保留55%核心底倉)】`,
-    FULL_CLEAR: `🚨【信心 ${puzzle.signalStrength}%・跌穿月/季50線 100%清倉禁買】`,
+    BULL_DIP_BUY: `📈【信心 ${puzzle.signalStrength}%・經典引擎牛市回踩中線拐頭補滿80%】`,
+    PARTIAL_PROFIT: `🟠【信心 ${puzzle.signalStrength}%・經典引擎跌穿奇點低減倉45% (保留55%核心底倉)】`,
+    FULL_CLEAR: `🚨【信心 ${puzzle.signalStrength}%・跌穿月/季趨勢中線 100%清倉禁買】`,
     WEEKLY_BREAK_TRIM: `🚨【信心 ${puzzle.signalStrength}%・週線大陰突變減倉40% (保留60%核心底倉)】`,
     SHORT_ENTRY: `🟣【信心 ${puzzle.signalStrength}%・下跌浪≥80輕倉沽空 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
     COVER_SHORT: `💎【信心 ${puzzle.signalStrength}%・空單100%平倉】`,
@@ -288,8 +288,8 @@ export function evaluateLocalExpertSummary(input: LocalAnalysisInput): LocalExpe
     ? 'SCENARIO_B_BULL_FLOOR'
     : 'SCENARIO_A_BEAR_CEILING';
   const trendBannerLabel = isBullRegime
-    ? '穩站月/季50之上・上升浪只買不空'
-    : '跌穿月/季50之下・下跌浪禁買只空';
+    ? '穩站月/季趨勢中線之上・上升浪只買不空'
+    : '跌穿月/季趨勢中線之下・下跌浪禁買只空';
   const syntheticPuzzle: PuzzleState = {
     schema: 'puzzle/v2-strict',
     symbol: input.symbol,
@@ -345,12 +345,12 @@ export function evaluateLocalExpertSummary(input: LocalAnalysisInput): LocalExpe
       singularityLabel: '等待完整日線運算',
       regimeLabel: trendBannerLabel,
       actionTitle: isBullRegime
-        ? '🛡️ 穩站月/季50之上・死抱核心多單（100%禁空）'
-        : '🚫 跌穿月/季50之下・空倉禁買觀望',
+        ? '🛡️ 穩站月/季趨勢中線之上・死抱核心多單（100%禁空）'
+        : '🚫 跌穿月/季趨勢中線之下・空倉禁買觀望',
       buyZone: { low: input.band15, high: input.weeklyMidline },
       takeProfitZone: { low: input.band90, high: input.band90 },
       invalidationPrice: invPrice,
-      compactHint: `${trendBannerLabel}｜月50:$${input.monthlyMidline}｜日TFDR:${input.dailyTFDR}`
+      compactHint: `${trendBannerLabel}｜月趨勢中線:$${input.monthlyMidline}｜引擎日TFDR:${input.dailyTFDR}`
     },
     timeframes: {
       Q: { bars: 0, haBull: input.isMonthlyUptrend, haHigh: input.currentPrice, prevHaHigh: input.currentPrice, haLow: 0, prevHaLow: 0, haBreakUp: false, haBreakDown: false, midline: input.monthlyMidline, prevMidline: input.monthlyMidline, high: input.currentPrice, low: input.monthlyMidline, mid50: input.monthlyMidline, atr: 0, tfdr: input.monthlyTFDR, rsi: 50, mom: Number(((50 + input.monthlyTFDR) / 2).toFixed(1)), sampleOK: false, isLastBarComplete: false },
