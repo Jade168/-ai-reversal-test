@@ -535,41 +535,8 @@ export async function fetchSymbolNews(symbol: string, assetType: string = 'stock
   return [];
 }
 
-export async function analyzeNewsSentiment(newsList: NewsItem[], symbol: string): Promise<string> {
+export async function analyzeNewsSentiment(newsList: NewsItem[], _symbol: string): Promise<string> {
   if (newsList.length === 0) return '中性';
-  try {
-    const newsContent = newsList.map(n => `標題：${n.title} 時間：${n.time || ''}`).join('\n');
-    const response = await fetch('/api/ai-proxy', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-        headers: {
-          Authorization: 'Bearer 446ec69558b346a18dbd20849b90ab9f',
-          'Content-Type': 'application/json'
-        },
-        body: {
-          model: 'glm-4-flash',
-          messages: [
-            { role: 'system', content: '你是財經情感分析專家，只需要返回「利好」「利空」「中性」三個結果中的一個，不要其他內容' },
-            { role: 'user', content: `分析以下${symbol}的最新新聞，判斷整體情感：\n${newsContent}` }
-          ],
-          temperature: 0.1
-        }
-      })
-    });
-    if (response.ok) {
-      const result = await response.json();
-      const sentiment = result.choices?.[0]?.message?.content?.trim();
-      if (sentiment && (sentiment.includes('利好') || sentiment.includes('利空') || sentiment.includes('中性'))) {
-        if (sentiment.includes('利好')) return '利好';
-        if (sentiment.includes('利空')) return '利空';
-        return '中性';
-      }
-    }
-  } catch (err) {
-    console.warn('Sentiment analysis error, using heuristic:', err);
-  }
 
   // Heuristic backup
   const allText = newsList.map(n => n.title).join(' ');
