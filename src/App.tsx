@@ -74,6 +74,7 @@ export const App: React.FC = () => {
   const [liveTodayBar, setLiveTodayBar] = useState<RawKline | null>(null);
   // 即日價請求序號：轉股／再分析嗰陣舊請求返嚟唔好寫入新股嘅圖
   const liveTodayReqRef = useRef(0);
+  const analysisReqRef = useRef(0);
   const [symbolInfo, setSymbolInfo] = useState<SymbolInfo | null>(null);
   const [stats, setStats] = useState<BacktestStats | null>(null);
   const [resonance, setResonance] = useState<ResonanceAnalysis | null>(null);
@@ -234,11 +235,20 @@ export const App: React.FC = () => {
       setIsReplaying(false);
     }
 
+    const analysisReqId = ++analysisReqRef.current;
+    const isCurrentAnalysis = () => analysisReqId === analysisReqRef.current;
+    setExpertSummary(null);
+    setSleeveResult(null);
+    setTfdr(null);
+    setLatestTfdrPoint(null);
+    setStats(null);
+    setResonance(null);
     setIsLoading(true);
     setLoadingMessage(`🔄 正在從東方財富抓取 ${sym} 真實行情數據...`);
 
     try {
       const klines = await fetchMarketData(sym, assetType, period, dataSource);
+      if (!isCurrentAnalysis()) return;
       if (klines.length === 0) {
         addChatMessage('error', `❌ 抓取 ${sym} 失敗，請檢查代碼或更換數據源`);
         setIsLoading(false);
@@ -264,8 +274,10 @@ export const App: React.FC = () => {
 
       setLoadingMessage(`📰 抓取相關財經新聞並分析情緒...`);
       const news = await fetchSymbolNews(sym, assetType);
+      if (!isCurrentAnalysis()) return;
       setNewsList(news);
       const newsSent = await analyzeNewsSentiment(news, sym);
+      if (!isCurrentAnalysis()) return;
       setSentiment(newsSent);
 
       setLoadingMessage(`🧮 計算 1836.15 數律中樞與時空共振...`);
@@ -293,6 +305,7 @@ export const App: React.FC = () => {
       if (period !== 'daily') {
         try {
           const fetchedDaily = await fetchMarketData(sym, assetType, 'daily', dataSource);
+          if (!isCurrentAnalysis()) return;
           if (fetchedDaily.length > 0) {
             dailyKlinesForTfdr = fetchedDaily;
           }
@@ -352,6 +365,7 @@ export const App: React.FC = () => {
       let tfdrDailyBars = dailyKlinesForTfdr;
       try {
         const fullDaily = await fetchFullBakedDailyKlines(sym);
+        if (!isCurrentAnalysis()) return;
         if (fullDaily && fullDaily.length > 0) tfdrDailyBars = fullDaily;
       } catch {
         tfdrDailyBars = dailyKlinesForTfdr;
@@ -377,10 +391,11 @@ export const App: React.FC = () => {
       const localSummary = localInput ? evaluateLocalExpertSummary(localInput) : null;
       setExpertSummary(localSummary);
     } catch (err: any) {
+      if (!isCurrentAnalysis()) return;
       console.error(err);
       addChatMessage('error', `❌ 量化分析出錯: ${err.message}`);
     } finally {
-      setIsLoading(false);
+      if (isCurrentAnalysis()) setIsLoading(false);
     }
   };
 
