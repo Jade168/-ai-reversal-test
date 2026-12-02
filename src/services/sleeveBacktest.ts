@@ -210,7 +210,7 @@ function simTSleeveMA(
   // Per-leg exit registry: each conf leg declares buy array, signal, own sell array,
   // max hold, and whether engine exits apply. Production: AT sell+max60; BK max90.
   const confLegs = [
-    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), sellLabel: 'AT_SELL', maxLabel: 'AT_MAX', enabled: confMode !== 'off' && !confMode.startsWith('m1Conf') },
+    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), sellLabel: 'AT_SELL', maxLabel: 'AT_MAX', enabled: confMode !== 'off' },
     { buyArr: confBuy2, signal: confSignal2, sellArr: confSell2Arr, maxHold: confSell2MaxHold, engineExit: confSell2EngineExit, sellLabel: 'BK_AT_SELL', maxLabel: 'BK_MAX', enabled: confSignal2 !== '' },
   ];
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
