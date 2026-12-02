@@ -95,25 +95,10 @@ interface Exec {
   signal: string | null;
   mode: 'CORE' | 'T' | 'REB';
 }
-interface Pair {
-  buyIdx: number;
-  buyDate: string;
-  buyPrice: number;
-  sellIdx: number;
-  sellDate: string;
-  sellPrice: number;
-  shares: number;
-  exitSignal: string | null;
-  mode: 'T' | 'REB';
-  pnl: number;
-}
 interface SleeveSimResult {
   equity: number[];
   trades: Exec[];
-  pairs: Pair[];
   finalEquity: number;
-  openAtEnd: boolean;
-  openMode: 'T' | 'REB' | null;
   finalShares: number;
 }
 interface CoreFracResult {
@@ -204,7 +189,6 @@ function simTSleeveMA(
   let openBuy: Exec | null = null;
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
-  const pairs: Pair[] = [];
   // Per-leg exit registry: each conf leg declares buy array, signal, own sell array,
   // max hold, and whether engine exits apply. Production: AT sell+max60; BK max90.
   const confLegs = [
@@ -232,12 +216,6 @@ function simTSleeveMA(
         const sell: Exec = { idx: i, date: bars[i].date, side: 'SELL', price: o, shares, signal: pending.signal, mode: posMode ?? 'T' };
         trades.push(sell);
         if (openBuy) {
-          pairs.push({
-            buyIdx: openBuy.idx, buyDate: openBuy.date, buyPrice: openBuy.price,
-            sellIdx: i, sellDate: bars[i].date, sellPrice: o, shares,
-            exitSignal: pending.signal, mode: openBuy.mode as 'T' | 'REB',
-            pnl: shares * (o * (1 - FEE) - openBuy.price * (1 + FEE))
-          });
         }
         shares = 0;
         posMode = null;
@@ -258,14 +236,6 @@ function simTSleeveMA(
           const qty = shares;
           cash += qty * price * (1 - FEE);
           trades.push({ idx: i, date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
-          if (openBuy) {
-            pairs.push({
-              buyIdx: openBuy.idx, buyDate: openBuy.date, buyPrice: openBuy.price,
-              sellIdx: i, sellDate: bars[i].date, sellPrice: price, shares: qty,
-              exitSignal: signal, mode: openBuy.mode as 'T' | 'REB',
-              pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
-            });
-          }
           shares = 0; posMode = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
@@ -315,7 +285,7 @@ function simTSleeveMA(
       }
     }
   }
-  return { equity, trades, pairs, finalEquity: equity[n - 1], openAtEnd: shares > 0, openMode: posMode, finalShares: shares };
+  return { equity, trades, finalEquity: equity[n - 1], finalShares: shares };
 }
 
 // ── 月線 10 個月均線＋兩日確認 ──────────────────────────────────────────────
