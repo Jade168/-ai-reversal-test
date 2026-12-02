@@ -105,13 +105,13 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           {tfdr && (
             <div className="flex items-center gap-1.5 text-xs flex-wrap">
               <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                日線TFDR: <b className="text-white font-mono">{tfdr.dailyScore}</b>
+                展示日TFDR: <b className="text-white font-mono">{tfdr.dailyScore}</b>
               </span>
               <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                週線TFDR: <b className="text-white font-mono">{tfdr.weeklyScore}</b>
+                展示週TFDR: <b className="text-white font-mono">{tfdr.weeklyScore}</b>
               </span>
               <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                月線TFDR: <b className="text-white font-mono">{tfdr.monthlyScore}</b>
+                展示月TFDR: <b className="text-white font-mono">{tfdr.monthlyScore}</b>
               </span>
             </div>
           )}
