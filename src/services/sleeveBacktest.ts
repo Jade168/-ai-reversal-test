@@ -199,19 +199,16 @@ function simTSleeveMA(
   let cash = initial;
   let shares = 0;
   let posMode: 'T' | 'REB' | null = null;
-  // VWAP 持倉來源：ENGINE（原引擎訊號開倉，出場不變）/ VWAP（VWAP 附加開倉，VWAP 出場）
   let origin: 'ENGINE' | null = null;
   let buyIdx = -1;
   let buyPrice = 0;
-  // 追蹤止賺峰值：買入價起步，之後逐日用收市後嘅最高價更新（見試驗 6）
   let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' } | null = null;
   let openBuy: Exec | null = null;
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
   const pairs: Pair[] = [];
   // Per-leg exit registry: each conf leg declares buy array, signal, own sell array,
-  // max hold, and whether engine exits apply. Production: AT leg owns sell+60, BK leg
-  // has no own exit (engine exits apply) — behaviour preserved exactly.
+  // max hold, and whether engine exits apply. Production: AT sell+max60; BK max90.
   const confLegs = [
     { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), sellLabel: 'AT_SELL', maxLabel: 'AT_MAX', enabled: confMode !== 'off' && !confMode.startsWith('m1Conf') },
     { buyArr: confBuy2, signal: confSignal2, sellArr: confSell2Arr, maxHold: confSell2MaxHold, engineExit: confSell2EngineExit, sellLabel: 'BK_AT_SELL', maxLabel: 'BK_MAX', enabled: confSignal2 !== '' },
@@ -259,10 +256,7 @@ function simTSleeveMA(
     const close = bars[i].c;
     if (shares > 0 && posMode) {
       let tpHandled = false;
-      // 試驗 17b／17c：MCS 原文出場——只限 confSignal 嗰條腿（MCS-a-A，買入後 confSellMaxHold 根棒上限，
-      // 45／60／75）：總分≤-4 嗰日收市沽，或買入後上限根棒嗰日收市沽（口徑同獨立 MCS-a-A 一字不差，
-      // 冇 -8% 止蝕）。引擎出場（DIR_FLIP／PARTIAL_PROFIT／FULL_CLEAR／KDJ 調整／ST 沽出）對呢條腿
-      // 唔適用；原文賣同上限之間，邊個先到邊個行先。BK 腿（confSignal2）唔經呢度，行引擎出場。
+      // Per-leg own exit: AT sell/max60 or BK max90, whichever leg opened the position.
       const openLeg = openBuy != null ? confLegs.find(leg => leg.signal !== '' && leg.signal === openBuy!.signal && (leg.maxHold > 0 || leg.sellArr != null)) : undefined;
       if (!tpHandled && openLeg && buyIdx >= 0 && i > buyIdx) {
         const sellLegNow = (price: number, signal: string) => {
@@ -293,7 +287,7 @@ function simTSleeveMA(
       }
       }
     } else if (shares === 0) {
-      // 試驗 4＋7：即日買——訊號日收市即買（sameDayCloseBuy），唔等次日開市；否則照原版 pending 次日開市
+      // Same-day close buy when enabled; otherwise pending next-open buy.
       const fillBuyNow = (signal: string, mode: 'T' | 'REB'): boolean => {
         if (!sameDayCloseBuy) return false;
         const sh = Math.floor(cash / (close * (1 + FEE)));
@@ -308,7 +302,7 @@ function simTSleeveMA(
         trades.push(openBuy);
         return true;
       };
-      // 試驗 8：收緊 BULL_DIP——閘擋住嗰日就算 verdict 係 BULL_DIP_BUY 都唔買，留現金等下一個訊號
+      // BULL_DIP vol085 gate.
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
       if (up[i]) {
         if (!bullDipBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
@@ -319,9 +313,7 @@ function simTSleeveMA(
           if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
         }
       }
-      // 試驗 17：共振混合版獨立買入——引擎嗰日冇開倉先考慮；買入陣列由 runSleeveBacktest 按
-      // confMode 計好，當日尾盤收市買，沽出照原版引擎出場。確認版（m1Conf*）唔經呢度，
-      // 佢哋係將 M1 RSI2 腿加確認，唔係新腿。
+      // AT/BK leg buys only if engine did not already open a position.
       for (const leg of confLegs) {
         if (pending === null && shares === 0 && leg.enabled && leg.buyArr != null && leg.buyArr[i]) {
           const mode = up[i] ? 'T' : 'REB';
