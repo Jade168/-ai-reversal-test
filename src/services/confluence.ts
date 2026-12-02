@@ -565,25 +565,6 @@ export function computeConfluenceSeries(
   //   sqzMomOnly：動能穿 0（唔要擠壓條件，消融對照）；沽 sqzSell：動能<0。
   const trArr: number[] = bars.map((b, i) => i === 0 ? b.h - b.l
     : Math.max(b.h - b.l, Math.abs(b.h - c[i - 1]), Math.abs(b.l - c[i - 1])));
-  const trSma20 = smaS(trArr, 20);
-  const sqzKcU: Num = bars.map((_, i) => bbMid[i] != null && trSma20[i] != null ? bbMid[i]! + 1.5 * trSma20[i]! : null);
-  const sqzKcL: Num = bars.map((_, i) => bbMid[i] != null && trSma20[i] != null ? bbMid[i]! - 1.5 * trSma20[i]! : null);
-  const sqzBbU: Num = bars.map((_, i) => bbMid[i] != null && bbSd[i] != null ? bbMid[i]! + 2 * bbSd[i]! : null);
-  const sqzBbL: Num = bars.map((_, i) => bbMid[i] != null && bbSd[i] != null ? bbMid[i]! - 2 * bbSd[i]! : null);
-  const sqzOn = bars.map((_, i) => sqzBbL[i] != null && sqzBbL[i]! > sqzKcL[i]! && sqzBbU[i]! < sqzKcU[i]!);
-  const sqzMean: Num = bars.map((_, i) => {
-    if (i < 19 || bbMid[i] == null) return null;
-    let hi = -Infinity, lo = Infinity;
-    for (let j = i - 19; j <= i; j++) { hi = Math.max(hi, h[j]); lo = Math.min(lo, l[j]); }
-    return hi / 4 + lo / 4 + bbMid[i]! / 2;
-  });
-  const sqzDev: number[] = bars.map((_, i) => sqzMean[i] == null ? 0 : c[i] - sqzMean[i]!);
-  const sqzMomArr = linregForecast(sqzDev, 20);
-  const sqzMomVal: Num = bars.map((_, i) => sqzMean[i] == null ? null : sqzMomArr[i]);
-  const sqzFire = bars.map((_, i) => i > 0 && sqzOn[i - 1] && !sqzOn[i] && sqzMomVal[i] != null && sqzMomVal[i]! > 0);
-  const sqzMom = bars.map((_, i) => i > 0 && sqzOn[i] && sqzMomVal[i] != null && sqzMomVal[i - 1] != null && sqzMomVal[i - 1]! <= 0 && sqzMomVal[i]! > 0);
-  const sqzMomOnly = bars.map((_, i) => i > 0 && sqzMomVal[i] != null && sqzMomVal[i - 1] != null && sqzMomVal[i - 1]! <= 0 && sqzMomVal[i]! > 0);
-  const sqzSell = sqzMomVal.map(x => x != null && x < 0);
   // 候選 2：AlphaTrend（Kivanc Ozbilgic，2023-01-09 v2.0，MPL-2.0，2026-11 仍更新）。
   //   ATR=SMA(TR,14)（Pine ta.sma(ta.tr)，唔係 Wilder）；upT=low-ATR，downT=high+ATR；
   //   MFI(14)>=50 嗰陣線只可以向上 ratchet 到 upT，否則只可以向下 ratchet 到 downT。
@@ -602,77 +583,11 @@ export function computeConfluenceSeries(
     }
     return out;
   };
-  const at1 = mkAlphaTrend(mfi14, 1.0);
-  const at15 = mkAlphaTrend(mfi14, 1.5);
   const atRsiArr = mkAlphaTrend(rsi14, 1.0);
-  const atRsi15Arr = mkAlphaTrend(rsi14, 1.5);
   const lag2 = (a: Num): Num => a.map((_, i) => i < 2 ? null : a[i - 2]);
-  const atBuy = crossUp(at1, lag2(at1));
-  const atSell = crossUp(lag2(at1), at1);
-  const atBuy15 = crossUp(at15, lag2(at15));
-  const atSell15 = crossUp(lag2(at15), at15);
   const atRsiBuy = crossUp(atRsiArr, lag2(atRsiArr));
   const atRsiSell = crossUp(lag2(atRsiArr), atRsiArr);
-  const atRsiBuy15 = crossUp(atRsi15Arr, lag2(atRsi15Arr));
-  const atRsiSell15 = crossUp(lag2(atRsi15Arr), atRsi15Arr);
-  // 候選 3：HalfTrend（everget，MPL-2.0，Pine v6，2026 年仍維護）。
-  //   amplitude=2（鄰近 6），channelDeviation=2，atr2=ATR_Wilder(100)/2；
-  //   振幅極值（amplitude 棒內最高高／最低低嗰支）＋高低 SMA 確認＋ATR 通道；買 trend 1→0 翻轉，沽 0→1。
-  const mkHalfTrend = (amp: number): { buy: boolean[]; sell: boolean[] } => {
-    const atr100 = rmaT(trArr, 100);
-    const hma = smaS(h, amp), lma = smaS(l, amp);
-    const buy = new Array(n).fill(false), sell = new Array(n).fill(false);
-    let trend = 0, nxt = 0, maxLow = l[0], minHigh = h[0], prevTrend = 0;
-    let upVal: number | null = null, dnVal: number | null = null;
-    for (let i = 0; i < n; i++) {
-      if (i < amp - 1 || atr100[i] == null || hma[i] == null || lma[i] == null) continue;
-      let hi = -Infinity, lo = Infinity, hiBar = i, loBar = i;
-      for (let j = i - amp + 1; j <= i; j++) {
-        if (h[j] > hi) { hi = h[j]; hiBar = j; }
-        if (l[j] < lo) { lo = l[j]; loBar = j; }
-      }
-      const highPrice = h[hiBar], lowPrice = l[loBar];
-      if (nxt === 1) {
-        maxLow = Math.max(lowPrice, maxLow);
-        if (hma[i]! < maxLow && i > 0 && c[i] < l[i - 1]) { trend = 1; nxt = 0; minHigh = highPrice; }
-      } else {
-        minHigh = Math.min(highPrice, minHigh);
-        if (lma[i]! > minHigh && i > 0 && c[i] > h[i - 1]) { trend = 0; nxt = 1; maxLow = lowPrice; }
-      }
-      if (trend === 0) {
-        if (prevTrend !== 0) { upVal = dnVal != null ? dnVal : maxLow; buy[i] = true; }
-        else upVal = upVal == null ? maxLow : Math.max(maxLow, upVal);
-      } else {
-        if (prevTrend !== 1) { dnVal = upVal != null ? upVal : minHigh; sell[i] = true; }
-        else dnVal = dnVal == null ? minHigh : Math.min(minHigh, dnVal);
-      }
-      prevTrend = trend;
-    }
-    return { buy, sell };
-  };
-  const ht2 = mkHalfTrend(2), ht6 = mkHalfTrend(6);
-  // 候選 4：橫盤突破（通達信，MACD888 2026-11，公開公式）。
-  //   前一日 20 日區間 (HH20-SMA20)/SMA20<15% 且 (SMA20-LL20)/SMA20<15%；前一日 7 日波幅<=20%
-  //   且今日收市企上前一日 7 日最高；MA5>MA10>MA20；今日股數 > 2×（鄰近 1.5×）前一日 5 日均量（股數比率）。
-  //   沽：收市跌穿 MA20。
-  const hpMa10 = smaS(c, 10), hpMa20 = smaS(c, 20);
-  const mkHpb = (volMult: number): boolean[] => bars.map((_, i) => {
-    if (i < 1 || ma5[i] == null || hpMa10[i] == null || hpMa20[i] == null || hpMa20[i - 1] == null || vma5[i - 1] == null) return false;
-    let hh20 = -Infinity, ll20 = Infinity, hh7 = -Infinity, ll7 = Infinity;
-    for (let j = i - 20; j <= i - 1; j++) { hh20 = Math.max(hh20, h[j]); ll20 = Math.min(ll20, l[j]); }
-    for (let j = i - 7; j <= i - 1; j++) { hh7 = Math.max(hh7, h[j]); ll7 = Math.min(ll7, l[j]); }
-    const abc = (hh20 - hpMa20[i - 1]!) / hpMa20[i - 1]! < 0.15 && (hpMa20[i - 1]! - ll20) / hpMa20[i - 1]! < 0.15;
-    const v11 = (hh7 - ll7) / ll7 <= 0.20 && c[i] >= hh7;
-    const dtpl = ma5[i]! > hpMa10[i]! && hpMa10[i]! > hpMa20[i]!;
-    return abc && v11 && dtpl && v[i] > volMult * vma5[i - 1]!;
-  });
-  const hpbBuy = mkHpb(2.0), hpbBuy15 = mkHpb(1.5);
-  const hpbSell = bars.map((_, i) => hpMa20[i] != null && c[i] < hpMa20[i]!);
-  // 候選 5：慢牛回踩 PB50（診斷腿，唔係外部版：針對 MSFT 等慢牛）。
-  //   SMA50>SMA200 且 SMA50 上升（5 日前比較），收市由下上穿 SMA50 買；沽收市跌穿 SMA50。
-  const pbBuy = bars.map((_, i) => i > 5 && s50[i] != null && s200[i] != null && s50[i - 5] != null
-    && s50[i]! > s200[i]! && s50[i]! > s50[i - 5]! && c[i - 1] < s50[i - 1]! && c[i] >= s50[i]!);
-  const pbSell = bars.map((_, i) => i > 0 && s50[i] != null && s50[i - 1] != null && c[i - 1] >= s50[i - 1]! && c[i] < s50[i]!);
+  const hpMa10 = smaS(c, 10);
   // 三套機制試驗（2026-12-01，線三）：波浪股性＋三套機制，全部只用截至當日收市嘅數據。
   const regState: number[] = new Array(n).fill(0);
   const regPos: Num = new Array(n).fill(null);
