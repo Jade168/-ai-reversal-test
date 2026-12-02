@@ -1769,7 +1769,6 @@ export interface FullTimelineResult {
   sorted: OHLCBar[];
   overlays: OverlayPoint[];
   verdicts: PuzzleVerdict[];
-  prior20Lows: number[];
   latestQ: TimeframeFeature;
   latestM: TimeframeFeature;
   latestW: TimeframeFeature;
@@ -1853,7 +1852,6 @@ export function buildFullPuzzleTimeline(allDailyBars: OHLCBar[]): FullTimelineRe
   const n = sorted.length;
   const overlays: OverlayPoint[] = new Array(n);
   const verdicts: PuzzleVerdict[] = new Array(n);
-  const prior20Lows: number[] = new Array(n);
 
   const stateW = createPeriodState(20, 4, 20, 2);
   const stateM = createPeriodState(12, 2, 12, 5);
@@ -1907,7 +1905,6 @@ export function buildFullPuzzleTimeline(allDailyBars: OHLCBar[]): FullTimelineRe
     for (let j = Math.max(0, i - 20); j < i; j++) {
       if (sorted[j].low < p20Low) p20Low = sorted[j].low;
     }
-    prior20Lows[i] = p20Low;
 
     advancePeriodState(stateW, bar, meta.wKey, meta.isWeekEnd);
     advancePeriodState(stateM, bar, meta.mKey, meta.isMonthEnd);
@@ -2205,7 +2202,6 @@ export function buildFullPuzzleTimeline(allDailyBars: OHLCBar[]): FullTimelineRe
     sorted,
     overlays,
     verdicts,
-    prior20Lows,
     latestQ: toFeature(stateQ, Boolean(lastBarMeta?.isQuarterEnd), false),
     latestM: toFeature(stateM, Boolean(lastBarMeta?.isMonthEnd), false),
     latestW: toFeature(stateW, Boolean(lastBarMeta?.isWeekEnd), true),
