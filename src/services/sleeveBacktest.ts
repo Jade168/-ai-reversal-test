@@ -245,16 +245,6 @@ function simTSleeveMA(
   // （奇點高止損買入）經誠實驗證係唔得嘅——見 w-buy-test：無收市確認過濾嘅止損買入 10 種沽出
   // 規則有 9 種蝕錢，因為 8 成日中穿價收市會跌返落去。呢個開關只改買入價，不改訊號本身。
   sameDayCloseBuy = false,
-  // 試驗 6：追蹤止賺——做T袖 ENGINE 倉，買入後翌日起，峰值 = 買入價同買入後各日最高價之大者（只用
-  // 昨日及以前嘅高，今日高唔計，唔知日中先後次序，保守計）。日中低穿峰值×(1-trailingStopPct) 就即日
-  // 按觸發價沽；日中低穿買入價×(1-trailingStopLossPct)（預設 -8%）就按止蝕價沽，止蝕行先。
-  // trailingStopPct=0 即關。贏嗰陣唔封頂，輸嗰陣有底。未觸發就沿用原版出場。
-  trailingStopPct = 0,
-  trailingStopLossPct = 0.08,
-  // 追蹤啟動門檻（試驗 6 變體）：trailingArmPct>0 時，峰值未升到買入價×(1+trailingArmPct) 之前，
-  // 追蹤唔啟動，只係 -8% 硬止蝕；升到門檻先開追蹤。唔設門檻嘅話，2% 回落就等於 -2% 止蝕，
-  // 正常波動未升已經震走晒（見 trail-results.json：中位揸 2-3 日）。
-  trailingArmPct = 0,
   // 試驗 7：買入端分注／調注碼（只限做T袖 ENGINE 買入，沽出照原版；全部要配合 sameDayCloseBuy
   // 先有意義，第一注喺訊號日收市買）。
   // stageEntry: 'off'（預設）／'retest'（5日內回踩買入價唔穿＋收市企返買入價之上先入第二注；
@@ -367,7 +357,6 @@ function simTSleeveMA(
   let buyIdx = -1;
   let buyPrice = 0;
   // 追蹤止賺峰值：買入價起步，之後逐日用收市後嘅最高價更新（見試驗 6）
-  let trailPeak = 0;
   // VWAP 武裝：跌穿下軌＋量縮嗰日記低，之後 5 根棒內收復 VWAP 中軌先扣扳機
   let vwapArmIdx: number | null = null;
   let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' | 'VWAP' } | null = null;
@@ -402,7 +391,6 @@ function simTSleeveMA(
           origin = pending.origin;
           buyIdx = i;
           buyPrice = o;
-                    trailPeak = o;
           openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: o, shares: sh, signal: pending.signal, mode: pending.mode };
           trades.push(openBuy);
         }
@@ -453,7 +441,6 @@ function simTSleeveMA(
             openBuy.price = newAvg;
             openBuy.shares = shares;
             buyPrice = newAvg; // 止賺／追蹤用平均成本
-            trailPeak = Math.max(trailPeak, newAvg);
             trades.push({ idx: i, date: bars[i].date, side: 'BUY', price: fillPrice, shares: qty, signal: sp.signal + '_2ND', mode: posMode ?? 'T' });
           }
           stagePending = null;
@@ -466,32 +453,6 @@ function simTSleeveMA(
     const close = bars[i].c;
     if (shares > 0 && posMode) {
       let tpHandled = false;
-      // 試驗 6：追蹤止賺（同固定止賺互斥使用；兩者同時開，固定止賺行先）
-      if (!tpHandled && trailingStopPct > 0 && origin === 'ENGINE' && buyIdx >= 0 && i > buyIdx) {
-        const armed = trailingArmPct <= 0 || trailPeak >= buyPrice * (1 + trailingArmPct);
-        const trailPrice = trailPeak * (1 - trailingStopPct);
-        const slPrice = buyPrice * (1 - trailingStopLossPct);
-        if (bars[i].l <= slPrice || (armed && bars[i].l <= trailPrice)) {
-          const price = bars[i].l <= slPrice ? slPrice : trailPrice;
-          const signal = bars[i].l <= slPrice ? 'TRAIL_SL' : `TRAIL_${Math.round(trailingStopPct * 100)}`;
-          const qty = shares;
-          cash += qty * price * (1 - FEE);
-          trades.push({ idx: i, date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
-          if (openBuy) {
-            pairs.push({
-              buyIdx: openBuy.idx, buyDate: openBuy.date, buyPrice: openBuy.price,
-              sellIdx: i, sellDate: bars[i].date, sellPrice: price, shares: qty,
-              exitSignal: signal, mode: openBuy.mode as 'T' | 'REB',
-              pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
-            });
-          }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; trailPeak = 0; stagePending = null;
-          equity[i] = cash;
-          tpHandled = true;
-        }
-        // 未沽：用今日最高價更新峰值，供聽日用
-        if (shares > 0) trailPeak = Math.max(trailPeak, bars[i].h);
-      }
       // 試驗 12：RSI2 自身沽出——只限 RSI2 腿（comboHold30）：日中低穿買入價 -8% 即日按止蝕價沽；
       // 買入後 30 根棒嗰日收市沽。口徑同獨立 D 版（standalone-rsi2.py）一致；引擎翻轉沽出仍然適用，
       // 邊個先到邊個行先。combo／comboFilter（引擎出場）唔開呢段。
@@ -624,7 +585,6 @@ function simTSleeveMA(
         origin = 'ENGINE';
         buyIdx = i;
         buyPrice = close;
-                trailPeak = close;
         openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: close, shares: sh, signal, mode };
         trades.push(openBuy);
         if (stageActive) {
@@ -1332,7 +1292,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { vwapEnabled?: boolean; sameDayCloseBuy?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { vwapEnabled?: boolean; sameDayCloseBuy?: boolean; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -2229,9 +2189,6 @@ export function runSleeveBacktest(
     vwapSeries,
     vwapEnabled,
     opts.sameDayCloseBuy === true,
-    opts.trailingStopPct ?? 0,
-    opts.trailingStopLossPct ?? 0.08,
-    opts.trailingArmPct ?? 0,
     opts.stageEntry ?? 'off',
     opts.stageWindowDays ?? 5,
     opts.stageFirstFrac ?? 0.5,
