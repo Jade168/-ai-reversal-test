@@ -2548,7 +2548,7 @@ export function computePuzzleDecision(
     reasons.push(`價格跌穿月50($${m50Line.toFixed(2)})與季50($${q50Line.toFixed(2)})雙分水嶺，立即 100% 清空多單並嚴禁抄底`);
   } else if (verdict.signal === 'SHORT_ENTRY') {
     reasons.push(
-      `下跌浪反彈觸發奇點沽（日TFDR ${dTfdr} ≥80）後收市跌穿奇點 K 線最低位 $${verdict.singularityLow?.toFixed(2) ?? '—'}，開立 35% 輕倉空單`
+      `下跌浪反彈奇點沽預警（武裝門檻日TFDR≥80；觸發日TFDR ${dTfdr}）後收市跌穿奇點 K 線最低位 $${verdict.singularityLow?.toFixed(2) ?? '—'}，開立 35% 輕倉空單`
     );
   } else if (verdict.signal === 'COVER_SHORT') {
     reasons.push(
