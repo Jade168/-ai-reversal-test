@@ -31,7 +31,7 @@ export const FourierPanel: React.FC<FourierPanelProps> = ({
       <div className="flex items-center justify-between gap-2 pb-1 mb-1.5 border-b border-[#334155]/60">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-xs font-bold text-[#facc15] truncate">
-            📐 Z軸時空共振｜{symbol || 'STK'}
+            📐 Z軸時空共振（純顯示・唔入交易）｜{symbol || 'STK'}
           </span>
           <span className="text-[10px] font-mono text-gray-300 hidden sm:inline">
             {ribbonTrendText} · {techSign}{techInfo.score}分
