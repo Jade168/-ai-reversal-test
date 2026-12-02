@@ -1778,7 +1778,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       let hasMaPoint = false;
       let lastMaIdx = -1;
       let lastMaVal = NaN;
-      visibleBars.forEach((bar, i) => {
+      visibleBars.forEach((_bar, i) => {
         const ma = maLine.values[startIdx + i];
         if (ma == null || !Number.isFinite(ma)) return;
         const x = getX(i);
