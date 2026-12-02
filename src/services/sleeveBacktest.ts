@@ -240,9 +240,6 @@ function simTSleeveMA(
   // VWAP 做 T 附加路徑（預設關；開咗都只影響做 T 袖，核心袖同引擎訊號原封不動）
   vwap: VwapPoint[] | null = null,
   vwapEnabled = false,
-  minHoldDays = 0,
-  // 試驗 3：方向翻轉確認——做T袖 DIR_FLIP_DOWN 要連續 flipConfirm 日方向向下先沽（預設 0 = 關，即原版 1 日就沽）；PARTIAL_PROFIT / FULL_CLEAR 等引擎訊號唔受影響，照即日沽
-  flipConfirm = 0,
   // 試驗 4：即日買——做T袖引擎買入訊號當日收市即買，唔等次日開市（預設關 = 原版次日開市）。
   // 注意：收市價買只係近似可執行（收市前最後幾分鐘按當時價評估訊號再買）；真正日中觸發價買
   // （奇點高止損買入）經誠實驗證係唔得嘅——見 w-buy-test：無收市確認過濾嘅止損買入 10 種沽出
@@ -655,17 +652,10 @@ function simTSleeveMA(
       } else if (origin === 'VWAP' && buyIdx >= 0 && i - buyIdx >= 5 && close <= buyPrice * 1.005) {
         pending = { side: 'SELL', signal: 'VWAP_TIMESTOP', mode: 'T', origin: 'VWAP' };
       } else if (posMode === 'REB') {
-        // 試驗 2：最短持有期——買入後 minHoldDays 棒內，方向翻轉唔沽（雜訊），除非跌穿買入價 -8% 硬止損；奇點高拋/全清仍照沽
-        const flipBlocked = minHoldDays > 0 && buyIdx >= 0 && i - buyIdx < minHoldDays && close > buyPrice * 0.92;
-        if (!flipBlocked && up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', origin: 'ENGINE' };
+        if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', origin: 'ENGINE' };
         else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
       } else {
-        const flipBlocked = minHoldDays > 0 && buyIdx >= 0 && i - buyIdx < minHoldDays && close > buyPrice * 0.92;
-        // 試驗 3：計連續向下日數，唔夠 flipConfirm 日就當係一日假翻轉，唔沽
-        let downStreak = 0;
-        if (flipConfirm >= 2) { for (let j = i; j >= 0 && !up[j]; j--) downStreak++; }
-        const flipConfirmed = flipConfirm < 2 || downStreak >= flipConfirm;
-        if (!flipBlocked && !up[i] && flipConfirmed) pending = { side: 'SELL', signal: 'DIR_FLIP_DOWN', mode: 'T', origin: 'ENGINE' };
+        if (!up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_DOWN', mode: 'T', origin: 'ENGINE' };
         else if (v && SELL_SIGNALS_T.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'T', origin: 'ENGINE' };
       }
       }
@@ -1399,7 +1389,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { vwapEnabled?: boolean; minHoldDays?: number; flipConfirm?: number; sameDayCloseBuy?: boolean; takeProfitPct?: number; takeProfitStopPct?: number; takeProfitMaxHoldDays?: number; takeProfitPartial?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { vwapEnabled?: boolean; sameDayCloseBuy?: boolean; takeProfitPct?: number; takeProfitStopPct?: number; takeProfitMaxHoldDays?: number; takeProfitPartial?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -2295,8 +2285,6 @@ export function runSleeveBacktest(
     true,
     vwapSeries,
     vwapEnabled,
-    opts.minHoldDays ?? 0,
-    opts.flipConfirm ?? 0,
     opts.sameDayCloseBuy === true,
     opts.takeProfitPct ?? 0,
     opts.takeProfitStopPct ?? 0.08,
