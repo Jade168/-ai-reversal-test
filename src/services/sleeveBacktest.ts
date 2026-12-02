@@ -222,6 +222,13 @@ function simTSleeveMA(
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
   const pairs: Pair[] = [];
+  // Per-leg exit registry: each conf leg declares buy array, signal, own sell array,
+  // max hold, and whether engine exits apply. Production: AT leg owns sell+60, BK leg
+  // has no own exit (engine exits apply) — behaviour preserved exactly.
+  const confLegs = [
+    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), enabled: confMode !== 'off' && !confMode.startsWith('m1Conf') },
+    { buyArr: confBuy2, signal: confSignal2, sellArr: null as boolean[] | null, maxHold: 0, engineExit: true, enabled: confSignal2 !== '' },
+  ];
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
   const SELL_SIGNALS_T = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR', 'WEEKLY_BREAK_TRIM']);
   const SELL_SIGNALS_REB = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR']);
@@ -269,7 +276,8 @@ function simTSleeveMA(
       // 45／60／75）：總分≤-4 嗰日收市沽，或買入後上限根棒嗰日收市沽（口徑同獨立 MCS-a-A 一字不差，
       // 冇 -8% 止蝕）。引擎出場（DIR_FLIP／PARTIAL_PROFIT／FULL_CLEAR／KDJ 調整／ST 沽出）對呢條腿
       // 唔適用；原文賣同上限之間，邊個先到邊個行先。BK 腿（confSignal2）唔經呢度，行引擎出場。
-      if (!tpHandled && confSellMaxHold > 0 && openBuy != null && openBuy.signal === confSignal && buyIdx >= 0 && i > buyIdx) {
+      const openLeg = openBuy != null ? confLegs.find(leg => leg.signal !== '' && leg.signal === openBuy!.signal && leg.maxHold > 0) : undefined;
+      if (!tpHandled && openLeg && buyIdx >= 0 && i > buyIdx) {
         const sellMcsNow = (price: number, signal: string) => {
           const qty = shares;
           cash += qty * price * (1 - FEE);
@@ -285,10 +293,10 @@ function simTSleeveMA(
           shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
-        if (confSellArr != null && confSellArr[i]) { sellMcsNow(close, 'MCS_ORIG_SELL'); tpHandled = true; }
-        else if (confSellMaxHold > 0 && i - buyIdx >= confSellMaxHold) { sellMcsNow(close, 'MCS_MAX' + confSellMaxHold); tpHandled = true; }
+        if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellMcsNow(close, 'MCS_ORIG_SELL'); tpHandled = true; }
+        else if (i - buyIdx >= openLeg.maxHold) { sellMcsNow(close, 'MCS_MAX' + openLeg.maxHold); tpHandled = true; }
       }
-      if (!tpHandled && !(confSellMaxHold > 0 && openBuy?.signal === confSignal)) {
+      if (!tpHandled && !(openLeg && !openLeg.engineExit)) {
       if (posMode === 'REB') {
         if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', origin: 'ENGINE' };
         else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
@@ -327,14 +335,11 @@ function simTSleeveMA(
       // 試驗 17：共振混合版獨立買入——引擎嗰日冇開倉先考慮；買入陣列由 runSleeveBacktest 按
       // confMode 計好，當日尾盤收市買，沽出照原版引擎出場。確認版（m1Conf*）唔經呢度，
       // 佢哋係將 M1 RSI2 腿加確認，唔係新腿。
-      if (pending === null && shares === 0 && confBuy != null && confBuy[i] && confMode !== 'off' && !confMode.startsWith('m1Conf')) {
-        const mode = up[i] ? 'T' : 'REB';
-        if (!fillBuyNow(confSignal, mode)) pending = { side: 'BUY', signal: confSignal, mode, origin: 'ENGINE' };
-      }
-      // 試驗 17c：第二條 conf 腿（BK-70cross）——MCS 腿行先，同日 MCS 有訊號就唔到 BK；BK 腿沽出照原版引擎。
-      if (pending === null && shares === 0 && confBuy2 != null && confBuy2[i] && confSignal2 !== '') {
-        const mode = up[i] ? 'T' : 'REB';
-        if (!fillBuyNow(confSignal2, mode)) pending = { side: 'BUY', signal: confSignal2, mode, origin: 'ENGINE' };
+      for (const leg of confLegs) {
+        if (pending === null && shares === 0 && leg.enabled && leg.buyArr != null && leg.buyArr[i]) {
+          const mode = up[i] ? 'T' : 'REB';
+          if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode, origin: 'ENGINE' };
+        }
       }
     }
   }
