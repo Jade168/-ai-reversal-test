@@ -79,7 +79,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     if (!symbolInfo || !tfdr) {
       return '你仲未分析股票或者未計算出 TFDR 三維數據㗎！請先喺上方輸入股票代碼並點擊「啟動分析」。';
     }
-    return localReport || `【${symbolInfo.symbol} TFDR 時空奇點共振矩陣（粵語解讀）】
+    return localReport || `【${symbolInfo.symbol} 顯示TFDR 時空奇點共振矩陣（粵語解讀）】
 📊 三維週期分數（>80 危險頂 / <30 黃金底）：
 • 日線 TFDR：${tfdr.dailyScore} 分
 • 週線 TFDR：${tfdr.weeklyScore} 分
