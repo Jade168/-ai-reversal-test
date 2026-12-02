@@ -560,7 +560,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             <div className="text-[#10b981]">
               買入：${resonance.suggestions.strongBuy} | 目標1：${resonance.suggestions.target1} | 目標2：${resonance.suggestions.target2}
             </div>
-            <div className="text-[#ffd700]">止蝕防守：${resonance.suggestions.stopLoss}</div>
+            <div className="text-[#ffd700]">共振止蝕（純顯示・唔入交易）：${resonance.suggestions.stopLoss}</div>
           </div>
 
           {numericBuyPrice && (
