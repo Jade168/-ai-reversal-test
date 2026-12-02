@@ -200,7 +200,6 @@ function simTSleeveMA(
   let shares = 0;
   let posMode: 'T' | 'REB' | null = null;
   let buyIdx = -1;
-  let buyPrice = 0;
   let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' } | null = null;
   let openBuy: Exec | null = null;
   const equity: number[] = new Array(n);
@@ -225,7 +224,6 @@ function simTSleeveMA(
           shares = sh;
           posMode = pending.mode;
           buyIdx = i;
-          buyPrice = o;
           openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: o, shares: sh, signal: pending.signal, mode: pending.mode };
           trades.push(openBuy);
         }
@@ -293,7 +291,6 @@ function simTSleeveMA(
         shares = sh;
         posMode = mode;
         buyIdx = i;
-        buyPrice = close;
         openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: close, shares: sh, signal, mode };
         trades.push(openBuy);
         return true;
