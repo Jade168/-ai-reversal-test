@@ -274,80 +274,11 @@ export function computeConfluenceSeries(
   const ge = (a: Num, b: Num) => a.map((x, i) => x != null && b[i] != null && x >= b[i]!);
   const rising = (a: Num) => a.map((x, i) => i > 0 && x != null && a[i - 1] != null && x >= a[i - 1]!);
 
-  const { dif, dea } = macdT(c);
-  // ── 候選 2：Simpleton ──
   const { dir: stDir } = supertrendT(h, l, c, 10, 3.0);
-  // 消融試驗 19 修正版對照：supertrendT 嘅 ratchet 有缺口（方向全程係 1），用 supertrend.ts 正規版另計。
-  const stFix = computeSuperTrend(bars, 10, 3.0);
-  const stDirFix = stFix.map(s => s.up ? 1 : -1);
-  const stFlipFix = stFix.map(s => s.flipUp);
-  const stFlip = bars.map((_, i) => i > 0 && stDir[i] === 1 && stDir[i - 1] === -1);
-  const macdCross = crossUp(dif, dea);
-  const e9 = emaT(c, 9), e21 = emaT(c, 21), e50 = emaT(c, 50);
-  const triple = bars.map((_, i) => {
-    if (e9[i] == null || e21[i] == null || e50[i] == null) return false;
-    const now = e9[i]! > e21[i]! && e21[i]! > e50[i]!;
-    const was = i >= 2 && e9[i - 2] != null && e21[i - 2] != null && e50[i - 2] != null && e9[i - 2]! > e21[i - 2]! && e21[i - 2]! > e50[i - 2]!;
-    return now && !was;
-  });
-  const tenkan: Num = bars.map((_, i) => i < 8 ? null : (Math.max(...h.slice(i - 8, i + 1)) + Math.min(...l.slice(i - 8, i + 1))) / 2);
-  const kijun: Num = bars.map((_, i) => i < 25 ? null : (Math.max(...h.slice(i - 25, i + 1)) + Math.min(...l.slice(i - 25, i + 1))) / 2);
-  const senA: Num = bars.map((_, i) => i < 26 || tenkan[i - 26] == null || kijun[i - 26] == null ? null : (tenkan[i - 26]! + kijun[i - 26]!) / 2);
-  const senB: Num = bars.map((_, i) => i < 26 || i - 26 < 51 ? null : (Math.max(...h.slice(i - 26 - 51, i - 26 + 1)) + Math.min(...l.slice(i - 26 - 51, i - 26 + 1))) / 2);
-  const ichi = bars.map((_, i) => tenkan[i] != null && kijun[i] != null && senA[i] != null && senB[i] != null
-    && tenkan[i]! > kijun[i]! && c[i] > Math.max(senA[i]!, senB[i]!));
-  const h50 = hmaT(c, 50);
-  const hmaUp = bars.map((_, i) => i > 0 && h50[i] != null && h50[i - 1] != null && c[i] > h50[i]! && h50[i]! > h50[i - 1]!);
-  const rsi2w = rsiWilder(c, 2), ema200s = smaS(c, 200);
-  const rsi2d = bars.map((_, i) => i > 0 && rsi2w[i] != null && rsi2w[i - 1] != null && ema200s[i] != null
-    && rsi2w[i]! < 30 && rsi2w[i - 1]! < 30 && c[i] > ema200s[i]!);
+  const e21 = emaT(c, 21), e50 = emaT(c, 50);
+  const ema200s = smaS(c, 200);
   const bbMid = smaS(c, 20), bbSd = stdevT(c, 20);
-  const bbLower: Num = bars.map((_, i) => bbMid[i] != null && bbSd[i] != null ? bbMid[i]! - 2 * bbSd[i]! : null);
-  const bb2d = bars.map((_, i) => i > 0 && bbLower[i] != null && bbLower[i - 1] != null && c[i] < bbLower[i]! && c[i - 1] < bbLower[i - 1]!);
-  const zs: Num = bars.map((_, i) => bbMid[i] != null && bbSd[i] != null && bbSd[i] !== 0 ? (c[i] - bbMid[i]!) / bbSd[i]! : null);
-  const zsc = zs.map(x => x != null && x < -2.0);
-  const sfp = bars.map((_, i) => {
-    if (i < 20) return false;
-    const prevLl = Math.min(...l.slice(i - 20, i));
-    return l[i] < prevLl && c[i] > prevLl;
-  });
   const { adx, pdi, mdi } = adxDmi(h, l, c, 14);
-  const trendVotes = [stFlip, macdCross, triple, ichi, hmaUp];
-  const mrVotes = [rsi2d, bb2d, zsc, sfp];
-  const spScore: number[] = [], spMultiScore: number[] = [], spTrendScore: number[] = [], spMrScore: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = adx[i];
-    let tw = 1, mw = 1;
-    if (a != null && a < 15) { tw = 1; mw = 2; } else if (a != null && a >= 25) { tw = 2; mw = 1; }
-    const t = trendVotes.reduce((s, vt) => s + (vt[i] ? tw : 0), 0);
-    const m = mrVotes.reduce((s, vt) => s + (vt[i] ? mw : 0), 0);
-    spTrendScore.push(t); spMrScore.push(m); spScore.push(t + m);
-    spMultiScore.push([...trendVotes, ...mrVotes].reduce((s, vt) => s + (vt[i] ? 1 : 0), 0));
-  }
-  const spDyn = bars.map((_, i) => {
-    const contra = ema200s[i] != null && c[i] < ema200s[i]!;
-    return spScore[i] >= (contra ? 5 : 4);
-  });
-  // 調閾值試驗 18：第 3 條線——SP-Dyn 閾值 ±1，逆勢（收市<EMA200）嗰格照舊 +1。
-  const spDyn3 = bars.map((_, i) => {
-    const contra = ema200s[i] != null && c[i] < ema200s[i]!;
-    return spScore[i] >= (contra ? 4 : 3);
-  });
-  const spDyn5 = bars.map((_, i) => {
-    const contra = ema200s[i] != null && c[i] < ema200s[i]!;
-    return spScore[i] >= (contra ? 6 : 5);
-  });
-  const spMulti = spMultiScore.map(x => x >= 3);
-  const spTrend = spTrendScore.map(x => x >= 4);
-  const spMr = spMrScore.map(x => x >= 3);
-  // 消融試驗 19：SP 多票版（>=3）逐組剔除——趨勢組／均值回歸組／SFP，閾值 ≥3 不變；SFP 單獨。
-  const spMultiNoTrend = bars.map((_, i) => mrVotes.reduce((s, vt) => s + (vt[i] ? 1 : 0), 0) >= 3);
-  const spMultiNoMR = bars.map((_, i) => trendVotes.reduce((s, vt) => s + (vt[i] ? 1 : 0), 0) >= 3);
-  const spMultiNoSFP = bars.map((_, i) => [...trendVotes, rsi2d, bb2d, zsc].reduce((s, vt) => s + (vt[i] ? 1 : 0), 0) >= 3);
-  const spSfp = sfp;
-  // 消融試驗 19 修正版對照：SP 多票用正規 Supertrend 翻轉票代替死票 stFlip，其餘 8 票不變，閾值 ≥3 不變。
-  const spMultiFixST = bars.map((_, i) => [stFlipFix[i], macdCross[i], triple[i], ichi[i], hmaUp[i], rsi2d[i], bb2d[i], zsc[i], sfp[i]].filter(Boolean).length >= 3);
-
   // ── 候選 3：MCS ──
   const ema21 = emaT(c, 21);
   const v1 = bars.map((_, i) => {
