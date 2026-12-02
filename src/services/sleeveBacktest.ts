@@ -5,7 +5,6 @@
 // 嘅 S1 版本逐件對版（十組數據總計 $89,011,109 對照研究基準），唔經現行引擎回測路徑，
 // 現行版計算完全唔受影響。執行：次日開市、單邊費用 0.25%、整數股、兩袖各自複利。
 import { buildFullPuzzleTimeline, OverlayPoint, PuzzleVerdict } from './puzzleDecisionEngine';
-import { computeQqpModelLayer } from './qqpModelSignals';
 import { RawKline } from '../types/quant';
 import {
   computeAnchoredVwapSeries,
@@ -231,38 +230,6 @@ function computeJwcSeries(bars: SleeveBar[], mode: 'E' | 'F'): JwcSeries {
   return { buy, buyConf, allow };
 }
 
-// ── 追價閘（試驗 1，預設關）：做T買入嗰日收市價若已比最近一個 QQP 確認底
-// 高出 >3%，即係價錢確認嗰陣已經升走咗，唔追。只攔買入，沽出唔郁。
-// chaseLow[i] = 最近 20 棒內確認底嘅 QQP 價（底×1.02），冇就 null（唔攔）。
-function computeChaseLowSeries(bars: SleeveBar[]): (number | null)[] {
-  const n = bars.length;
-  const out: (number | null)[] = new Array(n).fill(null);
-  try {
-    const layer = computeQqpModelLayer(bars.map(k => ({ date: k.date, o: k.o, h: k.h, l: k.l, c: k.c, vol: k.vol })), 'D');
-    if (!layer) return out;
-    // HA 高/低（同 qqpModelSignals haHighLow 一字不差），搵 b10 確認棒
-    const haH: number[] = new Array(n); const haL: number[] = new Array(n);
-    let ho = (bars[0].o + bars[0].c) / 2;
-    for (let i = 0; i < n; i++) {
-      const hc = (bars[i].o + bars[i].h + bars[i].l + bars[i].c) / 4;
-      haH[i] = Math.max(bars[i].h, ho, hc); haL[i] = Math.min(bars[i].l, ho, hc); ho = (ho + hc) / 2;
-    }
-    const confByIdx = new Map<number, number>(); // 確認棒 index -> 底價
-    for (const p of layer.confirmedLows) {
-      const known = Math.min(p.index + 6, n - 1);
-      for (let r = known; r <= Math.min(known + 9, n - 1); r++) {
-        if (r > 0 && haH[r] > haH[r - 1]) { confByIdx.set(r, p.price); break; }
-      }
-    }
-    let last: { conf: number; price: number } | null = null;
-    for (let i = 0; i < n; i++) {
-      const pr = confByIdx.get(i); if (pr != null) last = { conf: i, price: pr };
-      if (last && i - last.conf <= 20) out[i] = last.price;
-    }
-  } catch { /* QQP 計唔到就唔攔 */ }
-  return out;
-}
-
 // ── 做 T／反彈袖（照 sell-gate-test S1）───────────────────────────────────────
 function simTSleeveMA(
   bars: SleeveBar[],
@@ -273,8 +240,6 @@ function simTSleeveMA(
   // VWAP 做 T 附加路徑（預設關；開咗都只影響做 T 袖，核心袖同引擎訊號原封不動）
   vwap: VwapPoint[] | null = null,
   vwapEnabled = false,
-  chaseLow: (number | null)[] | null = null,
-  chaseGate = false,
   minHoldDays = 0,
   // 試驗 3：方向翻轉確認——做T袖 DIR_FLIP_DOWN 要連續 flipConfirm 日方向向下先沽（預設 0 = 關，即原版 1 日就沽）；PARTIAL_PROFIT / FULL_CLEAR 等引擎訊號唔受影響，照即日沽
   flipConfirm = 0,
@@ -735,8 +700,6 @@ function simTSleeveMA(
         }
         return true;
       };
-      // 追價閘：收市價已比確認底高 >3% 就唔買，唔追高
-      const chased = chaseGate && chaseLow != null && chaseLow[i] != null && close > (chaseLow[i] as number) * 1.03;
       // 試驗 8：收緊 BULL_DIP——閘擋住嗰日就算 verdict 係 BULL_DIP_BUY 都唔買，留現金等下一個訊號
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
       // 試驗 9：SuperTrend 趨勢過濾——SuperTrend 跌勢嗰日唔准買做T袖 ENGINE 買入
@@ -746,11 +709,11 @@ function simTSleeveMA(
       // 試驗 11：KDJ 過濾——filter／momFilter 唔准嗰日唔准引擎買入
       const kdjBlocked = kdjAllow != null && !kdjAllow[i];
       if (up[i]) {
-        if (!chased && !bullDipBlocked && !stBlocked && !jwcBlocked && !kdjBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
+        if (!bullDipBlocked && !stBlocked && !jwcBlocked && !kdjBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
           if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', origin: 'ENGINE' };
         }
       } else if (reboundEnabled) {
-        if (!chased && !stBlocked && !jwcBlocked && !kdjBlocked && v && v.signal === 'GOLDEN_BUY') {
+        if (!stBlocked && !jwcBlocked && !kdjBlocked && v && v.signal === 'GOLDEN_BUY') {
           if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
         }
       }
@@ -1436,7 +1399,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { vwapEnabled?: boolean; chaseGate?: boolean; minHoldDays?: number; flipConfirm?: number; sameDayCloseBuy?: boolean; takeProfitPct?: number; takeProfitStopPct?: number; takeProfitMaxHoldDays?: number; takeProfitPartial?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { vwapEnabled?: boolean; minHoldDays?: number; flipConfirm?: number; sameDayCloseBuy?: boolean; takeProfitPct?: number; takeProfitStopPct?: number; takeProfitMaxHoldDays?: number; takeProfitPartial?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1536,8 +1499,6 @@ export function runSleeveBacktest(
   const vwapSeries = vwapEnabled
     ? computeAnchoredVwapSeries(bars.map(k => ({ date: k.date, o: k.o, h: k.h, l: k.l, c: k.c, vol: k.vol })))
     : null;
-  const chaseGate = opts.chaseGate === true;
-  const chaseLow = chaseGate ? computeChaseLowSeries(bars) : null;
   // 試驗 8：收緊 BULL_DIP——按 overlays（無未來函數：dTfdr／中線／ma3 全部截至當日）＋當日量／前 20 日均量，
   // 逐日計 BULL_DIP_BUY 准買定唔准買；非 BULL_DIP 日一律 true。數據唔齊（量／中線缺失）嗰陣唔攔，照買。
   const bullDipGate = opts.bullDipGate ?? 'off';
@@ -2334,8 +2295,6 @@ export function runSleeveBacktest(
     true,
     vwapSeries,
     vwapEnabled,
-    chaseLow,
-    chaseGate,
     opts.minHoldDays ?? 0,
     opts.flipConfirm ?? 0,
     opts.sameDayCloseBuy === true,
