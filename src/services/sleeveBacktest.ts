@@ -704,8 +704,6 @@ interface MachineInputs {
   holdCond: boolean[];
   verdicts: (PuzzleVerdict | null)[];
   confirm: CombinedConfirm | null;
-  closes: number[];
-  dates: string[];
 }
 function buildMachine(
   inp: MachineInputs,
@@ -895,9 +893,7 @@ export function runSleeveBacktest(
       baseTarget: v2Target,
       holdCond: v2Target,
       verdicts: verdictsByIdx,
-      confirm: extConfirm,
-      closes,
-      dates: bars.map(k => k.date)
+      confirm: extConfirm
     },
     15,
     gateA
