@@ -209,7 +209,8 @@ function simTSleeveMA(
   confSignal2 = '',
   confSell2Arr: boolean[] | null = null,
   confSell2MaxHold = 0,
-  confSell2EngineExit = true
+  confSell2EngineExit = true,
+  lockGate: 'off' | 'monthly' | 'maxBuy0' = 'off'
 ): SleeveSimResult {
   const n = bars.length;
   let cash = initial;
@@ -326,12 +327,13 @@ function simTSleeveMA(
       };
       // 試驗 8：收緊 BULL_DIP——閘擋住嗰日就算 verdict 係 BULL_DIP_BUY 都唔買，留現金等下一個訊號
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
+      const lockBlocked = lockGate === 'monthly' ? !!v?.monthlyTopLock : lockGate === 'maxBuy0' ? (v?.maxBuyRatio ?? 1) <= 0 : false;
       if (up[i]) {
-        if (!bullDipBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
+        if (!lockBlocked && !bullDipBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
           if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', origin: 'ENGINE' };
         }
       } else if (reboundEnabled) {
-        if (v && v.signal === 'GOLDEN_BUY') {
+        if (!lockBlocked && v && v.signal === 'GOLDEN_BUY') {
           if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
         }
       }
@@ -339,7 +341,7 @@ function simTSleeveMA(
       // confMode 計好，當日尾盤收市買，沽出照原版引擎出場。確認版（m1Conf*）唔經呢度，
       // 佢哋係將 M1 RSI2 腿加確認，唔係新腿。
       for (const leg of confLegs) {
-        if (pending === null && shares === 0 && leg.enabled && leg.buyArr != null && leg.buyArr[i]) {
+        if (!lockBlocked && pending === null && shares === 0 && leg.enabled && leg.buyArr != null && leg.buyArr[i]) {
           const mode = up[i] ? 'T' : 'REB';
           if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode, origin: 'ENGINE' };
         }
@@ -877,7 +879,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'max90' } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'max90'; lockGate?: 'off' | 'monthly' | 'maxBuy0' } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1030,6 +1032,7 @@ export function runSleeveBacktest(
     confSell2Arr,
     confSell2MaxHold,
     confSell2EngineExit,
+    opts.lockGate ?? 'off',
   );
   const comb = bars.map((_, i) => core.equity[i] + tSleeve.equity[i]);
 
