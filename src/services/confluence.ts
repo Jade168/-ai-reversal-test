@@ -150,7 +150,6 @@ export function computeConfluenceSeries(
     : Math.max(b.h - b.l, Math.abs(b.h - c[i - 1]), Math.abs(b.l - c[i - 1])));
   // AlphaTrend with RSI(14) gate: buy AT crosses above AT[2], sell crosses below.
   const atAtr = smaS(trArr, 14);
-  const rsi14 = rsiWilder(c, 14);
   const mkAlphaTrend = (gate: Num, coeff: number): Num => {
     const out: Num = new Array(n).fill(null); let prev: number | null = null;
     for (let i = 0; i < n; i++) {
@@ -163,7 +162,7 @@ export function computeConfluenceSeries(
     }
     return out;
   };
-  const atRsiArr = mkAlphaTrend(rsi14, 1.0);
+  const atRsiArr = mkAlphaTrend(r14, 1.0);
   const lag2 = (a: Num): Num => a.map((_, i) => i < 2 ? null : a[i - 2]);
   const atRsiBuy = crossUp(atRsiArr, lag2(atRsiArr));
   const atRsiSell = crossUp(lag2(atRsiArr), atRsiArr);
