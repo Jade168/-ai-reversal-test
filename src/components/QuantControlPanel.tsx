@@ -13,8 +13,6 @@ interface QuantControlPanelProps {
   setBuyPrice: (bp: string) => void;
   coreInt: number;
   setCoreInt: (c: number) => void;
-  coreDec: number;
-  setCoreDec: (d: number) => void;
   onRunAnalysis: () => void;
   onStartReplay: () => void;
   isReplaying: boolean;
@@ -36,8 +34,6 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
   setBuyPrice,
   coreInt,
   setCoreInt,
-  coreDec,
-  setCoreDec,
   onRunAnalysis,
   onStartReplay,
   isReplaying,
@@ -171,14 +167,6 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
           value={coreInt}
           onChange={(e) => setCoreInt(Number(e.target.value))}
           placeholder="核心數"
-          className="flex-1 min-w-[70px] h-8 px-2 text-xs bg-[#030712] border border-[#374151] rounded text-white outline-hidden"
-        />
-        <input
-          type="number"
-          step="0.01"
-          value={coreDec}
-          onChange={(e) => setCoreDec(Number(e.target.value))}
-          placeholder="偏差"
           className="flex-1 min-w-[70px] h-8 px-2 text-xs bg-[#030712] border border-[#374151] rounded text-white outline-hidden"
         />
         <button

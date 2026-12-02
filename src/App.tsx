@@ -63,7 +63,6 @@ export const App: React.FC = () => {
   const [fund, setFund] = useState(1000000);
   const [buyPrice, setBuyPrice] = useState('');
   const [coreInt, setCoreInt] = useState(1836.15);
-  const [coreDec, setCoreDec] = useState(0.08);
   const [dataSource, setDataSource] = useState('eastmoney');
 
   // Market & Quant Data
@@ -685,8 +684,6 @@ export const App: React.FC = () => {
             setBuyPrice={setBuyPrice}
             coreInt={coreInt}
             setCoreInt={setCoreInt}
-            coreDec={coreDec}
-            setCoreDec={setCoreDec}
             onRunAnalysis={() => runQuantAnalysis()}
             onStartReplay={handleStartReplay}
             isReplaying={isReplaying}
