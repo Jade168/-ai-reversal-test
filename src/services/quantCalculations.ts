@@ -532,8 +532,6 @@ const SPACE_TOLERANCE_PERCENT = 1.5;
 const TIMEFRAME_PROFILES: Record<string, {
   anchorBars: number;
   timeWindows: readonly number[];
-  spaceLevels: readonly number[];
-  spaceTolerance: number;
   mode: 'resonance' | 'hybrid';
   useLegacy: boolean;
 }> = {
@@ -541,8 +539,6 @@ const TIMEFRAME_PROFILES: Record<string, {
   daily: {
     anchorBars: 60,
     timeWindows: [3, 6, 9, 14, 21, 34],
-    spaceLevels: [23.6, 38.2, 50, 61.8, 14.28, 28.57],
-    spaceTolerance: 2,
     mode: 'resonance',
     useLegacy: true
   },
@@ -550,8 +546,6 @@ const TIMEFRAME_PROFILES: Record<string, {
   weekly: {
     anchorBars: 52,
     timeWindows: [3, 6, 9, 14, 21, 34],
-    spaceLevels: [23.6, 38.2, 50, 61.8, 14.28, 28.57],
-    spaceTolerance: 2,
     mode: 'resonance',
     useLegacy: true
   },
@@ -559,8 +553,6 @@ const TIMEFRAME_PROFILES: Record<string, {
   monthly: {
     anchorBars: 24,
     timeWindows: [3, 6, 9, 12, 18, 24],
-    spaceLevels: [23.6, 38.2, 50, 61.8, 14.28, 28.57],
-    spaceTolerance: 2.5,
     mode: 'hybrid',
     useLegacy: false
   }
@@ -870,8 +862,8 @@ export function calculateCosmicReversalSignal(klineData: RawKline[], currentPeri
         spaceResonance = false;
       }
     } else {
-      const lvls = profile.useLegacy ? (asset.levels as readonly number[]) : profile.spaceLevels;
-      const stol = profile.useLegacy ? SPACE_TOLERANCE_PERCENT : profile.spaceTolerance;
+      const lvls = asset.levels as readonly number[];
+      const stol = SPACE_TOLERANCE_PERCENT;
 
       // STRONG BUY：时间共振 + 空间引力容错
       if (buyTimeMatch && (bullishReversal || yangCandle)) {
