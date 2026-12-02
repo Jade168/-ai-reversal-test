@@ -150,8 +150,6 @@ export interface PuzzleVerdict {
     | 'COVER_SHORT'
     | 'HOLD';
   conductionScenario: ConductionScenario;
-  reverseToShort?: boolean;
-  reverseShortRatio?: number;
   reasons: {
     touchW: boolean;
     regimeOK: boolean;
@@ -1695,8 +1693,6 @@ export function evaluatePuzzleVerdict(
     isPuzzleCross,
     signal,
     conductionScenario,
-    reverseToShort: false,
-    reverseShortRatio: 0,
     reasons: {
       touchW,
       regimeOK: isBullRegime,
