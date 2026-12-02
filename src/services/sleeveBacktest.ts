@@ -180,26 +180,10 @@ function simTSleeveMA(
   up: boolean[],
   initial: number,
   reboundEnabled: boolean,
-  // 試驗 4：即日買——做T袖引擎買入訊號當日收市即買，唔等次日開市（預設關 = 原版次日開市）。
-  // 注意：收市價買只係近似可執行（收市前最後幾分鐘按當時價評估訊號再買）；真正日中觸發價買
-  // （奇點高止損買入）經誠實驗證係唔得嘅——見 w-buy-test：無收市確認過濾嘅止損買入 10 種沽出
-  // 規則有 9 種蝕錢，因為 8 成日中穿價收市會跌返落去。呢個開關只改買入價，不改訊號本身。
+  // Production 10% T sleeve: same-day close buys; BULL_DIP vol085 gate;
+  // AT leg (confBuy) own sell + max60; BK leg (confBuy2) max90 in production.
   sameDayCloseBuy = false,
-  // 試驗 8：收緊 BULL_DIP（只限做T袖 BULL_DIP_BUY 買入，GOLDEN_BUY 唔受影響；預設 null = 關）。
-  // bullDipAllow[i] = false 嗰日就算 verdict 係 BULL_DIP_BUY 都唔買。由 runSleeveBacktest 按 overlays
-  // 計好傳入（跟 chaseGate 模式）：vol12 量大（當日量 ≥ 前 20 日均量 1.2 倍）／vol10 量唔縮
-  // （≥ 1.0 倍）／vol09／vol11（鄰近閾值穩健性檢查）／tfdr35（dTfdr < 35 深超賣）／
-  // tfdr40（鄰近閾值）／closeMid（收市仍在 20 日中線之下）。
   bullDipAllow: boolean[] | null = null,
-  // 試驗 17：共振混合版五件套——confBuy[i]=true 嗰日做T袖獨立買入（當日尾盤收市買，
-  // 沽出照原版引擎出場，共用做T袖資本、單一持倉；confSignal 係買入訊號名）。
-  // confMode 腿：cnVb4／cnStrict13／cnLoose13／spDyn／spMulti／spTrend／spMr／mcsA／mcsB／mcsC／
-  // bk70x／bk80／bk70cross／fkA／fkB／fkAB；確認版 m1ConfCn／m1ConfMcs／m1ConfSp 唔係新腿，
-  // 係將 M1 嘅 RSI2 腿加多層確認（見 runSleeveBacktest），詳見 computeConfluenceSeries。
-  // 試驗 17b（2026-12-01）：mcsA-A 腿用 MCS 原文出場——confSellArr[i]=true（總分≤-4）嗰日收市沽，
-  // 或買入後 confSellMaxHold（60）根棒嗰日收市沽；引擎出場對呢條腿唔適用（見下）。
-  // 試驗 17c（2026-12-01）：第二條 conf 腿——confBuy2／confSignal2（BK-70cross 腿，引擎出場），
-  // 同日兩腿都有訊號，confBuy（MCS 腿）行先。
   confBuy: boolean[] | null = null,
   confSignal = '',
   confMode: string = 'off',
