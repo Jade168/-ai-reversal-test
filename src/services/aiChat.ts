@@ -1,5 +1,5 @@
-import { ModelBar, SymbolInfo, BacktestStats, BatchScanResult, NewsItem, RawKline } from '../types/quant';
-import { MultiTimeframeTFDR, TFDRPoint } from './tfdrIndicator';
+import { ModelBar, SymbolInfo, BacktestStats, BatchScanResult, RawKline } from '../types/quant';
+import { MultiTimeframeTFDR } from './tfdrIndicator';
 import { generatePuzzleExpertReport, DisplayQuote } from './localQuantAnalyst';
 
 export interface QuantContext {
@@ -8,11 +8,8 @@ export interface QuantContext {
   dailyKlines?: RawKline[];
   stats: BacktestStats | null;
   batchScanResults: BatchScanResult[];
-  newsList: NewsItem[];
   sentiment: string;
-  globalHotNews: NewsItem[];
   tfdr?: MultiTimeframeTFDR | null;
-  latestTfdrPoint?: TFDRPoint | null;
   /** 【即日價・顯示專用】合資格即日棒（App 已閘好：日線＋非回放＋新過烘焙棒）；淨係用嚟顯示零流量診斷報告 header 現價＋最新一日 OHLC */
   displayLiveBar?: RawKline | null;
 }

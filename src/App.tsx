@@ -79,7 +79,6 @@ export const App: React.FC = () => {
   const [resonance, setResonance] = useState<ResonanceAnalysis | null>(null);
   const [tradeLogs, setTradeLogs] = useState<TradeLog[]>([]);
   const [sentiment, setSentiment] = useState('中性');
-  const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [fourier, setFourier] = useState<FourierState>({
     spectrum: [],
     prob: { up: 33, down: 33, flat: 34 },
@@ -192,18 +191,15 @@ export const App: React.FC = () => {
       dailyKlines,
       stats,
       batchScanResults,
-      newsList,
       sentiment,
-      globalHotNews,
       tfdr,
-      latestTfdrPoint,
       displayLiveBar
     };
     const report = generateZeroTokenDiagnosis(context);
     if (!report) return;
     diagLiveRefreshedKeyRef.current = key;
     addChatMessage('ai', report);
-  }, [displayLiveBar, chatMessages, symbol, symbolInfo, modelData, dailyKlines, stats, batchScanResults, newsList, sentiment, globalHotNews, tfdr, latestTfdrPoint, addChatMessage]);
+  }, [displayLiveBar, chatMessages, symbol, symbolInfo, modelData, dailyKlines, stats, batchScanResults, sentiment, tfdr, addChatMessage]);
 
   const handleSaveApiConfig = (cfg: ApiConfig) => {
     localStorage.setItem('ai_provider', cfg.provider);
@@ -274,7 +270,6 @@ export const App: React.FC = () => {
       setLoadingMessage(`📰 抓取相關財經新聞並分析情緒...`);
       const news = await fetchSymbolNews(sym, assetType);
       if (!isCurrentAnalysis()) return;
-      setNewsList(news);
       const newsSent = await analyzeNewsSentiment(news, sym);
       if (!isCurrentAnalysis()) return;
       setSentiment(newsSent);
@@ -557,11 +552,8 @@ export const App: React.FC = () => {
       dailyKlines,
       stats,
       batchScanResults,
-      newsList,
       sentiment,
-      globalHotNews,
       tfdr,
-      latestTfdrPoint,
       displayLiveBar
     };
 
@@ -579,11 +571,8 @@ export const App: React.FC = () => {
       dailyKlines,
       stats,
       batchScanResults,
-      newsList,
       sentiment,
-      globalHotNews,
       tfdr,
-      latestTfdrPoint,
       displayLiveBar
     };
     const report = generateZeroTokenDiagnosis(context);
