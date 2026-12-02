@@ -94,7 +94,7 @@ export const FourierPanel: React.FC<FourierPanelProps> = ({
           </div>
 
           <div className="flex items-center flex-wrap gap-1 text-[10px]">
-            <span className="text-[#facc15] font-semibold">🎯 ISET 週期:</span>
+            <span className="text-[#facc15] font-semibold">🎯 ISET 週期（相對振幅，上限200%）:</span>
             {spectrum.length > 0 ? (
               spectrum.map((s, idx) => (
                 <span
