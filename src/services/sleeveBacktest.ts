@@ -921,7 +921,7 @@ export function runSleeveBacktest(
     gateA
   );
 
-  // 雙袖模擬（VWAP 開關只傳入做 T 袖；關嗰陣 vwapSeries = null，行為同原版一樣）
+  // 90% core simulation, then 10% T sleeve below.
   const core = simCoreFrac(bars, machine.frac, machine.reasons, coreInit);
   const upArr = machine.frac.map(f => f > 0);
   const bullDipGate = opts.bullDipGate ?? 'off';
@@ -940,9 +940,7 @@ export function runSleeveBacktest(
       }
     }
   }
-  // 試驗 10：金屋藏嬌——standalone 用 buy／buyConf，filter 用 allow；關就唔計
-  // 試驗 17：共振混合版五件套——按 confMode 取買入陣列；確認版（m1Conf*）唔係新腿，
-  // 係將 M1 嘅 RSI2 腿加多層確認（RSI2 買嗰日要同時滿足確認條件），ZBDS 腿不變。
+  // Production AT/BK legs only.
   const confMode = opts.confMode ?? 'off';
   let confBuyArr: boolean[] | null = null;
   let confSignal = '';
