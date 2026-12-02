@@ -670,5 +670,5 @@ export async function analyzeNewsImpact(news: NewsItem, apiConfig: ApiConfig): P
   }
 
   // Built-in intelligent Cantonese analyst fallback
-  return `📰 【粵語即時解讀】：呢則消息反映市場焦點正聚焦於相關產業鏈嘅流動性與政策預期。對重磅權重股同龍頭板塊有結構性支撐作用，短期睇整體偏向中性偏好，建議留意成交量能是否配合再行跟進。`;
+  return `📰 【本地範本解讀】：呢則消息反映市場焦點正聚焦於相關產業鏈嘅流動性與政策預期。對重磅權重股同龍頭板塊有結構性支撐作用，短期睇整體偏向中性偏好，建議留意成交量能是否配合再行跟進。`;
 }
