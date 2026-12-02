@@ -214,10 +214,10 @@ export const App: React.FC = () => {
   };
 
   const handleInitAi = () => {
-    addChatMessage('system', '正在連接數律 AI 大腦神經網絡...');
+    addChatMessage('system', '正在啟用本地規則引擎...');
     setTimeout(() => {
       setAiModelReady(true);
-      addChatMessage('system', '✅ AI大腦已初始化！現在可以進行對話或輸入股票代碼分析。');
+      addChatMessage('system', '✅ 本地規則引擎已啟用！現在可以進行對話或輸入股票代碼分析。');
     }, 600);
   };
 
@@ -546,7 +546,7 @@ export const App: React.FC = () => {
   // Local AI Chat
   const handleSendLocal = (text: string) => {
     if (!aiModelReady) {
-      addChatMessage('error', '請先點擊上方「初始化AI」連接大腦！');
+      addChatMessage('error', '請先點擊上方「啟用本地規則引擎」！');
       return;
     }
     addChatMessage('user', text);

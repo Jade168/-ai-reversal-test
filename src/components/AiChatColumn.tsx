@@ -61,7 +61,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
     <div className="bg-[#0a0a0a] p-2 rounded-md border border-[#8b5cf6] flex flex-col h-[520px] md:h-full min-h-[380px]">
       {/* Title */}
       <div className="text-[#8b5cf6] mb-1.5 text-[11px] font-semibold">
-        🧠 數律AI大腦 v2.0｜東方財富真實數據·聯網分析·語音交互
+        🧠 本地規則引擎｜專家報告＋本地問答
       </div>
 
       {/* AI Init Row */}
@@ -76,7 +76,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
               : 'linear-gradient(135deg, #8b5cf6, #ec4899)'
           }}
         >
-          {aiReady ? 'AI大腦已就緒' : '初始化AI'}
+          {aiReady ? '本地規則引擎已啟用' : '啟用本地規則引擎'}
         </button>
         <span
           className="flex-1 h-8 text-xs rounded text-center flex items-center justify-center font-bold"
@@ -85,7 +85,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
             color: aiReady ? '#10b981' : '#94a3b8'
           }}
         >
-          狀態: {aiReady ? '已連接 ✅' : '未連接'}
+          狀態: {aiReady ? '已啟用 ✅' : '未啟用'}
         </span>
       </div>
 
