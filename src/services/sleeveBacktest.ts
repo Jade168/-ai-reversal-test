@@ -199,7 +199,6 @@ function simTSleeveMA(
   let cash = initial;
   let shares = 0;
   let posMode: 'T' | 'REB' | null = null;
-  let origin: 'ENGINE' | null = null;
   let buyIdx = -1;
   let buyPrice = 0;
   let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' } | null = null;
@@ -225,7 +224,6 @@ function simTSleeveMA(
           cash -= sh * o * (1 + FEE);
           shares = sh;
           posMode = pending.mode;
-          origin = pending.origin;
           buyIdx = i;
           buyPrice = o;
           openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: o, shares: sh, signal: pending.signal, mode: pending.mode };
@@ -245,7 +243,6 @@ function simTSleeveMA(
         }
         shares = 0;
         posMode = null;
-        origin = null;
         buyIdx = -1;
         openBuy = null;
       }
@@ -271,7 +268,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
+          shares = 0; posMode = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
         if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellLegNow(close, openLeg.sellLabel); tpHandled = true; }
@@ -295,7 +292,6 @@ function simTSleeveMA(
         cash -= sh * close * (1 + FEE);
         shares = sh;
         posMode = mode;
-        origin = 'ENGINE';
         buyIdx = i;
         buyPrice = close;
         openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: close, shares: sh, signal, mode };
