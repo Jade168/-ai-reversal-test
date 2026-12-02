@@ -206,7 +206,7 @@ export const App: React.FC = () => {
     localStorage.setItem('gcli2api_url', cfg.url);
     localStorage.setItem('gcli2api_key', cfg.key);
     setApiConfig(cfg);
-    addChatMessage('system', `✅ ${cfg.provider.toUpperCase()} API 配置已保存，可使用專家深度推演`);
+    addChatMessage('system', `✅ ${cfg.provider.toUpperCase()} API 配置已保存，可用於新聞情緒解讀`);
   };
 
   const handleInitAi = () => {
