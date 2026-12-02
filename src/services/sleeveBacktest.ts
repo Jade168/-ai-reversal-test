@@ -200,7 +200,7 @@ function simTSleeveMA(
   let shares = 0;
   let posMode: 'T' | 'REB' | null = null;
   let buyIdx = -1;
-  let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' } | null = null;
+  let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB' } | null = null;
   let openBuy: Exec | null = null;
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
@@ -274,11 +274,11 @@ function simTSleeveMA(
       }
       if (!tpHandled && !(openLeg && !openLeg.engineExit)) {
       if (posMode === 'REB') {
-        if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', origin: 'ENGINE' };
-        else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
+        if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB' };
+        else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB' };
       } else {
-        if (!up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_DOWN', mode: 'T', origin: 'ENGINE' };
-        else if (v && SELL_SIGNALS_T.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'T', origin: 'ENGINE' };
+        if (!up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_DOWN', mode: 'T' };
+        else if (v && SELL_SIGNALS_T.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'T' };
       }
       }
     } else if (shares === 0) {
@@ -299,18 +299,18 @@ function simTSleeveMA(
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
       if (up[i]) {
         if (!bullDipBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
-          if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', origin: 'ENGINE' };
+          if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T' };
         }
       } else if (reboundEnabled) {
         if (v && v.signal === 'GOLDEN_BUY') {
-          if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
+          if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB' };
         }
       }
       // AT/BK leg buys only if engine did not already open a position.
       for (const leg of confLegs) {
         if (pending === null && shares === 0 && leg.enabled && leg.buyArr != null && leg.buyArr[i]) {
           const mode = up[i] ? 'T' : 'REB';
-          if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode, origin: 'ENGINE' };
+          if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode };
         }
       }
     }
