@@ -2387,6 +2387,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
                 <span className="text-[#059669]">▲</span>
                 <span className="text-slate-300">確認頂/確認底（HA 反轉確認）</span>
               </span>
+              <span className="text-slate-400">QQP純顯示・唔入交易</span>
             </>
           )}
           {chartMode === 'CLASSIC' ? (
