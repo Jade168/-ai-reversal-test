@@ -2469,9 +2469,7 @@ export function computePuzzleDecision(
     WEEKLY_BREAK_TRIM: '🚨 週線大陰突變・減倉40%（保留60%核心底倉吃主升浪）',
     SHORT_ENTRY: '🟣 下跌浪奇點沽跌穿奇點低・開立35%輕倉空單',
     COVER_SHORT: '💎 奇點買升穿奇點高或收復50線・100%平空',
-    HOLD: isBullRegime
-      ? '🛡️ 穩站月/季50之上・死抱核心多單不瞎折騰（100%禁空）'
-      : '🚫 跌穿月/季50之下・空倉禁買靜待≥80反彈沽空訊號'
+    HOLD: trendBannerLabel
   };
 
   const timeSpacePrompt: TimeSpacePrompt = {
