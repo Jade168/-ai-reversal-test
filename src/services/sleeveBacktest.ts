@@ -8,7 +8,6 @@ import { buildFullPuzzleTimeline, OverlayPoint, PuzzleVerdict } from './puzzleDe
 import { RawKline } from '../types/quant';
 import { computeKdjSeries } from './kdj';
 import { computeRsi2Series } from './rsi2';
-import { computeNewIndSeries } from './newind';
 import { computeConfluenceSeries } from './confluence';
 
 const FEE = 0.0025;
@@ -221,12 +220,6 @@ function simTSleeveMA(
   hybRsi2Buy: boolean[] | null = null,
   hybColorBuy: boolean[] | null = null,
   hybridMode: string = 'off',
-  // 試驗 14：新開源短線指標通用腿——indBuy[i]=true 嗰日做T袖獨立買入（當日尾盤收市買，
-  // 沽出：combo 照原版引擎出場；comboHold30 另加自身 -8% 止蝕＋30 日上限，口徑同獨立 B 版一致）。
-  // indKind 決定邊個指標（wpr／cci／cciTrend／bb／bbReclaim），indSignal 係買入訊號名（WPR_BUY／CCI_BUY／BB_BUY）。
-  indBuy: boolean[] | null = null,
-  indMode: 'off' | 'combo' | 'comboHold30' = 'off',
-  indSignal = '',
   // 試驗 15（regime-test，2026-12-01 由 vendor 副本合併入倉庫版；倉庫版原本較新，
   // 保留咗 h3c 同 ind 閾值參數，vendor 副本嗰啲刪除／降級一概唔採用）：程式本身勢提煉——
   // regRsi2Buy／regColorBuy 係 runSleeveBacktest 按 regimeMode 計好嘅買入陣列，只用 S1-S4／HA／TFDR
@@ -343,28 +336,6 @@ function simTSleeveMA(
         if (bars[i].l <= slPrice) { sellRsi2Now(slPrice, 'RSI2_SL'); tpHandled = true; }
         else if (i - buyIdx >= 30) { sellRsi2Now(close, 'RSI2_HOLD30'); tpHandled = true; }
       }
-      // 試驗 14：新指標自身沽出——只限指標腿（comboHold30）：日中低穿買入價 -8% 即日按止蝕價沽；
-      // 買入後 30 根棒嗰日收市沽。口徑同獨立 B 版一致；引擎翻轉沽出仍然適用，邊個先到邊個行先。
-      if (!tpHandled && indMode === 'comboHold30' && openBuy != null && openBuy.signal === indSignal && buyIdx >= 0 && i > buyIdx) {
-        const slPrice = buyPrice * 0.92;
-        const sellIndNow = (price: number, signal: string) => {
-          const qty = shares;
-          cash += qty * price * (1 - FEE);
-          trades.push({ idx: i, date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
-          if (openBuy) {
-            pairs.push({
-              buyIdx: openBuy.idx, buyDate: openBuy.date, buyPrice: openBuy.price,
-              sellIdx: i, sellDate: bars[i].date, sellPrice: price, shares: qty,
-              exitSignal: signal, mode: openBuy.mode as 'T' | 'REB',
-              pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
-            });
-          }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
-          equity[i] = cash;
-        };
-        if (bars[i].l <= slPrice) { sellIndNow(slPrice, indSignal + '_SL'); tpHandled = true; }
-        else if (i - buyIdx >= 30) { sellIndNow(close, indSignal + '_HOLD30'); tpHandled = true; }
-      }
       // 試驗 15：勢提煉自身沽出——只限 rsiSplitH30 下跌腿（REG_RSI2_DN）同 zUpH30／zSplitH30
       // 轉色腿（REG_COLOR）：日中低穿買入價 -8% 即日按止蝕價沽；買入後 30 根棒嗰日收市沽。
       if (!tpHandled && openBuy != null && buyIdx >= 0 && i > buyIdx &&
@@ -476,13 +447,6 @@ function simTSleeveMA(
       if (pending === null && shares === 0 && hybColorBuy != null && hybColorBuy[i] && hybridMode !== 'off') {
         const mode = up[i] ? 'T' : 'REB';
         if (!fillBuyNow('HYB_COLOR', mode)) pending = { side: 'BUY', signal: 'HYB_COLOR', mode, origin: 'ENGINE' };
-      }
-      // 試驗 14：新開源短線指標獨立買入——引擎嗰日冇開倉先考慮；WPR 上穿 -80／CCI 升返穿 -100／
-      // 收市跌穿布林下軌（bbReclaim：跌穿後收返入帶），當日尾盤收市買。沽出：combo 照原版引擎出場；
-      // comboHold30 另加自身 -8% 止蝕＋30 日上限。
-      if (pending === null && shares === 0 && indBuy != null && indBuy[i] && indMode !== 'off') {
-        const mode = up[i] ? 'T' : 'REB';
-        if (!fillBuyNow(indSignal, mode)) pending = { side: 'BUY', signal: indSignal, mode, origin: 'ENGINE' };
       }
       // 試驗 15：勢提煉獨立買入——引擎嗰日冇開倉先考慮；RSI2 腿（REG_RSI2／下跌腿 REG_RSI2_DN）
       // 同轉色腿（REG_COLOR）分開計，當日尾盤收市買。沽出見試驗 15 自身沽出段＋原版引擎出場。
@@ -1110,7 +1074,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1259,17 +1223,6 @@ export function runSleeveBacktest(
   const hb = buildHybridBuyArrays(kdjSeries, rsi2Series, verdictsByIdx.map(v => v?.marketState ?? null), closes, hybridMode);
   hybRsi2BuyArr = hb.rsi2;
   hybColorBuyArr = hb.color;
-  // 試驗 14：新開源短線指標——按 indKind 取買入陣列，訊號名供 simTSleeveMA 標記買入／自身沽出
-  const indKind = opts.indKind ?? 'off';
-  const indMode = opts.indMode ?? 'off';
-  const indSeries = indKind === 'off' ? null : computeNewIndSeries(bars, { bbK: opts.indBbK, cciTrendThr: opts.indCciTrendThr });
-  const indBuyArr: boolean[] | null = indSeries == null ? null :
-    indKind === 'wpr' ? indSeries.map(s => s.wprBuy)
-    : indKind === 'cci' ? indSeries.map(s => s.cciBuy)
-    : indKind === 'cciTrend' ? indSeries.map(s => s.cciTrendBuy)
-    : indKind === 'bb' ? indSeries.map(s => s.bbBuy)
-    : indSeries.map(s => s.bbReclaimBuy);
-  const indSignal = indKind === 'wpr' ? 'WPR_BUY' : indKind === 'cci' || indKind === 'cciTrend' ? 'CCI_BUY' : 'BB_BUY';
   // 試驗 15：勢提煉——按 regimeMode 用程式本身四態分勢計買入陣列（S1/S2=上升勢，S3=下跌勢過渡，S4=大跌浪）。
   let regRsi2BuyArr: boolean[] | null = null;
   let regColorBuyArr: boolean[] | null = null;
@@ -2000,9 +1953,6 @@ export function runSleeveBacktest(
     hybRsi2BuyArr,
     hybColorBuyArr,
     hybridMode,
-    indBuyArr,
-    indMode,
-    indSignal,
     regRsi2BuyArr,
     regColorBuyArr,
     regimeMode,
