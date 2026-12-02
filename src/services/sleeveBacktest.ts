@@ -408,7 +408,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
         if (bars[i].l <= slPrice) { sellRsi2Now(slPrice, 'RSI2_SL'); tpHandled = true; }
@@ -430,7 +430,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
         if (bars[i].l <= slPrice) { sellIndNow(slPrice, indSignal + '_SL'); tpHandled = true; }
@@ -454,7 +454,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
         if (bars[i].l <= slPrice) { sellRegNow(slPrice, 'REG_SL'); tpHandled = true; }
@@ -477,7 +477,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
         if (confSellArr != null && confSellArr[i]) { sellMcsNow(close, 'MCS_ORIG_SELL'); tpHandled = true; }
