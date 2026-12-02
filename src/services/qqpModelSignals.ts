@@ -565,7 +565,7 @@ export function qqpModelOverlapLines(
     const fast = nearestWithin(layer.fastHighs.map(p => p.date), sellDay, 5);
     if (conf) {
       lines.push(
-        `• 最新沽出日 ${sellDay} ±5日內有模型確認頂（${conf.date}，相差${conf.diffDays}日）｜v1.2＋HA 反轉確認＋TFDR>55 跳過沽（武裝後 10 棒內，訊號精確約 0.64）`
+        `• 最新沽出日 ${sellDay} ±5日內有模型確認頂（${conf.date}，相差${conf.diffDays}日）｜QQP v1.3純顯示・唔入交易＋HA 反轉確認＋TFDR>55 跳過沽（武裝後 10 棒內，訊號精確約 0.64）`
       );
     } else if (fast) {
       lines.push(
@@ -579,7 +579,7 @@ export function qqpModelOverlapLines(
     const fast = nearestWithin(layer.fastLows.map(p => p.date), buyDay, 5);
     if (conf) {
       lines.push(
-        `• 最新買入日 ${buyDay} ±5日內有模型確認底（${conf.date}，相差${conf.diffDays}日）｜v1.2＋HA 反轉確認（武裝後 10 棒內，訊號精確約 0.64）`
+        `• 最新買入日 ${buyDay} ±5日內有模型確認底（${conf.date}，相差${conf.diffDays}日）｜QQP v1.3純顯示・唔入交易＋HA 反轉確認（武裝後 10 棒內，訊號精確約 0.64）`
       );
     } else if (fast) {
       lines.push(
