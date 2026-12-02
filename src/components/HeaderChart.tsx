@@ -411,7 +411,7 @@ const FourTimeframeOverlayPiP: React.FC<{
               高拋:<b className="text-amber-400">${tsp.takeProfitZone.low}</b>
             </span>
             <span>
-              清倉:<b className="text-red-400">${tsp.invalidationPrice}</b>
+              引擎失效位:<b className="text-red-400">${tsp.invalidationPrice}</b>
             </span>
           </div>
         </>
