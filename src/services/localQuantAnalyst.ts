@@ -200,10 +200,7 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
     WEEKLY_BREAK_TRIM: `🚨【信心 ${puzzle.signalStrength}%・週線大陰突變減倉40% (保留60%核心底倉)】`,
     SHORT_ENTRY: `🟣【信心 ${puzzle.signalStrength}%・下跌浪≥80輕倉沽空 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
     COVER_SHORT: `💎【信心 ${puzzle.signalStrength}%・空單100%平倉】`,
-    HOLD:
-      tsp.isBullRegime
-        ? `🛡️【信心 ${puzzle.signalStrength}%・穩站月/季50之上・死抱核心多單(禁空)】`
-        : `🚫【信心 ${puzzle.signalStrength}%・跌穿月/季50之下・空倉禁買觀望】`
+    HOLD: `🛡️【信心 ${puzzle.signalStrength}%・${tsp.trendBannerLabel}】`
   };
 
   const confidenceTag = signalBadgeMap[puzzle.signal];
