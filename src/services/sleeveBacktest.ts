@@ -208,7 +208,8 @@ function simTSleeveMA(
   confBuy2: boolean[] | null = null,
   confSignal2 = '',
   confSell2Arr: boolean[] | null = null,
-  confSell2MaxHold = 0
+  confSell2MaxHold = 0,
+  confSell2EngineExit = true
 ): SleeveSimResult {
   const n = bars.length;
   let cash = initial;
@@ -229,7 +230,7 @@ function simTSleeveMA(
   // has no own exit (engine exits apply) — behaviour preserved exactly.
   const confLegs = [
     { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), enabled: confMode !== 'off' && !confMode.startsWith('m1Conf') },
-    { buyArr: confBuy2, signal: confSignal2, sellArr: confSell2Arr, maxHold: confSell2MaxHold, engineExit: !(confSell2Arr != null || confSell2MaxHold > 0), enabled: confSignal2 !== '' },
+    { buyArr: confBuy2, signal: confSignal2, sellArr: confSell2Arr, maxHold: confSell2MaxHold, engineExit: confSell2EngineExit, enabled: confSignal2 !== '' },
   ];
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
   const SELL_SIGNALS_T = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR', 'WEEKLY_BREAK_TRIM']);
@@ -876,7 +877,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'sell60' | 'sell' } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'sell60' | 'sell' | 'sell60Engine' | 'sellEngine' | 'max60Engine' | 'max60' } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1000,6 +1001,7 @@ export function runSleeveBacktest(
   let confMaxHold = 0;
   let confSell2Arr: boolean[] | null = null;
   let confSell2MaxHold = 0;
+  let confSell2EngineExit = true;
   if (confMode === 'atRsiBuy-A+bkNoVCP') {
     const cf = computeConfluenceSeries(bars);
     confBuyArr = cf.map(s => s.atRsiBuy);
@@ -1008,8 +1010,9 @@ export function runSleeveBacktest(
     confSignal2 = 'CONF_BK70CROSSNOVCP';
     confSellArr = cf.map(s => s.atRsiSell);
     confMaxHold = 60;
-    if (opts.bkExit === 'sell60' || opts.bkExit === 'sell') confSell2Arr = confSellArr;
-    if (opts.bkExit === 'sell60') confSell2MaxHold = 60;
+    if (opts.bkExit === 'sell60' || opts.bkExit === 'sell' || opts.bkExit === 'sell60Engine' || opts.bkExit === 'sellEngine') confSell2Arr = confSellArr;
+    if (opts.bkExit === 'sell60' || opts.bkExit === 'sell60Engine' || opts.bkExit === 'max60Engine' || opts.bkExit === 'max60') confSell2MaxHold = 60;
+    if (opts.bkExit === 'sell60' || opts.bkExit === 'sell' || opts.bkExit === 'max60') confSell2EngineExit = false;
   }
   const tSleeve = simTSleeveMA(
     bars,
@@ -1028,6 +1031,7 @@ export function runSleeveBacktest(
     confSignal2,
     confSell2Arr,
     confSell2MaxHold,
+    confSell2EngineExit,
   );
   const comb = bars.map((_, i) => core.equity[i] + tSleeve.equity[i]);
 
