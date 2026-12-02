@@ -245,23 +245,6 @@ function simTSleeveMA(
   // （奇點高止損買入）經誠實驗證係唔得嘅——見 w-buy-test：無收市確認過濾嘅止損買入 10 種沽出
   // 規則有 9 種蝕錢，因為 8 成日中穿價收市會跌返落去。呢個開關只改買入價，不改訊號本身。
   sameDayCloseBuy = false,
-  // 試驗 7：買入端分注／調注碼（只限做T袖 ENGINE 買入，沽出照原版；全部要配合 sameDayCloseBuy
-  // 先有意義，第一注喺訊號日收市買）。
-  // stageEntry: 'off'（預設）／'retest'（5日內回踩買入價唔穿＋收市企返買入價之上先入第二注；
-  //   一直升唔回踩，第二注取消）／'confirm'（5日內收市返到買入價之上就入第二注，唔使回踩）
-  //   ／'up'（5日內收市升穿買入價+2% 先入第二注，即係贏家先加碼，輸家留半注）。
-  //   第一注 50% 做T袖現金，第二注同第一注等額（以第一注成本計），限期 stageWindowDays 日。
-  // tierSize: true 時 Tier1（武裝期間最低 dTfdr 35-48，中線回調）只買 50%，Tier2（≤35 深回調）
-  //   同 BULL_DIP 照買 100%——即係將引擎本身嘅分級（puzzleDecisionEngine sizeRatio）落實到做T袖，
-  //   而家做T袖係一律全倉，完全忽略咗 sizeRatio。
-  // atrSize: true 時買入日 14日 ATR／收市價 ≥ atrThreshold（預設 3%）只買 50%，否則 100%。
-  stageEntry: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit' = 'off',
-  stageWindowDays = 5,
-  stageFirstFrac = 0.5,
-  tierSize = false,
-  atrSize = false,
-  atrThreshold = 0.03,
-  atrSizeMode: 'high' | 'low' = 'high',
   // 試驗 8：收緊 BULL_DIP（只限做T袖 BULL_DIP_BUY 買入，GOLDEN_BUY 唔受影響；預設 null = 關）。
   // bullDipAllow[i] = false 嗰日就算 verdict 係 BULL_DIP_BUY 都唔買。由 runSleeveBacktest 按 overlays
   // 計好傳入（跟 chaseGate 模式）：vol12 量大（當日量 ≥ 前 20 日均量 1.2 倍）／vol10 量唔縮
@@ -361,18 +344,6 @@ function simTSleeveMA(
   let vwapArmIdx: number | null = null;
   let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' | 'VWAP' } | null = null;
   let openBuy: Exec | null = null;
-  // 試驗 7 狀態：分注第二注待入（第一注成本 stageFirstCost，用嚟計第二注等額股數）
-  let stagePending: { buyPrice: number; deadline: number; mode: 'T' | 'REB'; signal: string } | null = null;
-  let stageFirstCost = 0;
-  // 14 日 ATR／收市價（買入日波動率，atrSize 用）
-  const atrPctArr: number[] = new Array(n).fill(0);
-  for (let i = 0; i < n; i++) {
-    let s = 0; let cnt = 0;
-    for (let j = Math.max(1, i - 13); j <= i; j++) {
-      s += Math.max(bars[j].h - bars[j].l, Math.abs(bars[j].h - bars[j - 1].c), Math.abs(bars[j].l - bars[j - 1].c)); cnt++;
-    }
-    atrPctArr[i] = cnt ? (s / cnt) / bars[i].c : 0;
-  }
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
   const pairs: Pair[] = [];
@@ -411,41 +382,8 @@ function simTSleeveMA(
         origin = null;
         buyIdx = -1;
         openBuy = null;
-        stagePending = null;
       }
       pending = null;
-    }
-    // 試驗 7：分注第二注——第一注已入、未沽、未有待執行沽單嗰陣，先檢查第二注觸發
-    if (stagePending !== null && shares > 0 && pending === null && openBuy) {
-      const sp: { buyPrice: number; deadline: number; mode: 'T' | 'REB'; signal: string } = stagePending!;
-      if (i > sp.deadline) {
-        stagePending = null; // 限期過咗，第二注取消（一直升唔回踩／一直跌唔企穩）
-      } else {
-        const bp = sp.buyPrice;
-        let trig = false;
-        if (stageEntry === 'retest') trig = bars[i].l <= bp * 1.01 && bars[i].c >= bp;
-        else if (stageEntry === 'retestLimit') trig = bars[i].l <= bp && bars[i].c >= bp * 0.99;
-        else if (stageEntry === 'confirm') trig = bars[i].c >= bp;
-        else if (stageEntry === 'up') trig = bars[i].c >= bp * 1.02;
-        if (trig) {
-          // retestLimit：限價單掛喺買入價，觸到就用買入價成交（唔係用收市價），平均成本唔會畀收市拉高
-          const fillPrice = stageEntry === 'retestLimit' ? bp : bars[i].c;
-          const qty = Math.min(
-            Math.floor(stageFirstCost / (fillPrice * (1 + FEE))),
-            Math.floor(cash / (fillPrice * (1 + FEE)))
-          );
-          if (qty > 0) {
-            const newAvg = (openBuy.price * openBuy.shares + fillPrice * qty) / (openBuy.shares + qty);
-            cash -= qty * fillPrice * (1 + FEE);
-            shares += qty;
-            openBuy.price = newAvg;
-            openBuy.shares = shares;
-            buyPrice = newAvg; // 止賺／追蹤用平均成本
-            trades.push({ idx: i, date: bars[i].date, side: 'BUY', price: fillPrice, shares: qty, signal: sp.signal + '_2ND', mode: posMode ?? 'T' });
-          }
-          stagePending = null;
-        }
-      }
     }
     equity[i] = cash + shares * bars[i].c;
     const v = verdictsByIdx[i];
@@ -568,16 +506,7 @@ function simTSleeveMA(
       // 試驗 4＋7：即日買——訊號日收市即買（sameDayCloseBuy），唔等次日開市；否則照原版 pending 次日開市
       const fillBuyNow = (signal: string, mode: 'T' | 'REB'): boolean => {
         if (!sameDayCloseBuy) return false;
-        // 試驗 7 注碼：Tier1 50%；ATR≥門檻 50%（可疊加，取最小）；分注時第一注 50%，
-        // 但如果同時開咗 tierSize／atrSize，分注只適用於已經畀注碼規則減半嗰啲（Tier1／高波動），
-        // Tier2／低波動照全注，唔使加碼。
-        let frac = 1;
-        if (tierSize && v?.buyTier === 1) frac = Math.min(frac, 0.5);
-        if (atrSize && atrSizeMode === 'high' && atrPctArr[i] >= atrThreshold) frac = Math.min(frac, 0.5);
-        if (atrSize && atrSizeMode === 'low' && atrPctArr[i] < atrThreshold) frac = Math.min(frac, 0.5);
-        const stageActive = stageEntry !== 'off' && (frac < 1 || (!tierSize && !atrSize));
-        if (stageActive) frac = stageFirstFrac;
-        const sh = Math.floor((cash * frac) / (close * (1 + FEE)));
+        const sh = Math.floor(cash / (close * (1 + FEE)));
         if (sh <= 0) return true; // 錢唔夠買一股，視為已處理，唔再 pending
         cash -= sh * close * (1 + FEE);
         shares = sh;
@@ -587,10 +516,6 @@ function simTSleeveMA(
         buyPrice = close;
         openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: close, shares: sh, signal, mode };
         trades.push(openBuy);
-        if (stageActive) {
-          stagePending = { buyPrice: close, deadline: i + stageWindowDays, mode, signal };
-          stageFirstCost = sh * close * (1 + FEE);
-        }
         return true;
       };
       // 試驗 8：收緊 BULL_DIP——閘擋住嗰日就算 verdict 係 BULL_DIP_BUY 都唔買，留現金等下一個訊號
@@ -1292,7 +1217,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { vwapEnabled?: boolean; sameDayCloseBuy?: boolean; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { vwapEnabled?: boolean; sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -2189,13 +2114,6 @@ export function runSleeveBacktest(
     vwapSeries,
     vwapEnabled,
     opts.sameDayCloseBuy === true,
-    opts.stageEntry ?? 'off',
-    opts.stageWindowDays ?? 5,
-    opts.stageFirstFrac ?? 0.5,
-    opts.tierSize === true,
-    opts.atrSize === true,
-    opts.atrThreshold ?? 0.03,
-    opts.atrSizeMode ?? 'high',
     bullDipAllow,
     stUpArr,
     stFlipDownArr,
