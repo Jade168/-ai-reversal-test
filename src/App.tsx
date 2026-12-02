@@ -648,7 +648,7 @@ export const App: React.FC = () => {
               onInitAi={handleInitAi}
               onSendLocal={handleSendLocal}
               onRunZeroTokenDiagnosis={handleRunZeroTokenDiagnosis}
-              latestPuzzle={expertSummary?.puzzle ?? null}
+              latestPuzzle={expertSummary?.puzzle?.symbol === symbol.trim().toUpperCase() ? expertSummary.puzzle : null}
               displayLiveBar={displayLiveBar}
             />
           </div>
