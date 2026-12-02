@@ -281,7 +281,7 @@ function simTSleeveMA(
       // 唔適用；原文賣同上限之間，邊個先到邊個行先。BK 腿（confSignal2）唔經呢度，行引擎出場。
       const openLeg = openBuy != null ? confLegs.find(leg => leg.signal !== '' && leg.signal === openBuy!.signal && (leg.maxHold > 0 || leg.sellArr != null)) : undefined;
       if (!tpHandled && openLeg && buyIdx >= 0 && i > buyIdx) {
-        const sellMcsNow = (price: number, signal: string) => {
+        const sellLegNow = (price: number, signal: string) => {
           const qty = shares;
           cash += qty * price * (1 - FEE);
           trades.push({ idx: i, date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
@@ -296,8 +296,8 @@ function simTSleeveMA(
           shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
-        if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellMcsNow(close, openLeg.sellLabel); tpHandled = true; }
-        else if (openLeg.maxHold > 0 && i - buyIdx >= openLeg.maxHold) { sellMcsNow(close, openLeg.maxLabel + openLeg.maxHold); tpHandled = true; }
+        if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellLegNow(close, openLeg.sellLabel); tpHandled = true; }
+        else if (openLeg.maxHold > 0 && i - buyIdx >= openLeg.maxHold) { sellLegNow(close, openLeg.maxLabel + openLeg.maxHold); tpHandled = true; }
       }
       if (!tpHandled && !(openLeg && !openLeg.engineExit)) {
       if (posMode === 'REB') {
