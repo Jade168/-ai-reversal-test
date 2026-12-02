@@ -72,11 +72,11 @@ function crossUp(a: Num, b: Num | number): boolean[] {
   return out;
 }
 export function computeConfluenceSeries(
-  bars: { date: string; o: number; h: number; l: number; c: number; vol: number }[]
+  bars: { date: string; o: number; h: number; l: number; c: number; vol?: number }[]
 ): ConfluencePoint[] {
   const n = bars.length;
   const h = bars.map(b => b.h), l = bars.map(b => b.l);
-  const c = bars.map(b => b.c), v = bars.map(b => b.vol);
+  const c = bars.map(b => b.c), v = bars.map(b => b.vol) as unknown as Num;
 
   const e21 = emaT(c, 21), e50 = emaT(c, 50);
   const bbMid = smaS(c, 20), bbSd = stdevT(c, 20);
@@ -97,7 +97,7 @@ export function computeConfluenceSeries(
     const hi52 = Math.max(...h.slice(Math.max(0, i - 251), i + 1));
     if (c[i] >= hi52 * 0.75) vcp += 20;
     if (a14[i] != null && i >= 50 && a14[i - 50] != null && a14[i]! < a14[i - 50]! * 0.8) vcp += 20;
-    if (vma50[i] != null && v[i] < vma50[i]! * 0.85) vcp += 15;
+    if (vma50[i] != null && v[i]! < vma50[i]! * 0.85) vcp += 15;
     let squeeze = 0;
     if (bbMid[i] != null && bbSd[i] != null && a14[i] != null) {
       const kcUp = bbMid[i]! + 1.5 * a14[i]!, kcLo = bbMid[i]! - 1.5 * a14[i]!;
@@ -109,7 +109,7 @@ export function computeConfluenceSeries(
       let num = 0; for (let k = 0; k < 12; k++) num += (k - mx) * (w[k] - my);
       if (num > 0) squeeze += 50;
     }
-    const vr = vma20[i] ? v[i] / vma20[i]! : 0;
+    const vr = vma20[i] ? v[i]! / vma20[i]! : 0;
     const volS = vr >= 1.5 ? 100 : vr >= 1.2 ? 70 : vr >= 1.0 ? 40 : 10;
     const rsS = 50; // 無 SPY 日線，中性
     const maS = e10e(e10b, e21, e50, i);
@@ -139,7 +139,7 @@ export function computeConfluenceSeries(
     const hi52 = Math.max(...h.slice(Math.max(0, i - 251), i + 1));
     if (c[i] >= hi52 * 0.75) vcp += 20;
     if (a14[i] != null && i >= 50 && a14[i - 50] != null && a14[i]! < a14[i - 50]! * 0.8) vcp += 20;
-    if (vma50[i] != null && v[i] < vma50[i]! * 0.85) vcp += 15;
+    if (vma50[i] != null && v[i]! < vma50[i]! * 0.85) vcp += 15;
     bkVcpA.push(vcp);
   }
   const bkScoreNoVCP = bars.map((_, i) => (bkScore[i] - 0.20 * bkVcpA[i]) / 0.80);
