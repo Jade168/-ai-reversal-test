@@ -6,7 +6,6 @@
 // 現行版計算完全唔受影響。執行：次日開市、單邊費用 0.25%、整數股、兩袖各自複利。
 import { buildFullPuzzleTimeline, OverlayPoint, PuzzleVerdict } from './puzzleDecisionEngine';
 import { RawKline } from '../types/quant';
-import { computeSuperTrend } from './supertrend';
 import { computeKdjSeries } from './kdj';
 import { computeRsi2Series } from './rsi2';
 import { computeNewIndSeries } from './newind';
@@ -241,11 +240,6 @@ function simTSleeveMA(
   // （≥ 1.0 倍）／vol09／vol11（鄰近閾值穩健性檢查）／tfdr35（dTfdr < 35 深超賣）／
   // tfdr40（鄰近閾值）／closeMid（收市仍在 20 日中線之下）。
   bullDipAllow: boolean[] | null = null,
-  // 試驗 9：SuperTrend——stUp[i]=false 嗰日唔准買做T袖 ENGINE 買入（趨勢過濾，預設 null = 關）；
-  // stFlipDown[i]=true 嗰日做T袖 ENGINE 倉次日開市沽（SuperTrend 由升轉跌，附加沽出，預設 null = 關）。
-  // 兩個都由 runSleeveBacktest 計好傳入，截至當日收市，冇未來函數。
-  stUp: boolean[] | null = null,
-  stFlipDown: boolean[] | null = null,
   // 試驗 10：金屋藏嬌——jwcBuy[i]=true 嗰日做T袖獨立買入（當日尾盤收市買，up 嗰陣 T 袖、
   // 否則 REB 袖，沽出照原版）；jwcAllow[i]=false 嗰日唔准引擎買入（過濾，預設 null = 關）。
   // jwcMode 'off'（預設）／'standaloneF'／'standaloneE'／'standaloneFConf'（只買陽克陰確認嗰日）／'filterF'。
@@ -475,8 +469,6 @@ function simTSleeveMA(
       // 試驗 11：KDJ「調整」——DNQSX 上穿 ZLDN 且 DNQSX>80，做T袖 ENGINE 倉次日開市沽（附加沽出，行先於原版出場）
       if (kdjExit != null && kdjExit[i] && origin === 'ENGINE') {
         pending = { side: 'SELL', signal: 'KDJ_ADJ', mode: posMode ?? 'T', origin: 'ENGINE' };
-      } else if (stFlipDown != null && stFlipDown[i] && origin === 'ENGINE') {
-        pending = { side: 'SELL', signal: 'ST_EXIT', mode: posMode ?? 'T', origin: 'ENGINE' };
       } else if (posMode === 'REB') {
         if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', origin: 'ENGINE' };
         else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
@@ -503,18 +495,16 @@ function simTSleeveMA(
       };
       // 試驗 8：收緊 BULL_DIP——閘擋住嗰日就算 verdict 係 BULL_DIP_BUY 都唔買，留現金等下一個訊號
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
-      // 試驗 9：SuperTrend 趨勢過濾——SuperTrend 跌勢嗰日唔准買做T袖 ENGINE 買入
-      const stBlocked = stUp != null && !stUp[i];
       // 試驗 10：金屋藏嬌過濾——3 日內冇金屋藏嬌嗰日唔准引擎買入
       const jwcBlocked = jwcAllow != null && !jwcAllow[i];
       // 試驗 11：KDJ 過濾——filter／momFilter 唔准嗰日唔准引擎買入
       const kdjBlocked = kdjAllow != null && !kdjAllow[i];
       if (up[i]) {
-        if (!bullDipBlocked && !stBlocked && !jwcBlocked && !kdjBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
+        if (!bullDipBlocked && !jwcBlocked && !kdjBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
           if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', origin: 'ENGINE' };
         }
       } else if (reboundEnabled) {
-        if (!stBlocked && !jwcBlocked && !kdjBlocked && v && v.signal === 'GOLDEN_BUY') {
+        if (!jwcBlocked && !kdjBlocked && v && v.signal === 'GOLDEN_BUY') {
           if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
         }
       }
@@ -1181,7 +1171,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1293,11 +1283,6 @@ export function runSleeveBacktest(
       }
     }
   }
-  // 試驗 9：SuperTrend——只計一次，過濾用 stUp、沽出用 stFlipDown；兩個開關都關就唔計
-  const stOn = opts.stFilter === true || opts.stExit === true;
-  const stSeries = stOn ? computeSuperTrend(bars, opts.stPeriod ?? 10, opts.stMult ?? 3) : null;
-  const stUpArr: boolean[] | null = opts.stFilter === true && stSeries ? stSeries.map(s => s.up) : null;
-  const stFlipDownArr: boolean[] | null = opts.stExit === true && stSeries ? stSeries.map(s => s.flipDown) : null;
   // 試驗 10：金屋藏嬌——standalone 用 buy／buyConf，filter 用 allow；關就唔計
   const jwcMode = opts.jwcMode ?? 'off';
   const jwcSeries = jwcMode === 'off' ? null : computeJwcSeries(bars, jwcMode === 'standaloneE' ? 'E' : 'F');
@@ -2071,8 +2056,6 @@ export function runSleeveBacktest(
     true,
     opts.sameDayCloseBuy === true,
     bullDipAllow,
-    stUpArr,
-    stFlipDownArr,
     jwcBuyArr,
     jwcAllowArr,
     jwcMode,
