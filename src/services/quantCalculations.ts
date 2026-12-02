@@ -1332,14 +1332,14 @@ export function runBacktestEngine(
             confidence:
               verdict.isMa3TopExit === true
                 ? `3MA $${(prevOverlay.ma3 ?? 0).toFixed(2)} 刺穿 band90 $${(prevOverlay.band90 ?? 0).toFixed(2)} 後拐頭向下｜浮盈 ≥ +5% 即高拋`
-                : `跌穿奇點低 $${(verdict.singularityLow ?? prevBar.low).toFixed(2)}｜日TFDR ${prevOverlay.dTfdr}≥88 奇點沽預警後扣扳機`,
+                : `跌穿奇點低 $${(verdict.singularityLow ?? prevBar.low).toFixed(2)}｜奇點沽預警（武裝門檻日TFDR≥88）後扣扳機；觸發日TFDR ${prevOverlay.dTfdr}`,
             price: todayOpen.toFixed(2),
             totalHolding: longShares,
             holdingType: longShares > 0 ? 'LONG' : 'EMPTY',
             source:
               verdict.isMa3TopExit === true
                 ? `3MA 觸角逃頂：3 日平均線 $${(prevOverlay.ma3 ?? 0).toFixed(2)} 向上刺穿日線最高軌道 band90 $${(prevOverlay.band90 ?? 0).toFixed(2)} 後拐頭向下，浮盈 ≥ +5%，減倉 ${lockPct}% 鎖利並死抱 ${keepPct}% 核心底倉`
-                : `上升浪內日TFDR達到 ${prevOverlay.dTfdr} (≥88) 觸發奇點沽預警後，收市跌穿奇點 K 線最低位 $${(verdict.singularityLow ?? prevBar.low).toFixed(2)}，減倉 ${lockPct}% 鎖利並死抱 ${keepPct}% 核心底倉`,
+                : `上升浪內奇點沽預警（武裝門檻日TFDR≥88）後，觸發日TFDR ${prevOverlay.dTfdr}，，收市跌穿奇點 K 線最低位 $${(verdict.singularityLow ?? prevBar.low).toFixed(2)}，減倉 ${lockPct}% 鎖利並死抱 ${keepPct}% 核心底倉`,
             profitPct,
             profit: profitPct,
             msg: `[${execDate}] 🟠 順勢引擎・${
