@@ -2542,7 +2542,7 @@ export function computePuzzleDecision(
     );
   } else if (verdict.signal === 'PARTIAL_PROFIT') {
     reasons.push(
-      `奇點沽預警（日TFDR ${dTfdr} ≥88）後收市跌穿奇點 K 線最低位 $${verdict.singularityLow?.toFixed(2) ?? '—'}，減倉 45% 鎖利、保留 55% 核心底倉`
+      `奇點沽預警（武裝門檻日TFDR≥88；觸發日TFDR ${dTfdr}）後收市跌穿奇點 K 線最低位 $${verdict.singularityLow?.toFixed(2) ?? '—'}，減倉 45% 鎖利、保留 55% 核心底倉`
     );
   } else if (verdict.signal === 'FULL_CLEAR') {
     reasons.push(`價格跌穿月50($${m50Line.toFixed(2)})與季50($${q50Line.toFixed(2)})雙分水嶺，立即 100% 清空多單並嚴禁抄底`);
