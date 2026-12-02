@@ -66,8 +66,8 @@ export const ApiConfigCard: React.FC<ApiConfigCardProps> = ({
             onChange={(e) => onSwitchDataSource(e.target.value)}
             className="h-6 px-2 py-0 text-[11px] bg-[#1f2937] text-white border border-[#374151] rounded"
           >
-            <option value="eastmoney">東方財富數據源（默認）</option>
-            <option value="free">免費數據源（無需密鑰）</option>
+            <option value="eastmoney">Yahoo烘焙／東方財富後備（默認）</option>
+            <option value="free">合成示範數據（假數）</option>
           </select>
         </div>
       </div>
