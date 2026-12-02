@@ -505,7 +505,7 @@ export const App: React.FC = () => {
 
     let resultMsg = `✅ 批量掃描完成，結果如下：\n`;
     results.forEach((r) => {
-      resultMsg += `【${r.symbol}】價格: $${r.price} | ${r.signal} | 強支撐: $${r.support} | 阻力: $${r.resistance}\n`;
+      resultMsg += `【${r.symbol}】價格: $${r.price} | ${r.signal} | 圖表強支撐（顯示）: $${r.support} | 圖表阻力（顯示）: $${r.resistance}\n`;
     });
     resultMsg += `\n💡 提示：你可以直接問我「邊隻值得買？」或「優先布局邊隻？」，我會即刻同你對比分析！`;
     addChatMessage('ai', resultMsg);
