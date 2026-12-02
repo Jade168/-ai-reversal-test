@@ -348,9 +348,7 @@ export function calculateModel(rawData: RawKline[], coreNum: number = QUANT_CONF
       isResonance,
       deviation,
       sentiment,
-      atr: currentAtr,
-      signalLabel: buySignal ? '🔥 強支撐低位' : (sellSignal ? '⚡ 阻力高位' : undefined),
-      signalType: buySignal ? 'BUY_STRONG' : (sellSignal ? 'SELL_STRONG' : 'HOLD')
+      atr: currentAtr
     };
   });
 }

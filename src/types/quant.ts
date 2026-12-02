@@ -28,8 +28,6 @@ export interface ModelBar extends RawKline {
   reversalResistance?: number | null;
   reversalAnchor?: { index: number; price: number; date: any } | null;
   atr?: number;
-  signalLabel?: string;
-  signalType?: 'BUY_STRONG' | 'SELL_STRONG' | 'HOLD';
 }
 
 export interface ReversalAnchor {
