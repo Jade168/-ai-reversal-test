@@ -315,7 +315,6 @@ export const App: React.FC = () => {
       setTradeLogs(logs);
 
       // 雙袖版回測（2026-11-22 最終方案）：同現行版並存、獨立計算；出錯只會冇咗雙袖版，唔影響現行版
-      // 2026-12-02 雙腿已還原：雙腿 T 袖逐隻 5 贏 3 蝕（3690／9988／DIS 跌），未達到每隻 T 袖都增加，改返原版。
       try {
         setSleeveResult(runSleeveBacktest(dailyKlinesForTfdr, fund));
       } catch (sleeveErr) {
