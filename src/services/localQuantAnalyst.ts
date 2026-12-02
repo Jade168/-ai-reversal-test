@@ -205,13 +205,13 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
 
   const confidenceTag = signalBadgeMap[puzzle.signal];
 
-  const coreAction = `${tsp.actionTitle}。月50中間線 $${tsp.m50Line}｜季50中間線 $${tsp.q50Line}（${tsp.haDirectionSummary}）。低吸埋伏 $${tsp.buyZone.low}–$${tsp.buyZone.high}，高拋警戒 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}，50線分水嶺 $${tsp.invalidationPrice}。`;
+  const coreAction = `${tsp.actionTitle}。月趨勢中線 $${tsp.m50Line}｜季趨勢中線 $${tsp.q50Line}（${tsp.haDirectionSummary}）。低吸埋伏 $${tsp.buyZone.low}–$${tsp.buyZone.high}，高拋警戒 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}，50線分水嶺 $${tsp.invalidationPrice}。`;
 
   const fullReport = [
     // 【即日價・顯示專用】有即日棒嗰陣 header 顯示即日日期／現價＋「即日」；指令／水平／TFDR 行唔郁。
     `📊 【${puzzle.symbol} 最新時空提示單】(${displayQuote ? `${displayQuote.date} | 現價 $${displayQuote.c.toFixed(2)} 即日` : `${tsp.triggerDate} | 現價 $${puzzle.currentPrice}`})`,
     `${confidenceTag}`,
-    `• 大勢定性：${tsp.trendBannerLabel}（月50 $${tsp.m50Line} / 季50 $${tsp.q50Line}）`,
+    `• 大勢定性：${tsp.trendBannerLabel}（月趨勢中線 $${tsp.m50Line} / 季趨勢中線 $${tsp.q50Line}）`,
     `• 日/週平均K破梯：${tsp.haDirectionSummary}｜${trendQuality}`,
     `• 奇點與區間：日TFDR ${D.tfdr} (近6日 ${tsp.dTfdrLow6}~${tsp.dTfdrHigh6})｜買入≤25 / 減倉≥88 / 下跌浪沽空≥80`,
     `• 關鍵座標：低吸 $${tsp.buyZone.low}–$${tsp.buyZone.high}｜高拋 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}｜50線分水嶺 $${tsp.invalidationPrice}`,
