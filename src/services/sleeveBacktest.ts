@@ -229,8 +229,8 @@ function simTSleeveMA(
   // max hold, and whether engine exits apply. Production: AT leg owns sell+60, BK leg
   // has no own exit (engine exits apply) — behaviour preserved exactly.
   const confLegs = [
-    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), enabled: confMode !== 'off' && !confMode.startsWith('m1Conf') },
-    { buyArr: confBuy2, signal: confSignal2, sellArr: confSell2Arr, maxHold: confSell2MaxHold, engineExit: confSell2EngineExit, enabled: confSignal2 !== '' },
+    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), sellLabel: 'MCS_ORIG_SELL', maxLabel: 'MCS_MAX', enabled: confMode !== 'off' && !confMode.startsWith('m1Conf') },
+    { buyArr: confBuy2, signal: confSignal2, sellArr: confSell2Arr, maxHold: confSell2MaxHold, engineExit: confSell2EngineExit, sellLabel: 'BK_AT_SELL', maxLabel: 'BK_MAX', enabled: confSignal2 !== '' },
   ];
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
   const SELL_SIGNALS_T = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR', 'WEEKLY_BREAK_TRIM']);
@@ -296,8 +296,8 @@ function simTSleeveMA(
           shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
-        if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellMcsNow(close, 'MCS_ORIG_SELL'); tpHandled = true; }
-        else if (openLeg.maxHold > 0 && i - buyIdx >= openLeg.maxHold) { sellMcsNow(close, 'MCS_MAX' + openLeg.maxHold); tpHandled = true; }
+        if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellMcsNow(close, openLeg.sellLabel); tpHandled = true; }
+        else if (openLeg.maxHold > 0 && i - buyIdx >= openLeg.maxHold) { sellMcsNow(close, openLeg.maxLabel + openLeg.maxHold); tpHandled = true; }
       }
       if (!tpHandled && !(openLeg && !openLeg.engineExit)) {
       if (posMode === 'REB') {
