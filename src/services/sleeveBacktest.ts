@@ -245,15 +245,6 @@ function simTSleeveMA(
   // （奇點高止損買入）經誠實驗證係唔得嘅——見 w-buy-test：無收市確認過濾嘅止損買入 10 種沽出
   // 規則有 9 種蝕錢，因為 8 成日中穿價收市會跌返落去。呢個開關只改買入價，不改訊號本身。
   sameDayCloseBuy = false,
-  // 試驗 5：固定止賺沽出——做T袖 ENGINE 倉（唔包 VWAP 倉），買入後翌日起，日中高穿買入價×(1+takeProfitPct)
-  // 就即日按止賺價沽（掛限價單，可執行）；日中低穿買入價×(1-takeProfitStopPct) 就即日按止蝕價沽（止蝕行先，
-  // 同日高低都穿先當止蝕，保守計）。takeProfitPct=0 即關。未到止賺就沿用原版出場（DIR_FLIP／PARTIAL_PROFIT
-  // 等），冇強制到期日（takeProfitMaxHoldDays=0 即無限，>0 就到期次日開市沽）。takeProfitPartial=true 時
-  // 第一次到止賺只沽一半，餘下一半跟原版出場，唔再觸發止賺。
-  takeProfitPct = 0,
-  takeProfitStopPct = 0.08,
-  takeProfitMaxHoldDays = 0,
-  takeProfitPartial = false,
   // 試驗 6：追蹤止賺——做T袖 ENGINE 倉，買入後翌日起，峰值 = 買入價同買入後各日最高價之大者（只用
   // 昨日及以前嘅高，今日高唔計，唔知日中先後次序，保守計）。日中低穿峰值×(1-trailingStopPct) 就即日
   // 按觸發價沽；日中低穿買入價×(1-trailingStopLossPct)（預設 -8%）就按止蝕價沽，止蝕行先。
@@ -375,7 +366,6 @@ function simTSleeveMA(
   let origin: 'ENGINE' | 'VWAP' | null = null;
   let buyIdx = -1;
   let buyPrice = 0;
-  let tpPartialDone = false;
   // 追蹤止賺峰值：買入價起步，之後逐日用收市後嘅最高價更新（見試驗 6）
   let trailPeak = 0;
   // VWAP 武裝：跌穿下軌＋量縮嗰日記低，之後 5 根棒內收復 VWAP 中軌先扣扳機
@@ -412,8 +402,7 @@ function simTSleeveMA(
           origin = pending.origin;
           buyIdx = i;
           buyPrice = o;
-          tpPartialDone = false;
-          trailPeak = o;
+                    trailPeak = o;
           openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: o, shares: sh, signal: pending.signal, mode: pending.mode };
           trades.push(openBuy);
         }
@@ -476,52 +465,7 @@ function simTSleeveMA(
     const wp = vwapEnabled && vwap ? vwap[i] : null;
     const close = bars[i].c;
     if (shares > 0 && posMode) {
-      // 試驗 5：固定止賺／止蝕（日中高低觸發，即日按觸發價成交）
       let tpHandled = false;
-      if (takeProfitPct > 0 && origin === 'ENGINE' && buyIdx >= 0 && i > buyIdx && !(takeProfitPartial && tpPartialDone)) {
-        const tpPrice = buyPrice * (1 + takeProfitPct);
-        const slPrice = buyPrice * (1 - takeProfitStopPct);
-        const sellNow = (price: number, signal: string) => {
-          const qty = shares;
-          cash += qty * price * (1 - FEE);
-          trades.push({ idx: i, date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
-          if (openBuy) {
-            pairs.push({
-              buyIdx: openBuy.idx, buyDate: openBuy.date, buyPrice: openBuy.price,
-              sellIdx: i, sellDate: bars[i].date, sellPrice: price, shares: qty,
-              exitSignal: signal, mode: openBuy.mode as 'T' | 'REB',
-              pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
-            });
-          }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; tpPartialDone = false; stagePending = null;
-          equity[i] = cash;
-        };
-        if (bars[i].l <= slPrice) { sellNow(slPrice, 'TP_SL'); tpHandled = true; }
-        else if (bars[i].h >= tpPrice) {
-          if (takeProfitPartial) {
-            const qty = Math.floor(shares / 2);
-            if (qty > 0 && qty < shares) {
-              cash += qty * tpPrice * (1 - FEE);
-              trades.push({ idx: i, date: bars[i].date, side: 'SELL', price: tpPrice, shares: qty, signal: 'TP_PARTIAL', mode: posMode ?? 'T' });
-              if (openBuy) {
-                pairs.push({
-                  buyIdx: openBuy.idx, buyDate: openBuy.date, buyPrice: openBuy.price,
-                  sellIdx: i, sellDate: bars[i].date, sellPrice: tpPrice, shares: qty,
-                  exitSignal: 'TP_PARTIAL', mode: openBuy.mode as 'T' | 'REB',
-                  pnl: qty * (tpPrice * (1 - FEE) - openBuy.price * (1 + FEE))
-                });
-                openBuy.shares = shares - qty;
-              }
-              shares -= qty; tpPartialDone = true;
-              equity[i] = cash + shares * bars[i].c;
-            }
-            tpHandled = true;
-          } else { sellNow(tpPrice, `TP_${Math.round(takeProfitPct * 100)}`); tpHandled = true; }
-        } else if (takeProfitMaxHoldDays > 0 && i - buyIdx >= takeProfitMaxHoldDays) {
-          pending = { side: 'SELL', signal: 'TP_MAXHOLD', mode: posMode, origin: 'ENGINE' };
-          tpHandled = true;
-        }
-      }
       // 試驗 6：追蹤止賺（同固定止賺互斥使用；兩者同時開，固定止賺行先）
       if (!tpHandled && trailingStopPct > 0 && origin === 'ENGINE' && buyIdx >= 0 && i > buyIdx) {
         const armed = trailingArmPct <= 0 || trailPeak >= buyPrice * (1 + trailingArmPct);
@@ -541,7 +485,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; tpPartialDone = false; trailPeak = 0; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; trailPeak = 0; stagePending = null;
           equity[i] = cash;
           tpHandled = true;
         }
@@ -565,7 +509,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; tpPartialDone = false; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; stagePending = null;
           equity[i] = cash;
         };
         if (bars[i].l <= slPrice) { sellRsi2Now(slPrice, 'RSI2_SL'); tpHandled = true; }
@@ -587,7 +531,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; tpPartialDone = false; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; stagePending = null;
           equity[i] = cash;
         };
         if (bars[i].l <= slPrice) { sellIndNow(slPrice, indSignal + '_SL'); tpHandled = true; }
@@ -611,7 +555,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; tpPartialDone = false; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; stagePending = null;
           equity[i] = cash;
         };
         if (bars[i].l <= slPrice) { sellRegNow(slPrice, 'REG_SL'); tpHandled = true; }
@@ -634,7 +578,7 @@ function simTSleeveMA(
               pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
             });
           }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; tpPartialDone = false; stagePending = null;
+          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null; stagePending = null;
           equity[i] = cash;
         };
         if (confSellArr != null && confSellArr[i]) { sellMcsNow(close, 'MCS_ORIG_SELL'); tpHandled = true; }
@@ -680,8 +624,7 @@ function simTSleeveMA(
         origin = 'ENGINE';
         buyIdx = i;
         buyPrice = close;
-        tpPartialDone = false;
-        trailPeak = close;
+                trailPeak = close;
         openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: close, shares: sh, signal, mode };
         trades.push(openBuy);
         if (stageActive) {
@@ -1389,7 +1332,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { vwapEnabled?: boolean; sameDayCloseBuy?: boolean; takeProfitPct?: number; takeProfitStopPct?: number; takeProfitMaxHoldDays?: number; takeProfitPartial?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { vwapEnabled?: boolean; sameDayCloseBuy?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -2286,10 +2229,6 @@ export function runSleeveBacktest(
     vwapSeries,
     vwapEnabled,
     opts.sameDayCloseBuy === true,
-    opts.takeProfitPct ?? 0,
-    opts.takeProfitStopPct ?? 0.08,
-    opts.takeProfitMaxHoldDays ?? 0,
-    opts.takeProfitPartial === true,
     opts.trailingStopPct ?? 0,
     opts.trailingStopLossPct ?? 0.08,
     opts.trailingArmPct ?? 0,
