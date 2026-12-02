@@ -233,12 +233,6 @@ function simTSleeveMA(
   regRsi2Buy: boolean[] | null = null,
   regColorBuy: boolean[] | null = null,
   regimeMode: string = 'off',
-  // 試驗 16（merge-test，2026-12-01）：合併 M1——mergeRsi2Buy／mergeColorBuy 係
-  // runSleeveBacktest 按 mergeMode 計好嘅買入陣列（m1：H3c＋SPLIT-B，見下）。沽出照原版引擎出場，
-  // 共用做T袖資本、單一持倉；訊號名沿用 HYB_RSI2／HYB_COLOR，同 H3c 口徑一致。
-  mergeRsi2Buy: boolean[] | null = null,
-  mergeColorBuy: boolean[] | null = null,
-  mergeMode: string = 'off',
   // 試驗 17：共振混合版五件套——confBuy[i]=true 嗰日做T袖獨立買入（當日尾盤收市買，
   // 沽出照原版引擎出場，共用做T袖資本、單一持倉；confSignal 係買入訊號名）。
   // confMode 腿：cnVb4／cnStrict13／cnLoose13／spDyn／spMulti／spTrend／spMr／mcsA／mcsB／mcsC／
@@ -459,16 +453,6 @@ function simTSleeveMA(
       if (pending === null && shares === 0 && regColorBuy != null && regColorBuy[i] && regimeMode !== 'off' && regimeMode.startsWith('z')) {
         const mode = up[i] ? 'T' : 'REB';
         if (!fillBuyNow('REG_COLOR', mode)) pending = { side: 'BUY', signal: 'REG_COLOR', mode, origin: 'ENGINE' };
-      }
-      // 試驗 16：合併 M1 獨立買入——引擎嗰日冇開倉先考慮；RSI2 腿（HYB_RSI2，只喺非 S4）
-      // 同 ZBDS 腿（HYB_COLOR，S3/S4）分開計，當日尾盤收市買，沽出照原版引擎出場。RSI2 腿行先。
-      if (pending === null && shares === 0 && mergeRsi2Buy != null && mergeRsi2Buy[i] && mergeMode !== 'off') {
-        const mode = up[i] ? 'T' : 'REB';
-        if (!fillBuyNow('HYB_RSI2', mode)) pending = { side: 'BUY', signal: 'HYB_RSI2', mode, origin: 'ENGINE' };
-      }
-      if (pending === null && shares === 0 && mergeColorBuy != null && mergeColorBuy[i] && mergeMode !== 'off') {
-        const mode = up[i] ? 'T' : 'REB';
-        if (!fillBuyNow('HYB_COLOR', mode)) pending = { side: 'BUY', signal: 'HYB_COLOR', mode, origin: 'ENGINE' };
       }
       // 試驗 17：共振混合版獨立買入——引擎嗰日冇開倉先考慮；買入陣列由 runSleeveBacktest 按
       // confMode 計好，當日尾盤收市買，沽出照原版引擎出場。確認版（m1Conf*）唔經呢度，
@@ -1074,7 +1058,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; regimeMode?: string; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1191,8 +1175,7 @@ export function runSleeveBacktest(
   const kdjMode = opts.kdjMode ?? 'off';
   const hybridMode = opts.hybridMode ?? 'off';
   const regimeMode = opts.regimeMode ?? 'off';
-  const mergeMode = opts.mergeMode ?? 'off';
-  const kdjSeries = kdjMode === 'off' && hybridMode === 'off' && regimeMode === 'off' && mergeMode === 'off' ? null : computeKdjSeries(bars);
+  const kdjSeries = kdjMode === 'off' && hybridMode === 'off' && regimeMode === 'off' ? null : computeKdjSeries(bars);
   const kdjBuyArr: boolean[] | null = kdjSeries == null ? null :
     (kdjMode === 'standalone60' ? kdjSeries.map(s => s.cross30 || s.cross60)
     : (kdjMode === 'standalone' || kdjMode === 'standaloneNoExit') ? kdjSeries.map(s => s.cross30)
@@ -1207,7 +1190,7 @@ export function runSleeveBacktest(
     : (kdjMode === 'combo' || kdjMode === 'comboTrend') ? kdjSeries.map(s => s.adjust || s.momDownCross) : null;
   // 試驗 12：Connors RSI(2)——只計一次；買入陣列按模式取用，關就唔計（混合試驗 13、勢試驗 15、合併試驗 16 都要用到）
   const rsi2Mode = opts.rsi2Mode ?? 'off';
-  const rsi2Series = rsi2Mode === 'off' && hybridMode === 'off' && regimeMode === 'off' && mergeMode === 'off' ? null : computeRsi2Series(bars);
+  const rsi2Series = rsi2Mode === 'off' && hybridMode === 'off' && regimeMode === 'off' ? null : computeRsi2Series(bars);
   const rsi2BuyArr: boolean[] | null = rsi2Series == null ? null :
     (rsi2Mode === 'comboFilter' || rsi2Mode === 'comboFilterHold30') ? rsi2Series.map(s => s.buyB)
     : rsi2Mode === 'comboFilter50' ? rsi2Series.map(s => s.buyB50)
@@ -1247,25 +1230,6 @@ export function runSleeveBacktest(
       : regimeMode === 'zMomH30' ? s.momUpCross // 動能柱單獨：綠轉紅就買
       : false);
   }
-  // 試驗 16：合併 M1——H3c＋SPLIT-B：RSI2-B 腿只喺非 S4 買（S1/S2/S3），再加 S3/S4 ZBDS 腿。
-  // RSI2 腿 = h3c 嘅 buyB 減去 S4 日（SPLIT-B 嗰 19 個 S4 買入唔買）；ZBDS 腿直接取 h3c 嘅 color 陣列
-  // （SMX 跌穿 10 且 S3/S4），同 H3c 一字不差。兩腿＋引擎腿共用做T袖資本、單一持倉，沽出照原版引擎。
-  // 穩健性鄰近版 m1_50／m1_100／m1_8／m1_15：RSI2 腿改用 buyB50／buyB100／buyB8／buyB15，
-  // ZBDS 腿不變，S4 照樣唔買（2026-12-01 M1 穩健性測試）。
-  let mergeRsi2BuyArr: boolean[] | null = null;
-  let mergeColorBuyArr: boolean[] | null = null;
-  if (mergeMode.startsWith('m1')) {
-    const rs = rsi2Series ?? computeRsi2Series(bars);
-    const hbM1 = buildHybridBuyArrays(kdjSeries, rsi2Series, verdictsByIdx.map(v => v?.marketState ?? null), closes, 'h3c');
-    const buyArr = (s: any) =>
-      mergeMode === 'm1_50' ? s.buyB50
-      : mergeMode === 'm1_100' ? s.buyB100
-      : mergeMode === 'm1_8' ? s.buyB8
-      : mergeMode === 'm1_15' ? s.buyB15
-      : s.buyB;
-    mergeRsi2BuyArr = rs.map((s, i) => buyArr(s) && verdictsByIdx[i]?.marketState !== 'S4');
-    mergeColorBuyArr = hbM1.color;
-  }
   // 試驗 17：共振混合版五件套——按 confMode 取買入陣列；確認版（m1Conf*）唔係新腿，
   // 係將 M1 嘅 RSI2 腿加多層確認（RSI2 買嗰日要同時滿足確認條件），ZBDS 腿不變。
   const confMode = opts.confMode ?? 'off';
@@ -1304,9 +1268,6 @@ export function runSleeveBacktest(
     regRsi2BuyArr,
     regColorBuyArr,
     regimeMode,
-    mergeRsi2BuyArr,
-    mergeColorBuyArr,
-    mergeMode,
     confBuyArr,
     confSignal,
     confMode,
