@@ -125,7 +125,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           <div>
             {expertSummary
               ? expertSummary.coreAction
-              : tfdr?.actionAdvice || '按原定 1836.15 數律支撐阻力位執行波段操作。'}
+              : tfdr ? `展示TFDR參考・唔入交易：${tfdr.actionAdvice}` : '按原定 1836.15 數律支撐阻力位執行波段操作。'}
           </div>
           {expertSummary && (
             <div className="mt-1 text-[10.5px] text-slate-400">
