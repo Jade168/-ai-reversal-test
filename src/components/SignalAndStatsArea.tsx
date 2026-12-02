@@ -468,16 +468,16 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
       {/* Key Levels Tags */}
       <div className="flex flex-wrap gap-1 text-[10px] my-1">
         <span className="px-1.5 py-0.5 rounded-xs bg-[#1f2937] text-gray-300">
-          核心線：${lastBar.coreGravityLine.toFixed(2)}
+          圖表核心線（顯示）：${lastBar.coreGravityLine.toFixed(2)}
         </span>
         <span className="px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-400 font-bold">
-          強支撐：${lastBar.supportLine1.toFixed(2)}
+          圖表強支撐（顯示）：${lastBar.supportLine1.toFixed(2)}
         </span>
         <span className="px-1.5 py-0.5 rounded-xs bg-[#1f2937] text-gray-300">
-          弱支撐：${lastBar.supportLine2.toFixed(2)}
+          圖表弱支撐（顯示）：${lastBar.supportLine2.toFixed(2)}
         </span>
         <span className="px-1.5 py-0.5 rounded-xs bg-purple-500/20 text-purple-300 font-bold">
-          阻力：${lastBar.resistanceLine.toFixed(2)}
+          圖表阻力（顯示）：${lastBar.resistanceLine.toFixed(2)}
         </span>
       </div>
 
