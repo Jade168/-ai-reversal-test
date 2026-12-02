@@ -1436,7 +1436,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { vwapEnabled?: boolean; chaseGate?: boolean; minHoldDays?: number; flipConfirm?: number; sameDayCloseBuy?: boolean; takeProfitPct?: number; takeProfitStopPct?: number; takeProfitMaxHoldDays?: number; takeProfitPartial?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol12' | 'vol10' | 'vol09' | 'vol11' | 'vol08' | 'vol085' | 'tfdr35' | 'tfdr40' | 'closeMid' | 'vol12_tfdr35' | 'vol10_tfdr35'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { vwapEnabled?: boolean; chaseGate?: boolean; minHoldDays?: number; flipConfirm?: number; sameDayCloseBuy?: boolean; takeProfitPct?: number; takeProfitStopPct?: number; takeProfitMaxHoldDays?: number; takeProfitPartial?: boolean; trailingStopPct?: number; trailingStopLossPct?: number; trailingArmPct?: number; stageEntry?: 'off' | 'retest' | 'confirm' | 'up' | 'retestLimit'; stageWindowDays?: number; stageFirstFrac?: number; tierSize?: boolean; atrSize?: boolean; atrThreshold?: number; atrSizeMode?: 'high' | 'low'; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1546,38 +1546,13 @@ export function runSleeveBacktest(
     bullDipAllow = new Array(n).fill(true);
     for (let i = 0; i < n; i++) {
       if (verdictsByIdx[i]?.signal !== 'BULL_DIP_BUY') continue;
-      const ov = overlaysByIdx[i];
       let volRatio: number | null = null;
       if (bars[i].vol != null) {
         const vs = bars.slice(Math.max(0, i - 20), i).map(b => b.vol).filter(x => x != null) as number[];
         if (vs.length >= 10) volRatio = bars[i].vol! / (vs.reduce((a, b) => a + b, 0) / vs.length);
       }
-      if (bullDipGate === 'vol12' || bullDipGate === 'vol12_tfdr35') {
-        if (volRatio != null && volRatio >= 1.2) bullDipAllow[i] = false;
-      }
-      if (bullDipGate === 'vol10' || bullDipGate === 'vol10_tfdr35') {
-        if (volRatio != null && volRatio >= 1.0) bullDipAllow[i] = false;
-      }
-      if (bullDipGate === 'vol09') {
-        if (volRatio != null && volRatio >= 0.9) bullDipAllow[i] = false;
-      }
-      if (bullDipGate === 'vol08') {
-        if (volRatio != null && volRatio >= 0.8) bullDipAllow[i] = false;
-      }
       if (bullDipGate === 'vol085') {
         if (volRatio != null && volRatio >= 0.85) bullDipAllow[i] = false;
-      }
-      if (bullDipGate === 'vol11') {
-        if (volRatio != null && volRatio >= 1.1) bullDipAllow[i] = false;
-      }
-      if (bullDipGate === 'tfdr35' || bullDipGate === 'vol12_tfdr35' || bullDipGate === 'vol10_tfdr35') {
-        if (ov?.dTfdr != null && ov.dTfdr < 35) bullDipAllow[i] = false;
-      }
-      if (bullDipGate === 'tfdr40') {
-        if (ov?.dTfdr != null && ov.dTfdr < 40) bullDipAllow[i] = false;
-      }
-      if (bullDipGate === 'closeMid') {
-        if (ov?.midline != null && bars[i].c < ov.midline) bullDipAllow[i] = false;
       }
     }
   }
