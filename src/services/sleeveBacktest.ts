@@ -6,13 +6,6 @@
 // 現行版計算完全唔受影響。執行：次日開市、單邊費用 0.25%、整數股、兩袖各自複利。
 import { buildFullPuzzleTimeline, OverlayPoint, PuzzleVerdict } from './puzzleDecisionEngine';
 import { RawKline } from '../types/quant';
-import {
-  computeAnchoredVwapSeries,
-  VWAP_SIGMA_WINDOW,
-  VWAP_VOL_SHRINK,
-  VWAP_VOL_STAGNANT,
-  type VwapPoint,
-} from './vwap';
 import { computeSuperTrend } from './supertrend';
 import { computeKdjSeries } from './kdj';
 import { computeRsi2Series } from './rsi2';
@@ -237,9 +230,6 @@ function simTSleeveMA(
   up: boolean[],
   initial: number,
   reboundEnabled: boolean,
-  // VWAP 做 T 附加路徑（預設關；開咗都只影響做 T 袖，核心袖同引擎訊號原封不動）
-  vwap: VwapPoint[] | null = null,
-  vwapEnabled = false,
   // 試驗 4：即日買——做T袖引擎買入訊號當日收市即買，唔等次日開市（預設關 = 原版次日開市）。
   // 注意：收市價買只係近似可執行（收市前最後幾分鐘按當時價評估訊號再買）；真正日中觸發價買
   // （奇點高止損買入）經誠實驗證係唔得嘅——見 w-buy-test：無收市確認過濾嘅止損買入 10 種沽出
@@ -336,13 +326,11 @@ function simTSleeveMA(
   let shares = 0;
   let posMode: 'T' | 'REB' | null = null;
   // VWAP 持倉來源：ENGINE（原引擎訊號開倉，出場不變）/ VWAP（VWAP 附加開倉，VWAP 出場）
-  let origin: 'ENGINE' | 'VWAP' | null = null;
+  let origin: 'ENGINE' | null = null;
   let buyIdx = -1;
   let buyPrice = 0;
   // 追蹤止賺峰值：買入價起步，之後逐日用收市後嘅最高價更新（見試驗 6）
-  // VWAP 武裝：跌穿下軌＋量縮嗰日記低，之後 5 根棒內收復 VWAP 中軌先扣扳機
-  let vwapArmIdx: number | null = null;
-  let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' | 'VWAP' } | null = null;
+  let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' } | null = null;
   let openBuy: Exec | null = null;
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
@@ -387,7 +375,6 @@ function simTSleeveMA(
     }
     equity[i] = cash + shares * bars[i].c;
     const v = verdictsByIdx[i];
-    const wp = vwapEnabled && vwap ? vwap[i] : null;
     const close = bars[i].c;
     if (shares > 0 && posMode) {
       let tpHandled = false;
@@ -490,10 +477,6 @@ function simTSleeveMA(
         pending = { side: 'SELL', signal: 'KDJ_ADJ', mode: posMode ?? 'T', origin: 'ENGINE' };
       } else if (stFlipDown != null && stFlipDown[i] && origin === 'ENGINE') {
         pending = { side: 'SELL', signal: 'ST_EXIT', mode: posMode ?? 'T', origin: 'ENGINE' };
-      } else if (origin === 'VWAP' && wp && wp.upper != null && close >= wp.upper && wp.volRatio < VWAP_VOL_STAGNANT) {
-        pending = { side: 'SELL', signal: 'VWAP_TOP', mode: 'T', origin: 'VWAP' };
-      } else if (origin === 'VWAP' && buyIdx >= 0 && i - buyIdx >= 5 && close <= buyPrice * 1.005) {
-        pending = { side: 'SELL', signal: 'VWAP_TIMESTOP', mode: 'T', origin: 'VWAP' };
       } else if (posMode === 'REB') {
         if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', origin: 'ENGINE' };
         else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
@@ -605,22 +588,6 @@ function simTSleeveMA(
       if (pending === null && shares === 0 && confBuy2 != null && confBuy2[i] && confSignal2 !== '') {
         const mode = up[i] ? 'T' : 'REB';
         if (!fillBuyNow(confSignal2, mode)) pending = { side: 'BUY', signal: confSignal2, mode, origin: 'ENGINE' };
-      }
-      // VWAP 附加買入（引擎嗰日冇開倉先考慮）：跌到下軌＋量縮就武裝，
-      // 之後 5 根棒內收市收復 VWAP 中軌先扣扳機；S4 大跌浪唔買。
-      if (pending === null && shares === 0 && vwapEnabled && wp && wp.vwap != null && wp.lower != null
-        && (wp.sigma ?? 0) > 0 && i >= VWAP_SIGMA_WINDOW) {
-        if (vwapArmIdx === null && close <= wp.lower && wp.volRatio < VWAP_VOL_SHRINK
-          && v?.marketState !== 'S4') {
-          vwapArmIdx = i;
-        } else if (vwapArmIdx !== null) {
-          if (i - vwapArmIdx > 5) {
-            vwapArmIdx = null;
-          } else if (close > wp.vwap && v?.marketState !== 'S4') {
-            pending = { side: 'BUY', signal: 'VWAP_BUY', mode: 'T', origin: 'VWAP' };
-            vwapArmIdx = null;
-          }
-        }
       }
     }
   }
@@ -1093,9 +1060,6 @@ const REASON_LABELS: Record<string, string> = {
   WEEKLY_BREAK_TRIM: '週線突變減倉',
   DIR_FLIP_UP: '反彈出場（方向翻上）',
   DIR_FLIP_DOWN: '出場（方向翻下）',
-  VWAP_BUY: 'VWAP 低吸（跌穿 -2σ 量縮後收復中軌）',
-  VWAP_TOP: 'VWAP 高拋（衝上 +2σ 量滯漲）',
-  VWAP_TIMESTOP: 'VWAP 時間止損（5 根棒行唔開）',
   TP_3: '固定止賺 3%（日中高穿買入價 +3% 即沽）',
   TP_5: '固定止賺 5%（日中高穿買入價 +5% 即沽）',
   TP_SL: '固定止蝕 -8%（日中低穿買入價 -8% 即沽）',
@@ -1217,7 +1181,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { vwapEnabled?: boolean; sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; stFilter?: boolean; stExit?: boolean; stPeriod?: number; stMult?: number; jwcMode?: 'off' | 'standaloneF' | 'standaloneE' | 'standaloneFConf' | 'filterF'; kdjMode?: 'off' | 'standalone' | 'standaloneNoExit' | 'standalone60' | 'filter' | 'momFilter' | 'combo' | 'comboNoExit' | 'comboTrend' | 'comboTrendNoExit' | 'comboFilter'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; hybridMode?: 'off' | 'h1a' | 'h1b' | 'h1c' | 'h1d' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'h3a' | 'h3b' | 'h3c' | 'h4a' | 'h4b' | 'h4c' | 'h4d'; indKind?: 'off' | 'wpr' | 'cci' | 'cciTrend' | 'bb' | 'bbReclaim'; indMode?: 'off' | 'combo' | 'comboHold30'; indBbK?: number; indCciTrendThr?: number; regimeMode?: string; mergeMode?: 'off' | 'm1' | 'm1_50' | 'm1_100' | 'm1_8' | 'm1_15'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1313,12 +1277,6 @@ export function runSleeveBacktest(
   // 雙袖模擬（VWAP 開關只傳入做 T 袖；關嗰陣 vwapSeries = null，行為同原版一樣）
   const core = simCoreFrac(bars, machine.frac, machine.reasons, coreInit);
   const upArr = machine.frac.map(f => f > 0);
-  const vwapEnabled = opts.vwapEnabled === true;
-  const vwapSeries = vwapEnabled
-    ? computeAnchoredVwapSeries(bars.map(k => ({ date: k.date, o: k.o, h: k.h, l: k.l, c: k.c, vol: k.vol })))
-    : null;
-  // 試驗 8：收緊 BULL_DIP——按 overlays（無未來函數：dTfdr／中線／ma3 全部截至當日）＋當日量／前 20 日均量，
-  // 逐日計 BULL_DIP_BUY 准買定唔准買；非 BULL_DIP 日一律 true。數據唔齊（量／中線缺失）嗰陣唔攔，照買。
   const bullDipGate = opts.bullDipGate ?? 'off';
   let bullDipAllow: boolean[] | null = null;
   if (bullDipGate !== 'off') {
@@ -2111,8 +2069,6 @@ export function runSleeveBacktest(
     upArr,
     tInit,
     true,
-    vwapSeries,
-    vwapEnabled,
     opts.sameDayCloseBuy === true,
     bullDipAllow,
     stUpArr,
