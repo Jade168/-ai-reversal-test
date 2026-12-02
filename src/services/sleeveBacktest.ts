@@ -6,7 +6,6 @@
 // 現行版計算完全唔受影響。執行：次日開市、單邊費用 0.25%、整數股、兩袖各自複利。
 import { buildFullPuzzleTimeline, OverlayPoint, PuzzleVerdict } from './puzzleDecisionEngine';
 import { RawKline } from '../types/quant';
-import { computeRsi2Series } from './rsi2';
 import { computeConfluenceSeries } from './confluence';
 
 const FEE = 0.0025;
@@ -192,11 +191,6 @@ function simTSleeveMA(
   // （≥ 1.0 倍）／vol09／vol11（鄰近閾值穩健性檢查）／tfdr35（dTfdr < 35 深超賣）／
   // tfdr40（鄰近閾值）／closeMid（收市仍在 20 日中線之下）。
   bullDipAllow: boolean[] | null = null,
-  // 試驗 12：Connors RSI(2)——rsi2Buy[i]=true 嗰日做T袖獨立買入（RSI2 < 10，comboFilter 仲要
-  // 收市 > 200 日線；當日尾盤收市買，沽出：combo／comboFilter 照原版引擎出場；
-  // comboHold30 另加自身 -8% 止蝕＋30 日上限，口徑同獨立 D 版一致）。
-  rsi2Buy: boolean[] | null = null,
-  rsi2Mode: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15' = 'off',
   // 試驗 17：共振混合版五件套——confBuy[i]=true 嗰日做T袖獨立買入（當日尾盤收市買，
   // 沽出照原版引擎出場，共用做T袖資本、單一持倉；confSignal 係買入訊號名）。
   // confMode 腿：cnVb4／cnStrict13／cnLoose13／spDyn／spMulti／spTrend／spMr／mcsA／mcsB／mcsC／
@@ -271,29 +265,6 @@ function simTSleeveMA(
     const close = bars[i].c;
     if (shares > 0 && posMode) {
       let tpHandled = false;
-      // 試驗 12：RSI2 自身沽出——只限 RSI2 腿（comboHold30）：日中低穿買入價 -8% 即日按止蝕價沽；
-      // 買入後 30 根棒嗰日收市沽。口徑同獨立 D 版（standalone-rsi2.py）一致；引擎翻轉沽出仍然適用，
-      // 邊個先到邊個行先。combo／comboFilter（引擎出場）唔開呢段。
-      if (!tpHandled && (rsi2Mode === 'comboHold30' || rsi2Mode === 'comboFilterHold30') && openBuy != null && openBuy.signal === 'RSI2_BUY' && buyIdx >= 0 && i > buyIdx) {
-        const slPrice = buyPrice * 0.92;
-        const sellRsi2Now = (price: number, signal: string) => {
-          const qty = shares;
-          cash += qty * price * (1 - FEE);
-          trades.push({ idx: i, date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
-          if (openBuy) {
-            pairs.push({
-              buyIdx: openBuy.idx, buyDate: openBuy.date, buyPrice: openBuy.price,
-              sellIdx: i, sellDate: bars[i].date, sellPrice: price, shares: qty,
-              exitSignal: signal, mode: openBuy.mode as 'T' | 'REB',
-              pnl: qty * (price * (1 - FEE) - openBuy.price * (1 + FEE))
-            });
-          }
-          shares = 0; posMode = null; origin = null; buyIdx = -1; openBuy = null;
-          equity[i] = cash;
-        };
-        if (bars[i].l <= slPrice) { sellRsi2Now(slPrice, 'RSI2_SL'); tpHandled = true; }
-        else if (i - buyIdx >= 30) { sellRsi2Now(close, 'RSI2_HOLD30'); tpHandled = true; }
-      }
       // 試驗 17b／17c：MCS 原文出場——只限 confSignal 嗰條腿（MCS-a-A，買入後 confSellMaxHold 根棒上限，
       // 45／60／75）：總分≤-4 嗰日收市沽，或買入後上限根棒嗰日收市沽（口徑同獨立 MCS-a-A 一字不差，
       // 冇 -8% 止蝕）。引擎出場（DIR_FLIP／PARTIAL_PROFIT／FULL_CLEAR／KDJ 調整／ST 沽出）對呢條腿
@@ -352,13 +323,6 @@ function simTSleeveMA(
         if (v && v.signal === 'GOLDEN_BUY') {
           if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
         }
-      }
-      // 試驗 12：RSI2 獨立買入——引擎嗰日冇開倉先考慮；RSI2 < 10（comboFilter 仲要收市 > 200 日線）
-      // 當日尾盤收市買（A/B 全部用 sd 基礎，即係收市買）。沽出：combo／comboFilter 照原版引擎出場；
-      // comboHold30 另加自身 -8% 止蝕＋30 日上限。
-      if (pending === null && shares === 0 && rsi2Buy != null && rsi2Buy[i] && rsi2Mode !== 'off') {
-        const mode = up[i] ? 'T' : 'REB';
-        if (!fillBuyNow('RSI2_BUY', mode)) pending = { side: 'BUY', signal: 'RSI2_BUY', mode, origin: 'ENGINE' };
       }
       // 試驗 17：共振混合版獨立買入——引擎嗰日冇開倉先考慮；買入陣列由 runSleeveBacktest 按
       // confMode 計好，當日尾盤收市買，沽出照原版引擎出場。確認版（m1Conf*）唔經呢度，
@@ -848,9 +812,6 @@ const REASON_LABELS: Record<string, string> = {
   TP_SL: '固定止蝕 -8%（日中低穿買入價 -8% 即沽）',
   TP_MAXHOLD: '持有期上限到期沽出',
   TP_PARTIAL: '固定止賺沽一半（餘下一半跟原版出場）',
-  RSI2_BUY: 'RSI2 買入（RSI(2) < 10 急跌反彈）',
-  RSI2_SL: 'RSI2 止蝕 -8%（日中低穿買入價 -8% 即沽）',
-  RSI2_HOLD30: 'RSI2 持有期上限（買入後 30 日收市沽）',
   HYB_RSI2: '混合 RSI2 腿買入（R3＋轉色確認／按勢分流）',
   HYB_COLOR: '混合轉色腿買入（轉紅＋RSI2 確認／按勢分流）',
   WPR_BUY: 'Williams %R 買入（%R 上穿 -80 回升）',
@@ -908,7 +869,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; rsi2Mode?: 'off' | 'combo' | 'comboHold30' | 'comboFilter' | 'comboFilterHold30' | 'comboFilter50' | 'comboFilter100' | 'comboFilter8' | 'comboFilter15'; confMode?: string } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1021,16 +982,6 @@ export function runSleeveBacktest(
     }
   }
   // 試驗 10：金屋藏嬌——standalone 用 buy／buyConf，filter 用 allow；關就唔計
-  // 試驗 12：Connors RSI(2)——只計一次；買入陣列按模式取用，關就唔計（混合試驗 13、勢試驗 15、合併試驗 16 都要用到）
-  const rsi2Mode = opts.rsi2Mode ?? 'off';
-  const rsi2Series = rsi2Mode === 'off' ? null : computeRsi2Series(bars);
-  const rsi2BuyArr: boolean[] | null = rsi2Series == null ? null :
-    (rsi2Mode === 'comboFilter' || rsi2Mode === 'comboFilterHold30') ? rsi2Series.map(s => s.buyB)
-    : rsi2Mode === 'comboFilter50' ? rsi2Series.map(s => s.buyB50)
-    : rsi2Mode === 'comboFilter100' ? rsi2Series.map(s => s.buyB100)
-    : rsi2Mode === 'comboFilter8' ? rsi2Series.map(s => s.buyB8)
-    : rsi2Mode === 'comboFilter15' ? rsi2Series.map(s => s.buyB15)
-    : rsi2Series.map(s => s.buyD);
   // 試驗 17：共振混合版五件套——按 confMode 取買入陣列；確認版（m1Conf*）唔係新腿，
   // 係將 M1 嘅 RSI2 腿加多層確認（RSI2 買嗰日要同時滿足確認條件），ZBDS 腿不變。
   const confMode = opts.confMode ?? 'off';
@@ -1057,8 +1008,6 @@ export function runSleeveBacktest(
     true,
     opts.sameDayCloseBuy === true,
     bullDipAllow,
-    rsi2BuyArr,
-    rsi2Mode,
     confBuyArr,
     confSignal,
     confMode,
