@@ -315,8 +315,10 @@ export const App: React.FC = () => {
       setTradeLogs(logs);
 
       // 雙袖版回測（2026-11-22 最終方案）：同現行版並存、獨立計算；出錯只會冇咗雙袖版，唔影響現行版
+      // 2026-12-02 推送雙腿：收市即買＋BULL_DIP 量縮閘 vol085＋M1＋雙腿（MCS-noRegime＋BK-noVCP），
+      // 本地回測總淨值 $545,749,362。舊版還原：將下面 opts 改返 {} 即可。
       try {
-        setSleeveResult(runSleeveBacktest(dailyKlinesForTfdr, fund));
+        setSleeveResult(runSleeveBacktest(dailyKlinesForTfdr, fund, { sameDayCloseBuy: true, bullDipGate: 'vol085', mergeMode: 'm1', confMode: 'mcsNoRegime+bkNoVCP' }));
       } catch (sleeveErr) {
         console.warn('Sleeve backtest error:', sleeveErr);
         setSleeveResult(null);
