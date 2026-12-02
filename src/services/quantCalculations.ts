@@ -534,7 +534,6 @@ const TIMEFRAME_PROFILES: Record<string, {
   timeWindows: readonly number[];
   spaceLevels: readonly number[];
   spaceTolerance: number;
-  maPeriod: number;
   mode: 'resonance' | 'hybrid';
   useLegacy: boolean;
 }> = {
@@ -544,7 +543,6 @@ const TIMEFRAME_PROFILES: Record<string, {
     timeWindows: [3, 6, 9, 14, 21, 34],
     spaceLevels: [23.6, 38.2, 50, 61.8, 14.28, 28.57],
     spaceTolerance: 2,
-    maPeriod: 20,
     mode: 'resonance',
     useLegacy: true
   },
@@ -554,7 +552,6 @@ const TIMEFRAME_PROFILES: Record<string, {
     timeWindows: [3, 6, 9, 14, 21, 34],
     spaceLevels: [23.6, 38.2, 50, 61.8, 14.28, 28.57],
     spaceTolerance: 2,
-    maPeriod: 12,
     mode: 'resonance',
     useLegacy: true
   },
@@ -564,7 +561,6 @@ const TIMEFRAME_PROFILES: Record<string, {
     timeWindows: [3, 6, 9, 12, 18, 24],
     spaceLevels: [23.6, 38.2, 50, 61.8, 14.28, 28.57],
     spaceTolerance: 2.5,
-    maPeriod: 6,
     mode: 'hybrid',
     useLegacy: false
   }
