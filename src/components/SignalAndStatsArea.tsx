@@ -498,7 +498,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             title={resonanceExpanded ? '收合複合共振分析' : '展開複合共振分析'}
           >
             <span className="text-[#8b5cf6] font-bold truncate">
-              🔮 369 + 142857 複合共振分析｜{resonance.signal}｜現價 ${quote.close.toFixed(2)}
+              🔮 369 + 142857 複合共振分析（純顯示・唔入交易）｜{resonance.signal}｜現價 ${quote.close.toFixed(2)}
               {quote.isLive && '（即日）'}｜支撐 $
               {resonance.suggestions.strongBuy}｜阻力 ${resonance.suggestions.sellZone}
             </span>
