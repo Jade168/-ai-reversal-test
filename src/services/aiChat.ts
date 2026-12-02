@@ -153,7 +153,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     const isSellSignal = lastBar.sellSignal || lastBar.reversalSignal === 'CRITICAL_SELL';
     const currency = symbolInfo.symbol.match(/^\d+$/) ? '港元' : '美元';
 
-    let reply = `【${symbolInfo.symbol} 實戰操作建議】\n`;
+    let reply = `【${symbolInfo.symbol} 圖表模型參考（唔係90%核心／10%T執行）】\n`;
     reply += `當前價格：${symbolInfo.latestPrice} ${currency}\n`;
     reply += `強支撐位：${symbolInfo.supportLine1.toFixed(2)} ${currency}\n`;
     reply += `阻力位：${symbolInfo.resistanceLine.toFixed(2)} ${currency}\n\n`;
