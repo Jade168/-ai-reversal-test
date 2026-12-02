@@ -81,7 +81,7 @@ export function computeConfluenceSeries(
   const e21 = emaT(c, 21), e50 = emaT(c, 50);
   const bbMid = smaS(c, 20), bbSd = stdevT(c, 20);
   const a14 = atrT(h, l, c, 14);
-  // ── 候選 4：Breakout ──
+  // BK-noVCP score components.
   const s50 = smaS(c, 50), s150 = smaS(c, 150), s200 = smaS(c, 200);
   const e10b = emaT(c, 10);
   const vma20 = smaS(v, 20), vma50 = smaS(v, 50);
@@ -124,9 +124,7 @@ export function computeConfluenceSeries(
     if (e10[i] != null && e21_[i] != null && e10[i]! > e21_[i]!) return 60;
     return 10;
   }
-  // 消融試驗 19：BK 逐個部件剔除——子分重計（口徑同 bkScore 一字不差，獨立程式會驗證
-  // 0.20*VCP+0.15*Sqz+0.15*Vol+0.15*RS+0.15*MA+0.10*RSI+0.10*NR == bkScore），剔除後按剩餘
-  // 權重歸一（總分維持 0–100），上穿 70 買。逐個部件單獨：滿分嗰日買（VCP=100 等）。
+  // Remove VCP component and renormalise for BK-noVCP cross.
   const bkVcpA: number[] = [];
   for (let i = 0; i < n; i++) {
     if (i < 200) { bkVcpA.push(0); continue; }
@@ -147,18 +145,10 @@ export function computeConfluenceSeries(
   const bkNoVCPcross = cross70(bkScoreNoVCP);
 
 
-  // ── 廣譜試驗（2026-12-01，線二）：最新混合版 ──
-  // 全部只用截至當日收市嘅數據，冇未來函數；成交量比率全部用股數（vol 本身係股數），唔用成交額。
-  // 候選 1：TTM Squeeze（John Carter 原著，LazyBear Pine 2014，MPL-2.0；TA-Lib SQZMOM 2025）。
-  //   BB(20,2σ) 喺 Keltner(SMA20 ± 1.5×SMA(TR,20)) 入面 = 擠壓；動能 = LinReg(close-((HH20+LL20)/4+SMA20/2), 20)。
-  //   sqzFire：尋日擠壓、今日解除＋動能>0；sqzMom：動能由下上穿 0 且當日擠壓中；
-  //   sqzMomOnly：動能穿 0（唔要擠壓條件，消融對照）；沽 sqzSell：動能<0。
+  // AlphaTrend-RSI leg.
   const trArr: number[] = bars.map((b, i) => i === 0 ? b.h - b.l
     : Math.max(b.h - b.l, Math.abs(b.h - c[i - 1]), Math.abs(b.l - c[i - 1])));
-  // 候選 2：AlphaTrend（Kivanc Ozbilgic，2023-01-09 v2.0，MPL-2.0，2026-11 仍更新）。
-  //   ATR=SMA(TR,14)（Pine ta.sma(ta.tr)，唔係 Wilder）；upT=low-ATR，downT=high+ATR；
-  //   MFI(14)>=50 嗰陣線只可以向上 ratchet 到 upT，否則只可以向下 ratchet 到 downT。
-  //   買 AT 上穿 AT[2]，沽 AT 跌穿 AT[2]；atRsi 將 MFI 換 RSI(14)>=50（部件拆開）；鄰近 coeff 1.5。
+  // AlphaTrend with RSI(14) gate: buy AT crosses above AT[2], sell crosses below.
   const atAtr = smaS(trArr, 14);
   const rsi14 = rsiWilder(c, 14);
   const mkAlphaTrend = (gate: Num, coeff: number): Num => {
