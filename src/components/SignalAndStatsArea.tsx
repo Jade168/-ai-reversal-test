@@ -35,6 +35,8 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
   tradeLogs = [],
   sleeveResult = null
 }) => {
+  const [resonanceExpanded, setResonanceExpanded] = useState(false);
+  const [backtestMode, setBacktestMode] = useState<'sleeve' | 'current'>('sleeve');
   if (!lastBar || !symbolInfo || !stats) return null;
 
   // 【即日價・顯示專用】當前日期／價錢顯示值：有即日棒就用即日日期＋收市價＋「即日」標記，
@@ -42,11 +44,6 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
   // 回測數字全部繼續用 lastBar（烘焙版），一字不變。
   const quote = resolveDisplayQuote(lastBar, displayLiveBar);
 
-  // 底部共振分析框預設收合（單行摘要條），把螢幕空間讓畀 K 線圖同交易紀錄框；撳一下先展開全文
-  const [resonanceExpanded, setResonanceExpanded] = useState(false);
-
-  // 回測模式開關：雙袖版（2026-11-22 最終方案）預設；現行版一切照舊，開關只切換顯示邊套已計算結果
-  const [backtestMode, setBacktestMode] = useState<'sleeve' | 'current'>('sleeve');
   const showSleeve = backtestMode === 'sleeve' && !!sleeveResult;
   const sleeveStats = showSleeve ? sleeveResult!.stats : null;
   const sleeveReadout = showSleeve ? sleeveResult!.readout : null;
