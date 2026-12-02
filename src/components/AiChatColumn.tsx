@@ -194,7 +194,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
               日TFDR <b>{latestPuzzle.timeSpacePrompt.dTfdr}</b> (買≤25 / 減≥88)
             </span>
             <span className="text-cyan-300">
-              月50 <b>${latestPuzzle.timeSpacePrompt.m50Line}</b> · 季50 <b>${latestPuzzle.timeSpacePrompt.q50Line}</b>
+              月趨勢中線 <b>${latestPuzzle.timeSpacePrompt.m50Line}</b> · 季趨勢中線 <b>${latestPuzzle.timeSpacePrompt.q50Line}</b>
             </span>
           </div>
 
