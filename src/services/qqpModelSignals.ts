@@ -128,12 +128,6 @@ function monthlyBars(daily: QqpBar[]): HigherBars {
   return { bars, closeDate };
 }
 
-/** 由日線聚合月線 K 線（曆月錨定，bar date＝每月 1 號），供週線圖模型層做高一級一致。 */
-export function aggregateMonthly(dailyBars: QqpBar[]): QqpBar[] {
-  const sorted = [...dailyBars].sort((a, b) => a.date.localeCompare(b.date));
-  return monthlyBars(sorted).bars;
-}
-
 /** 由日線聚合月線（連收市日），供週線圖模型層傳入 computeQqpModelLayer 做高一級一致。 */
 export function aggregateMonthlyBars(dailyBars: QqpBar[]): HigherBars {
   const sorted = [...dailyBars].sort((a, b) => a.date.localeCompare(b.date));

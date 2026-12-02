@@ -365,31 +365,6 @@ export async function fetchLiveTodayBar(
 }
 
 /**
- * 【即日價】顯示專用數據：烘焙系列（fetchMarketData 原樣，完全唔郁）＋有效嘅今日棒。
- * 有今日棒而且新過烘焙最後一棒先加；冇、舊咗、重複咗就原樣返烘焙版。
- * 今日棒帶 isLiveToday: true 標記。引擎／模型／回測唔應該食呢個函數嘅輸出，
- * 嗰啲繼續用 fetchMarketData（烘焙版）——見 App.tsx runQuantAnalysis 分流。
- */
-export async function fetchMarketDataForDisplay(
-  symbol: string,
-  assetType: string = 'stock',
-  cycle: string = 'daily',
-  source: string = 'eastmoney'
-): Promise<RawKline[]> {
-  const baked = await fetchMarketData(symbol, assetType, cycle, source);
-  if (mapPeriod(cycle) !== 101 || source === 'free') return baked;
-  try {
-    const live = await fetchLiveTodayBar(symbol, assetType, source);
-    if (!live) return baked;
-    const lastDate = (baked[baked.length - 1]?.date || '').slice(0, 10);
-    if (!live.date || live.date <= lastDate) return baked;
-    return [...baked, live];
-  } catch {
-    return baked;
-  }
-}
-
-/**
  * 【即日價・顯示專用】當前日期／價錢顯示值（純函數，方便測試）：
  * 有合資格即日棒（新過烘焙最後一棒）就顯示即日日期＋收市價＋isLive=true，
  * 否則原樣顯示烘焙最後一棒。只供「當前日期／價錢」顯示位用——引擎／模型／

@@ -40,16 +40,6 @@ export interface ReversalAnchor {
   date?: string;
 }
 
-export interface MonthlyStrategyResult {
-  status: 'STRONG_BUY' | 'TAKE_PROFIT' | 'STATUS: HOLD';
-  reason: string;
-  blendedTrend: number;
-  monthlyTrend: number;
-  weeklyTrend: number;
-  dailyTrend: number;
-  lastClose: number;
-}
-
 export interface BacktestStats {
   totalReturn: string;
   winRate: string;
