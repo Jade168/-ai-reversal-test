@@ -288,8 +288,6 @@ export function computeConfluenceSeries(
   const e10b = emaT(c, 10);
   const vma20 = smaS(v, 20), vma50 = smaS(v, 50);
   const r14 = rsiWilder(c, 14);
-  // 試驗 18 重組（第 2 條線）：逐棒記低 BK TTM Squeeze 分，俾 MCS 加閘用。
-  const bkSqueezeArr: number[] = new Array(n).fill(0);
   const bkScore = bars.map((_, i) => {
     if (i < 200) return 0;
     let vcp = 0;
@@ -313,7 +311,6 @@ export function computeConfluenceSeries(
       let num = 0; for (let k = 0; k < 12; k++) num += (k - mx) * (w[k] - my);
       if (num > 0) squeeze += 50;
     }
-    bkSqueezeArr[i] = squeeze;
     const vr = vma20[i] ? v[i] / vma20[i]! : 0;
     const volS = vr >= 1.5 ? 100 : vr >= 1.2 ? 70 : vr >= 1.0 ? 40 : 10;
     const rsS = 50; // 無 SPY 日線，中性
@@ -324,28 +321,17 @@ export function computeConfluenceSeries(
     const nrS = dist <= 0.05 ? 100 : dist <= 0.10 ? 70 : dist <= 0.25 ? 40 : 0;
     return 0.20 * vcp + 0.15 * squeeze + 0.15 * volS + 0.15 * rsS + 0.15 * maS + 0.10 * rsiS + 0.10 * nrS;
   });
-  // 試驗 18 重組（第 2 條線）：BK RSI 動能甜蜜區 55–70。
-  const bkRsiSweet = bars.map((_, i) => r14[i] != null && r14[i]! >= 55 && r14[i]! <= 70);
   function e10e(e10: Num, e21_: Num, e50_: Num, i: number): number {
     if (e10[i] != null && e21_[i] != null && e50_[i] != null && e10[i]! > e21_[i]! && e21_[i]! > e50_[i]!) return 100;
     if (e10[i] != null && e21_[i] != null && e10[i]! > e21_[i]!) return 60;
     return 10;
   }
-  const bk70x = bkScore.map(s => s >= 70);
-  const bk80 = bkScore.map(s => s >= 80);
-  const bk70cross = bkScore.map((s, i) => i > 0 && bkScore[i - 1] < 70 && s >= 70);
-  const bkNr70x = bkScore.map(s => s - 7.5 >= 59.5);
-  // 試驗 17 跟進（2026-12-01）：BK 鄰近閾值 65／75，上穿版同 ≥ 版，口徑同 70 版一字不差。
-  const bk65x = bkScore.map(s => s >= 65);
-  const bk75x = bkScore.map(s => s >= 75);
-  const bk65cross = bkScore.map((s, i) => i > 0 && bkScore[i - 1] < 65 && s >= 65);
-  const bk75cross = bkScore.map((s, i) => i > 0 && bkScore[i - 1] < 75 && s >= 75);
   // 消融試驗 19：BK 逐個部件剔除——子分重計（口徑同 bkScore 一字不差，獨立程式會驗證
   // 0.20*VCP+0.15*Sqz+0.15*Vol+0.15*RS+0.15*MA+0.10*RSI+0.10*NR == bkScore），剔除後按剩餘
   // 權重歸一（總分維持 0–100），上穿 70 買。逐個部件單獨：滿分嗰日買（VCP=100 等）。
-  const bkVcpA: number[] = [], bkVolA: number[] = [], bkMaA: number[] = [], bkRsiA: number[] = [], bkNrA: number[] = [];
+  const bkVcpA: number[] = [];
   for (let i = 0; i < n; i++) {
-    if (i < 200) { bkVcpA.push(0); bkVolA.push(0); bkMaA.push(0); bkRsiA.push(0); bkNrA.push(0); continue; }
+    if (i < 200) { bkVcpA.push(0); continue; }
     let vcp = 0;
     if (s50[i] != null && s150[i] != null && s200[i] != null) {
       if (c[i] > s50[i]!) vcp += 15;
@@ -357,36 +343,11 @@ export function computeConfluenceSeries(
     if (a14[i] != null && i >= 50 && a14[i - 50] != null && a14[i]! < a14[i - 50]! * 0.8) vcp += 20;
     if (vma50[i] != null && v[i] < vma50[i]! * 0.85) vcp += 15;
     bkVcpA.push(vcp);
-    const vr = vma20[i] ? v[i] / vma20[i]! : 0;
-    bkVolA.push(vr >= 1.5 ? 100 : vr >= 1.2 ? 70 : vr >= 1.0 ? 40 : 10);
-    bkMaA.push(e10e(e10b, e21, e50, i));
-    const r = r14[i];
-    bkRsiA.push(r == null ? 10 : r >= 55 && r <= 70 ? 100 : r >= 40 && r < 55 ? 60 : r > 70 && r <= 85 ? 70 : r > 85 ? 40 : 10);
-    const dist = hi52 > 0 ? (hi52 - c[i]) / hi52 : 1;
-    bkNrA.push(dist <= 0.05 ? 100 : dist <= 0.10 ? 70 : dist <= 0.25 ? 40 : 0);
   }
   const bkScoreNoVCP = bars.map((_, i) => (bkScore[i] - 0.20 * bkVcpA[i]) / 0.80);
-  const bkScoreNoSqz = bars.map((_, i) => (bkScore[i] - 0.15 * bkSqueezeArr[i]) / 0.85);
-  const bkScoreNoVol = bars.map((_, i) => (bkScore[i] - 0.15 * bkVolA[i]) / 0.85);
-  const bkScoreNoMA = bars.map((_, i) => (bkScore[i] - 0.15 * bkMaA[i]) / 0.85);
-  const bkScoreNoRSI = bars.map((_, i) => (bkScore[i] - 0.10 * bkRsiA[i]) / 0.90);
-  const bkScoreNoNR = bars.map((_, i) => (bkScore[i] - 0.10 * bkNrA[i]) / 0.90);
   const cross70 = (s: number[]) => s.map((x, i) => i > 0 && s[i - 1] < 70 && x >= 70);
   const bkNoVCPcross = cross70(bkScoreNoVCP);
-  const bkNoSqzcross = cross70(bkScoreNoSqz);
-  const bkNoVolcross = cross70(bkScoreNoVol);
-  const bkNoMAcross = cross70(bkScoreNoMA);
-  const bkNoRSIcross = cross70(bkScoreNoRSI);
-  const bkNoNRcross = cross70(bkScoreNoNR);
-  // 疊加試驗 20：BK 同時剔除 VCP＋近阻力——扣起兩部分、按剩餘權重 0.70 歸一，上穿 70 買，引擎出場。
-  const bkScoreNoVCPNR = bars.map((_, i) => (bkScore[i] - 0.20 * bkVcpA[i] - 0.10 * bkNrA[i]) / 0.70);
-  const bkNoVCPNRcross = cross70(bkScoreNoVCPNR);
-  const bkVcp100 = bkVcpA.map(x => x === 100);
-  const bkSqz100 = bkSqueezeArr.map(x => x === 100);
-  const bkVol150 = bars.map((_, i) => vma20[i] != null && vma20[i] !== 0 && v[i] / vma20[i]! >= 1.5);
-  const bkMa100 = bkMaA.map(x => x === 100);
-  const bkRsiMid = bkRsiA.map(x => x === 100);
-  const bkNr5 = bkNrA.map(x => x === 100);
+
 
   // ── 資金流試驗（2026-12-01）──
   // 日線 OHLCV 方向性資金流代理，全部只用截至當日收市嘅數據，冇未來函數。
