@@ -421,38 +421,6 @@ export function computeMonthlyLeg(monthlyBars: QqpBar[]): {
   };
 }
 
-// ---------------------------------------------------------------- 週線聚合（W-MON，同 Python weekly_bars；只供驗證腳本用）
-export function aggregateWeeklyMonday(dailyBars: QqpBar[]): QqpBar[] {
-  const sorted = [...dailyBars].sort((a, b) => a.date.localeCompare(b.date));
-  const groups = new Map<string, QqpBar[]>();
-  for (const b of sorted) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(b.date || '');
-    if (!m) continue;
-    const y = Number(m[1]);
-    const mo = Number(m[2]);
-    const d = Number(m[3]);
-    const dow = (new Date(Date.UTC(y, mo - 1, d)).getUTCDay() + 6) % 7; // 星期一 = 0
-    const key = new Date(Date.UTC(y, mo - 1, d - dow)).toISOString().slice(0, 10);
-    const g = groups.get(key);
-    if (g) g.push(b);
-    else groups.set(key, [b]);
-  }
-  const out: QqpBar[] = [];
-  for (const [key, g] of groups) {
-    let hh = -Infinity;
-    let ll = Infinity;
-    let vv = 0;
-    for (const b of g) {
-      if (b.h > hh) hh = b.h;
-      if (b.l < ll) ll = b.l;
-      vv += b.vol || 0;
-    }
-    out.push({ date: key, o: g[0].o, h: hh, l: ll, c: g[g.length - 1].c, vol: vv });
-  }
-  out.sort((a, b) => a.date.localeCompare(b.date));
-  return out;
-}
-
 // ---------------------------------------------------------------- 主入口
 const MIN_BARS = 70;
 
