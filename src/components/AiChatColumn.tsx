@@ -47,9 +47,9 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
   };
 
   const signalLabelMap: Record<PuzzleState['signal'], string> = {
-    GOLDEN_BUY: '🔥 80%重倉買入坐貨',
-    BULL_DIP_BUY: '📈 牛市回踩中線拐頭補滿80%',
-    PARTIAL_PROFIT: '🟠 減倉45%留55%底倉',
+    GOLDEN_BUY: '🔥 經典引擎80%重倉買入坐貨',
+    BULL_DIP_BUY: '📈 經典引擎牛市回踩中線拐頭補滿80%',
+    PARTIAL_PROFIT: '🟠 經典引擎減倉45%留55%底倉',
     FULL_CLEAR: '🚨 破50線100%清倉禁買',
     WEEKLY_BREAK_TRIM: '🚨 週線突變減倉40%留60%底倉',
     SHORT_ENTRY: '🟣 35%輕倉順勢沽空',
