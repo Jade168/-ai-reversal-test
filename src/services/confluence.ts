@@ -1,19 +1,4 @@
-// 共振混合版五件套（試驗 17，未證實，預設關，唔 push）
-import { computeSuperTrend } from './supertrend'; // 消融試驗 19 修正版對照用（正規 SuperTrend）
-// 口徑同 ~/workspace/confluence-test/standalone.py 一字不差（Python 版為準，TS 版交叉核對訊號日數）。
-// 注意：本檔嘅 supertrendT 同 standalone.py 嘅 supertrend 有同一個 ratchet 缺口——
-// final 下軌／上軌漏咗「basic band 郁過舊 final band」嗰半邊條件（正規版見 supertrend.ts），
-// 結果方向全程係 1：MCS 第 2 票恆 +1、SP stFlip 票永遠唔觸發（2026-12-01 消融試驗 19 證實，8 隻 20 年 0 次翻轉）。
-// 消融試驗 19 另加修正版對照（mcsFixST／spMultiFixST／stFlipFix），用 supertrend.ts 正規版計，
-// 原有欄位一字不改，唔影響試驗 17／18 已發表數字。
-//  1 CN 共振啟浪（通達信副圖，股朋指標網 2026-11-25）：15 項共振 WX＋GZA/ZJ＋VB4 買＋ABC/GZA 賣。
-//    周／月值只用已收盤嗰周／嗰月（mapCompleted）；月 RSI2 原文寫 RSI1，照抄（BD14 恆真）。
-//  2 SP Simpleton v0.06（Pine v5，eltonaguiar 2026-11-27）：9 票＋ADX 體制加權，TP/SL 拆走。
-//  3 MCS Momentum Confluence Suite v1（Pine v6，kdricha0602 2026-09-21，MIT）：7 票 -7..+7＋牛市體制＋量 1.5 倍。
-//  4 BK Breakout Confluence Scanner v1.0（Pine v6，yaniv1157 2026-04-25）：7 策略加權 0-100 分，
-//    RS 腿倉庫無 SPY 日線，留中性 50 分；港股 RS 基準問題見報告。
-//  5 FK 風口爆量（通達信主圖，MACD888 2026-11-27，作者泡股）：CTB29／CTB30，刪漲停 CTB28。
-// 全部用截至當日收市嘅數據，冇未來函數。
+// Production confluence legs: AlphaTrend-RSI buy/sell + BK-noVCP cross.
 export interface ConfluencePoint {
   date: string;
   atRsiBuy: boolean;
@@ -49,50 +34,6 @@ function smaS(vals: Num, n: number): Num {
   }
   return out;
 }
-function wmaT(vals: Num, n: number): Num {
-  const out: Num = new Array(vals.length).fill(null);
-  for (let i = 0; i < vals.length; i++) {
-    if (i < n - 1) continue;
-    const w = vals.slice(i - n + 1, i + 1);
-    if (w.some(x => x == null)) continue;
-    let s = 0; for (let k = 0; k < n; k++) s += (k + 1) * w[k]!;
-    out[i] = s / (n * (n + 1) / 2);
-  }
-  return out;
-}
-function dmaT(vals: Num, a: number): Num {
-  const out: Num = new Array(vals.length).fill(null);
-  let prev: number | null = null;
-  for (let i = 0; i < vals.length; i++) {
-    const x = vals[i]; if (x == null) { out[i] = null; continue; }
-    prev = prev == null ? x : a * x + (1 - a) * prev; out[i] = prev;
-  }
-  return out;
-}
-function macdT(closes: number[], fast = 12, slow = 26, sig = 9): { dif: Num; dea: Num } {
-  const ef = emaT(closes, fast), es = emaT(closes, slow);
-  const dif: Num = closes.map((_, i) => ef[i] != null && es[i] != null ? ef[i]! - es[i]! : null);
-  return { dif, dea: emaT(dif, sig) };
-}
-function kdjT(highs: number[], lows: number[], closes: number[], n = 9, kn = 3, dn = 3): { k: Num; d: Num; j: Num } {
-  const rsv: Num = new Array(closes.length).fill(null);
-  for (let i = 0; i < closes.length; i++) {
-    if (i < n - 1) continue;
-    let lo = Infinity, hi = -Infinity;
-    for (let j = i - n + 1; j <= i; j++) { lo = Math.min(lo, lows[j]); hi = Math.max(hi, highs[j]); }
-    rsv[i] = hi > lo ? ((closes[i] - lo) / (hi - lo)) * 100 : 50;
-  }
-  const k = smaT(rsv, kn), d = smaT(k, dn);
-  const j: Num = closes.map((_, i) => k[i] != null && d[i] != null ? 3 * k[i]! - 2 * d[i]! : null);
-  return { k, d, j };
-}
-function rsiT(closes: number[], n: number): Num {
-  const ch: Num = closes.map((c, i) => i === 0 ? null : c - closes[i - 1]);
-  const up: Num = ch.map(x => x == null ? null : Math.max(x, 0));
-  const dn: Num = ch.map(x => x == null ? null : Math.max(-x, 0));
-  const su = smaT(up, n, 1), sd = smaT(dn, n, 1);
-  return closes.map((_, i) => su[i] == null || sd[i] == null ? null : sd[i] === 0 ? 100 : 100 - 100 / (1 + su[i]! / sd[i]!));
-}
 function rsiWilder(closes: number[], n: number): Num {
   const out: Num = new Array(closes.length).fill(null);
   if (closes.length <= n) return out;
@@ -104,40 +45,6 @@ function rsiWilder(closes: number[], n: number): Num {
   for (let i = n + 1; i < closes.length; i++) {
     ag = (ag * (n - 1) + Math.max(ch[i], 0)) / n; al = (al * (n - 1) + Math.max(-ch[i], 0)) / n;
     out[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
-  }
-  return out;
-}
-function rmaT(vals: number[], n: number): Num {
-  // Wilder RMA（Pine ta.atr 用嘅平滑）：頭 n 個用 SMA 做種子，之後 alpha=1/n。
-  // 廣譜試驗 HalfTrend ATR(100) 用。
-  const out: Num = new Array(vals.length).fill(null);
-  let prev: number | null = null;
-  for (let i = 0; i < vals.length; i++) {
-    if (i < n - 1) continue;
-    if (prev == null) prev = vals.slice(i - n + 1, i + 1).reduce((a, b) => a + b, 0) / n;
-    else prev = vals[i] / n + prev * (1 - 1 / n);
-    out[i] = prev;
-  }
-  return out;
-}
-function wrT(highs: number[], lows: number[], closes: number[], n = 14): Num {
-  const out: Num = new Array(closes.length).fill(null);
-  for (let i = 0; i < closes.length; i++) {
-    if (i < n - 1) continue;
-    let hi = -Infinity, lo = Infinity;
-    for (let j = i - n + 1; j <= i; j++) { hi = Math.max(hi, highs[j]); lo = Math.min(lo, lows[j]); }
-    out[i] = hi > lo ? ((hi - closes[i]) / (hi - lo)) * 100 : 0;
-  }
-  return out;
-}
-function cciT(highs: number[], lows: number[], closes: number[], n = 14): Num {
-  const tp = closes.map((c, i) => (highs[i] + lows[i] + c) / 3);
-  const out: Num = new Array(closes.length).fill(null);
-  for (let i = 0; i < closes.length; i++) {
-    if (i < n - 1) continue;
-    const w = tp.slice(i - n + 1, i + 1); const m = w.reduce((a, b) => a + b, 0) / n;
-    const md = w.reduce((a, b) => a + Math.abs(b - m), 0) / n;
-    out[i] = md > 0 ? (tp[i] - m) / (0.015 * md) : 0;
   }
   return out;
 }
@@ -155,23 +62,6 @@ function stdevT(vals: number[], n: number): Num {
   }
   return out;
 }
-function linregForecast(vals: number[], n: number): Num {
-  const out: Num = new Array(vals.length).fill(null);
-  for (let i = 0; i < vals.length; i++) {
-    if (i < n - 1) continue;
-    const w = vals.slice(i - n + 1, i + 1); const mx = (n - 1) / 2; const my = w.reduce((a, b) => a + b, 0) / n;
-    let num = 0, den = 0;
-    for (let k = 0; k < n; k++) { num += (k - mx) * (w[k] - my); den += (k - mx) * (k - mx); }
-    const b = den ? num / den : 0; const a = my - b * mx;
-    out[i] = a + b * (n - 1);
-  }
-  return out;
-}
-function filterFirst(sig: boolean[], n: number): boolean[] {
-  const out = new Array(sig.length).fill(false); let last = -1e9;
-  for (let i = 0; i < sig.length; i++) if (sig[i] && i - last > n) { out[i] = true; last = i; }
-  return out;
-}
 function crossUp(a: Num, b: Num | number): boolean[] {
   const out = new Array(a.length).fill(false);
   for (let i = 1; i < a.length; i++) {
@@ -181,108 +71,16 @@ function crossUp(a: Num, b: Num | number): boolean[] {
   }
   return out;
 }
-function supertrendT(highs: number[], lows: number[], closes: number[], n = 10, mult = 3.0): { dir: number[] } {
-  const a = atrT(highs, lows, closes, n);
-  const dir = new Array(closes.length).fill(0);
-  let up = 0, dn = 0;
-  for (let i = 0; i < closes.length; i++) {
-    if (a[i] == null) continue;
-    const mid = (highs[i] + lows[i]) / 2;
-    const bu = mid + mult * a[i]!, bd = mid - mult * a[i]!;
-    if (i === 0 || dir[i - 1] === 0) { up = bu; dn = bd; dir[i] = 1; continue; }
-    up = closes[i - 1] > up ? Math.min(bu, up) : bu;
-    dn = closes[i - 1] < dn ? Math.max(bd, dn) : bd;
-    if (dir[i - 1] === 1) dir[i] = closes[i] < dn ? -1 : 1;
-    else dir[i] = closes[i] > up ? 1 : -1;
-  }
-  return { dir };
-}
-function adxDmi(highs: number[], lows: number[], closes: number[], n = 14): { adx: Num; pdi: Num; mdi: Num } {
-  const m = closes.length;
-  const tr: number[] = new Array(m).fill(0), pdm: number[] = new Array(m).fill(0), mdm: number[] = new Array(m).fill(0);
-  for (let i = 0; i < m; i++) {
-    if (i === 0) { tr[i] = highs[i] - lows[i]; continue; }
-    tr[i] = Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1]));
-    pdm[i] = highs[i] - highs[i - 1] > lows[i - 1] - lows[i] ? Math.max(highs[i] - highs[i - 1], 0) : 0;
-    mdm[i] = lows[i - 1] - lows[i] > highs[i] - highs[i - 1] ? Math.max(lows[i - 1] - lows[i], 0) : 0;
-  }
-  const str = smaT(tr, n, 1), sp = smaT(pdm, n, 1), sm = smaT(mdm, n, 1);
-  const pdi: Num = new Array(m).fill(null), mdi: Num = new Array(m).fill(null), dx: Num = new Array(m).fill(null);
-  for (let i = 0; i < m; i++) {
-    if (str[i] != null && str[i] !== 0 && sp[i] != null && sm[i] != null) {
-      pdi[i] = 100 * sp[i]! / str[i]!; mdi[i] = 100 * sm[i]! / str[i]!;
-      const s = pdi[i]! + mdi[i]!;
-      dx[i] = s > 0 ? 100 * Math.abs(pdi[i]! - mdi[i]!) / s : 0;
-    }
-  }
-  return { adx: smaT(dx, n, 1), pdi, mdi };
-}
-function hmaT(closes: number[], n = 50): Num {
-  const w1 = wmaT(closes, Math.floor(n / 2)), w2 = wmaT(closes, n);
-  const diff: Num = closes.map((_, i) => w1[i] != null && w2[i] != null ? 2 * w1[i]! - w2[i]! : null);
-  return wmaT(diff, Math.floor(Math.sqrt(n)));
-}
-function wavetrendT(highs: number[], lows: number[], closes: number[], ch = 10, avg = 21): { wt1: Num; wt2: Num } {
-  const ap = closes.map((c, i) => (highs[i] + lows[i] + c) / 3);
-  const esa = emaT(ap, ch);
-  const d: Num = ap.map((x, i) => esa[i] == null ? null : Math.abs(x - esa[i]!));
-  const dd = emaT(d, ch);
-  const ci: Num = ap.map((_, i) => esa[i] == null || dd[i] == null || dd[i] === 0 ? null : (ap[i] - esa[i]!) / (0.015 * dd[i]!));
-  const wt1 = emaT(ci, avg);
-  return { wt1, wt2: smaS(wt1, 4) };
-}
-function stochrsiT(closes: number[], rsiN = 14, stochN = 14, kN = 3, dN = 3): { k: Num; d: Num } {
-  const r = rsiWilder(closes, rsiN);
-  const st: Num = new Array(closes.length).fill(null);
-  for (let i = 0; i < closes.length; i++) {
-    if (i < stochN - 1) continue;
-    const w = r.slice(i - stochN + 1, i + 1);
-    if (w.some(x => x == null)) continue;
-    const lo = Math.min(...(w as number[])), hi = Math.max(...(w as number[]));
-    st[i] = hi > lo ? ((r[i]! - lo) / (hi - lo)) * 100 : 50;
-  }
-  const k = smaS(st, kN);
-  return { k, d: smaS(k, dN) };
-}
-interface PBar { o: number; h: number; l: number; c: number; vol: number; end: number }
-function resample(bars: { date: string; o: number; h: number; l: number; c: number; vol: number }[], keyfn: (d: string) => string): PBar[] {
-  const groups = new Map<string, PBar>(); const order: string[] = [];
-  bars.forEach((b, i) => {
-    const k = keyfn(b.date);
-    const g = groups.get(k);
-    if (!g) { groups.set(k, { o: b.o, h: b.h, l: b.l, c: b.c, vol: b.vol, end: i }); order.push(k); }
-    else { g.h = Math.max(g.h, b.h); g.l = Math.min(g.l, b.l); g.c = b.c; g.vol += b.vol; g.end = i; }
-  });
-  return order.map(k => groups.get(k)!);
-}
-function mapCompleted(series: Num, ends: number[], n: number): Num {
-  const out: Num = new Array(n).fill(null);
-  for (let i = 0; i < n; i++) {
-    let j = -1;
-    for (let e = 0; e < ends.length; e++) { if (ends[e] < i) j = e; else break; }
-    if (j >= 0) out[i] = series[j];
-  }
-  return out;
-}
-
 export function computeConfluenceSeries(
   bars: { date: string; o: number; h: number; l: number; c: number; vol: number }[]
 ): ConfluencePoint[] {
   const n = bars.length;
-  const o = bars.map(b => b.o), h = bars.map(b => b.h), l = bars.map(b => b.l);
+  const h = bars.map(b => b.h), l = bars.map(b => b.l);
   const c = bars.map(b => b.c), v = bars.map(b => b.vol);
-  const ge = (a: Num, b: Num) => a.map((x, i) => x != null && b[i] != null && x >= b[i]!);
-  const rising = (a: Num) => a.map((x, i) => i > 0 && x != null && a[i - 1] != null && x >= a[i - 1]!);
 
-  const { dir: stDir } = supertrendT(h, l, c, 10, 3.0);
-  const stDirFix = computeSuperTrend(bars, 10, 3.0).map(s => s.up ? 1 : -1);
   const e21 = emaT(c, 21), e50 = emaT(c, 50);
-  const ema200s = smaS(c, 200);
-  const rsi2w = rsiWilder(c, 2);
   const bbMid = smaS(c, 20), bbSd = stdevT(c, 20);
-  const { adx, pdi, mdi } = adxDmi(h, l, c, 14);
   const a14 = atrT(h, l, c, 14);
-  const volMa = smaS(v, 20);
   // ── 候選 4：Breakout ──
   const s50 = smaS(c, 50), s150 = smaS(c, 150), s200 = smaS(c, 200);
   const e10b = emaT(c, 10);
