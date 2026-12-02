@@ -209,7 +209,8 @@ function simTSleeveMA(
   confSignal2 = '',
   confSell2Arr: boolean[] | null = null,
   confSell2MaxHold = 0,
-  confSell2EngineExit = true
+  confSell2EngineExit = true,
+  tS3Sizing = false
 ): SleeveSimResult {
   const n = bars.length;
   let cash = initial;
@@ -220,7 +221,7 @@ function simTSleeveMA(
   let buyIdx = -1;
   let buyPrice = 0;
   // 追蹤止賺峰值：買入價起步，之後逐日用收市後嘅最高價更新（見試驗 6）
-  let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE' } | null = null;
+  let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; origin: 'ENGINE'; frac?: number } | null = null;
   let openBuy: Exec | null = null;
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
@@ -239,7 +240,7 @@ function simTSleeveMA(
     const o = bars[i].o;
     if (pending !== null) {
       if (pending.side === 'BUY' && shares === 0) {
-        const sh = Math.floor(cash / (o * (1 + FEE)));
+        const sh = Math.floor((cash * (pending.frac ?? 1)) / (o * (1 + FEE)));
         if (sh > 0) {
           cash -= sh * o * (1 + FEE);
           shares = sh;
@@ -310,9 +311,10 @@ function simTSleeveMA(
       }
     } else if (shares === 0) {
       // 試驗 4＋7：即日買——訊號日收市即買（sameDayCloseBuy），唔等次日開市；否則照原版 pending 次日開市
+      const entryFrac = tS3Sizing ? Math.min(1, Math.max(0, (v?.maxBuyRatio ?? 0.8) / 0.8)) : 1;
       const fillBuyNow = (signal: string, mode: 'T' | 'REB'): boolean => {
         if (!sameDayCloseBuy) return false;
-        const sh = Math.floor(cash / (close * (1 + FEE)));
+        const sh = Math.floor((cash * entryFrac) / (close * (1 + FEE)));
         if (sh <= 0) return true; // 錢唔夠買一股，視為已處理，唔再 pending
         cash -= sh * close * (1 + FEE);
         shares = sh;
@@ -328,11 +330,11 @@ function simTSleeveMA(
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
       if (up[i]) {
         if (!bullDipBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
-          if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', origin: 'ENGINE' };
+          if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', origin: 'ENGINE', frac: entryFrac };
         }
       } else if (reboundEnabled) {
         if (v && v.signal === 'GOLDEN_BUY') {
-          if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE' };
+          if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', origin: 'ENGINE', frac: entryFrac };
         }
       }
       // 試驗 17：共振混合版獨立買入——引擎嗰日冇開倉先考慮；買入陣列由 runSleeveBacktest 按
@@ -341,7 +343,7 @@ function simTSleeveMA(
       for (const leg of confLegs) {
         if (pending === null && shares === 0 && leg.enabled && leg.buyArr != null && leg.buyArr[i]) {
           const mode = up[i] ? 'T' : 'REB';
-          if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode, origin: 'ENGINE' };
+          if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode, origin: 'ENGINE', frac: entryFrac };
         }
       }
     }
@@ -877,7 +879,7 @@ export function runSleeveBacktest(
   // 單獨部件 wtCross／wtDiv／stochCross／stFlip／adxFlip／atrFlip／emaFlip／bkVcp100／bkSqz100／bkVol150／bkMa100／bkRsiMid／bkNr5／spSfp／gzaCross／cnWxAlone（引擎出場）
   // 確認版 m1ConfCn（M1 RSI2 腿要 WX13>=8）／m1ConfMcs（要 MCS 總分>=+2）／m1ConfSp（要 SP 多票>=2），
   // 詳見 computeConfluenceSeries
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'max90' } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: string; bkExit?: 'off' | 'max90'; tS3Sizing?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1030,6 +1032,7 @@ export function runSleeveBacktest(
     confSell2Arr,
     confSell2MaxHold,
     confSell2EngineExit,
+    opts.tS3Sizing === true,
   );
   const comb = bars.map((_, i) => core.equity[i] + tSleeve.equity[i]);
 
