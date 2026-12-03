@@ -190,13 +190,13 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             </div>
             <div>
               核心方向：{sleeveReadout.directionUp ? '🟢 向上' : '🔴 向下'}（均線{sleeveReadout.maUp ? '🟢' : '🔴'}｜奇點{sleeveReadout.singularityUp ? '🟢' : '🔴'}）
-              ｜核心狀態：{sleeveReadout.coreInMarket ? `在場 ${sleeveReadout.coreHoldingShares.toLocaleString()} 股` : '空倉'}
+              ｜核心目標：{sleeveReadout.coreInMarket ? '在場' : '空倉'}・實際持股 {sleeveReadout.coreHoldingShares.toLocaleString()} 股{sleeveReadout.coreInMarket && sleeveReadout.coreHoldingShares === 0 ? '（待次日開盤買入）' : !sleeveReadout.coreInMarket && sleeveReadout.coreHoldingShares > 0 ? '（待次日開盤沽出）' : ''}
               ｜10% 袖：{sleeveReadout.tMode === 'T' ? '做 T 模式' : '反彈模式'}（持股 {sleeveReadout.tHoldingShares.toLocaleString()}）
             </div>
             <div className="mt-0.5">
               沽出層：
               {sleeveReadout.sellLayer.status === 'FLAT'
-                ? '核心空倉'
+                ? '核心目標空倉'
                 : sleeveReadout.sellLayer.status === 'IDLE'
                 ? '未武裝（未有頂確認）'
                 : sleeveReadout.sellLayer.status === 'CONFIRMED_GATED'
