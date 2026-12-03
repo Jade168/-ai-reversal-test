@@ -174,10 +174,10 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             <div className="flex flex-wrap gap-1.5 mb-1">
               {(
                 [
-                  ['均線', sleeveReadout.pillars.ma],
-                  ['奇點', sleeveReadout.pillars.singularity],
-                  ['月季50', sleeveReadout.pillars.mq50],
-                  ['月HA', sleeveReadout.pillars.mHa]
+                  ['方向・均線', sleeveReadout.pillars.ma],
+                  ['方向・奇點', sleeveReadout.pillars.singularity],
+                  ['參考・月季趨勢中線', sleeveReadout.pillars.mq50],
+                  ['參考・月HA', sleeveReadout.pillars.mHa]
                 ] as [string, number][]
               ).map(([name, v]) => (
                 <span key={name} className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
@@ -185,7 +185,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                 </span>
               ))}
               <span className="px-1.5 py-0.5 rounded bg-indigo-900/70 text-indigo-200 font-bold">
-                總分 {sleeveReadout.pillars.upCount}/4 向上
+                參考總分 {sleeveReadout.pillars.upCount}/4（唔揸開關）
               </span>
             </div>
             <div>
