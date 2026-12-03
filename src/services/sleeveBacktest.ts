@@ -428,16 +428,7 @@ function rsiWilder(closes: number[], period = 14): (number | null)[] {
 // ── 背馳偵測 ────────────────────────────────────────────────────────────────
 interface DivEvent {
   idx: number;
-  date: string;
-  kind: 'TOP' | 'BOT';
-  viaRsi: boolean;
-  viaPillars: boolean;
   fullConfirm: boolean;
-  refIdx: number;
-  rsiNow: number | null;
-  rsiRef: number | null;
-  ucNow: number;
-  ucRef: number;
 }
 function detectDivergence(
   bars: SleeveBar[],
@@ -448,16 +439,12 @@ function detectDivergence(
   const closes = bars.map(k => k.c);
   const events: DivEvent[] = [];
   let refHigh: number | null = null;
-  let refLow: number | null = null;
   for (let i = 60; i < n; i++) {
     let maxPrev = -Infinity;
-    let minPrev = Infinity;
     for (let j = i - 60; j < i; j++) {
       if (closes[j] > maxPrev) maxPrev = closes[j];
-      if (closes[j] < minPrev) minPrev = closes[j];
     }
     const isNewHigh = closes[i] > maxPrev;
-    const isNewLow = closes[i] < minPrev;
     if (isNewHigh) {
       if (refHigh == null) {
         refHigh = i;
@@ -467,45 +454,19 @@ function detectDivergence(
         if (viaRsi || viaPillars) {
           let rsiExtreme = false;
           for (let j = refHigh; j <= i; j++) if (rsi[j] != null && rsi[j]! >= 70) rsiExtreme = true;
-          events.push({
-            idx: i, date: bars[i].date, kind: 'TOP', viaRsi, viaPillars,
-            fullConfirm: rsiExtreme, refIdx: refHigh,
-            rsiNow: rsi[i], rsiRef: rsi[refHigh],
-            ucNow: pillars[i].upCount, ucRef: pillars[refHigh].upCount
-          });
+          events.push({ idx: i, fullConfirm: rsiExtreme });
         }
         refHigh = i;
       } else if (closes[i] > closes[refHigh]) {
         refHigh = i;
       }
     }
-    if (isNewLow) {
-      if (refLow == null) {
-        refLow = i;
-      } else if (i - refLow >= 10) {
-        const viaRsi = rsi[i] != null && rsi[refLow] != null && rsi[i]! > rsi[refLow]!;
-        const viaPillars = pillars[i].upCount > pillars[refLow].upCount;
-        if (viaRsi || viaPillars) {
-          let rsiExtreme = false;
-          for (let j = refLow; j <= i; j++) if (rsi[j] != null && rsi[j]! <= 30) rsiExtreme = true;
-          events.push({
-            idx: i, date: bars[i].date, kind: 'BOT', viaRsi, viaPillars,
-            fullConfirm: rsiExtreme, refIdx: refLow,
-            rsiNow: rsi[i], rsiRef: rsi[refLow],
-            ucNow: pillars[i].upCount, ucRef: pillars[refLow].upCount
-          });
-        }
-        refLow = i;
-      } else if (closes[i] < closes[refLow]) {
-        refLow = i;
-      }
-    }
   }
   return events;
 }
 
-function confirmWindows(n: number, events: DivEvent[], kind: 'TOP' | 'BOT') {
-  return windowFromDays(n, events.filter(e => e.kind === kind && e.fullConfirm).map(e => e.idx));
+function confirmWindows(n: number, events: DivEvent[]) {
+  return windowFromDays(n, events.filter(e => e.fullConfirm).map(e => e.idx));
 }
 
 function windowFromDays(n: number, dayIdxs: number[]) {
@@ -529,7 +490,6 @@ interface MonthlySeries {
   closes: number[];
   firstIdx: number[];
   lastIdx: number[];
-  monthOfDay: number[];
   hist: number[];
 }
 function emaSeries(xs: number[], period: number): number[] {
@@ -548,7 +508,6 @@ function monthlyMacd(bars: SleeveBar[]): MonthlySeries {
   const closes: number[] = [];
   const firstIdx: number[] = [];
   const lastIdx: number[] = [];
-  const monthOfDay: number[] = new Array(bars.length);
   bars.forEach((k, i) => {
     const mk = k.date.slice(0, 7);
     if (keys.length === 0 || keys[keys.length - 1] !== mk) {
@@ -560,25 +519,19 @@ function monthlyMacd(bars: SleeveBar[]): MonthlySeries {
       closes[closes.length - 1] = k.c;
       lastIdx[lastIdx.length - 1] = i;
     }
-    monthOfDay[i] = keys.length - 1;
   });
   const e6 = emaSeries(closes, 6);
   const e13 = emaSeries(closes, 13);
   const dif = closes.map((_, i) => e6[i] - e13[i]);
   const dea = emaSeries(dif, 5);
   const hist = dif.map((d, i) => 2 * (d - dea[i]));
-  return { keys, closes, firstIdx, lastIdx, monthOfDay, hist };
+  return { keys, closes, firstIdx, lastIdx, hist };
 }
 interface MacdSignal {
-  kind: 'WEAK' | 'STRONG';
-  monthIdx: number;
-  monthKey: string;
-  signalDate: string;
+  kind: 'WEAK';
   availIdx: number;
-  availDate: string;
-  anchorHist: number;
 }
-function macdSignals(bars: SleeveBar[], ms: MonthlySeries): MacdSignal[] {
+function macdSignals(ms: MonthlySeries): MacdSignal[] {
   const out: MacdSignal[] = [];
   const h = ms.hist;
   for (let m = 7; m < h.length - 1; m++) {
@@ -587,22 +540,7 @@ function macdSignals(bars: SleeveBar[], ms: MonthlySeries): MacdSignal[] {
       let peak = -Infinity;
       for (let j = m - 7; j <= m - 2; j++) peak = Math.max(peak, h[j]);
       if (h[m - 2] >= peak) {
-        out.push({
-          kind: 'WEAK', monthIdx: m, monthKey: ms.keys[m],
-          signalDate: bars[ms.lastIdx[m]].date,
-          availIdx, availDate: bars[availIdx].date, anchorHist: h[m - 2]
-        });
-      }
-    }
-    if (h[m] < 0 && h[m - 1] < 0 && h[m - 2] < 0 && h[m] > h[m - 1] && h[m - 1] > h[m - 2]) {
-      let trough = Infinity;
-      for (let j = m - 7; j <= m - 2; j++) trough = Math.min(trough, h[j]);
-      if (h[m - 2] <= trough) {
-        out.push({
-          kind: 'STRONG', monthIdx: m, monthKey: ms.keys[m],
-          signalDate: bars[ms.lastIdx[m]].date,
-          availIdx, availDate: bars[availIdx].date, anchorHist: h[m - 2]
-        });
+        out.push({ kind: 'WEAK', availIdx });
       }
     }
   }
@@ -840,9 +778,9 @@ export function runSleeveBacktest(
   const pillars = computePillars(overlaysByIdx, maUp, sing.up);
   const rsi = rsiWilder(closes, 14);
   const divEvents = detectDivergence(bars, rsi, pillars);
-  const topWin = confirmWindows(n, divEvents, 'TOP');
+  const topWin = confirmWindows(n, divEvents);
   const ms = monthlyMacd(bars);
-  const signals = macdSignals(bars, ms);
+  const signals = macdSignals(ms);
   const weakAvail = signals.filter(s => s.kind === 'WEAK').map(s => s.availIdx);
   const macdWin = windowFromDays(n, weakAvail);
   const extConfirm = combineConfirm(n, topWin, macdWin);
