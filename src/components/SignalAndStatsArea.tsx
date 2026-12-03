@@ -52,10 +52,10 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
   const isCriticalSell = lastBar.sellSignal || lastBar.reversalSignal === 'CRITICAL_SELL';
 
   const quantStatus = isStrongBuy
-    ? '🟢 經典引擎 STRONG BUY'
+    ? '🟢 圖表模型 STRONG BUY（非經典／非90-10）'
     : isCriticalSell
-    ? '🔴 經典引擎 CRITICAL SELL'
-    : '🟡 經典引擎 STATUS: HOLD';
+    ? '🔴 圖表模型 CRITICAL SELL（非經典／非90-10）'
+    : '🟡 圖表模型 STATUS: HOLD（非經典／非90-10）';
 
   const riskBadgeClass =
     tfdr?.riskLevel === 'EXTREME_TOP'
