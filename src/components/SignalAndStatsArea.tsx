@@ -245,11 +245,11 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             <div className="text-xs font-bold text-gray-200">{sleeveStats.coreHeldRatio.toFixed(1)}%</div>
           </div>
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
-            <div className="text-[9px] text-[#888] mb-0.5">核心袖期末</div>
+            <div className="text-[9px] text-[#888] mb-0.5">核心袖期末（現佔{(sleeveStats.coreFinalEquity / sleeveStats.finalFund * 100).toFixed(1)}%）</div>
             <div className="text-xs font-bold text-gray-200">${Math.round(sleeveStats.coreFinalEquity).toLocaleString()}</div>
           </div>
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
-            <div className="text-[9px] text-[#888] mb-0.5">T 袖期末</div>
+            <div className="text-[9px] text-[#888] mb-0.5">T 袖期末（現佔{(sleeveStats.tFinalEquity / sleeveStats.finalFund * 100).toFixed(1)}%）</div>
             <div className="text-xs font-bold text-gray-200">${Math.round(sleeveStats.tFinalEquity).toLocaleString()}</div>
           </div>
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
@@ -302,7 +302,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
 
         {showSleeve ? (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
-          雙袖版（2026-11-22 最終方案）｜核心 90% 跟 V2 大方向（奇點狀態 OR 月線 10 個月均線＋兩日確認）全入/全出・沽出層留底：頂確認（背馳路：60 日新高區＋RSI 曾 ≥70＋背馳／MACD 路：月線 MACD(6,13,5) 紅柱高位轉弱）＋奇點沽出觸發＋趨勢閘 A（月均線斜率向上＋收市高均線 ≥10%）→ 次日全出・定時 15 個交易日買回（期間方向已轉下就唔入）・10% T 袖：同日收市買入＋vol085 回踩閘＋AT RSI A 腿／BK-noVCP 腿；AT 自有沽出／最長60棒、BK 最長90棒・單邊 0.25%・兩袖各自複利、唔互相撥款・四合一面板只做顯示，唔揸開關
+          雙袖版（2026-11-22 最終方案）｜起始核心 90% 跟 V2 大方向（奇點狀態 OR 月線 10 個月均線＋兩日確認）全入/全出・沽出層留底：頂確認（背馳路：60 日新高區＋RSI 曾 ≥70＋背馳／MACD 路：月線 MACD(6,13,5) 紅柱高位轉弱）＋奇點沽出觸發＋趨勢閘 A（月均線斜率向上＋收市高均線 ≥10%）→ 次日全出・定時 15 個交易日買回（期間方向已轉下就唔入）・起始10% T 袖：同日收市買入＋vol085 回踩閘＋AT RSI A 腿／BK-noVCP 腿；AT 自有沽出／最長60棒、BK 最長90棒・單邊 0.25%・兩袖各自複利、唔互相撥款・四合一面板只做顯示，唔揸開關
         </div>
         ) : (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
