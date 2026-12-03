@@ -50,6 +50,10 @@ if (!resp.ok) throw new Error(`Yahoo HTTP ${resp.status}`);
 const json = await resp.json();
 const res = json?.chart?.result?.[0];
 if (!res) throw new Error(`Yahoo 回應冇 result：${JSON.stringify(json?.chart?.error || json).slice(0, 200)}`);
+const metaSymbol = String(res.meta?.symbol || '').toUpperCase();
+if (metaSymbol && metaSymbol !== yahooSymbol.toUpperCase()) {
+throw new Error(`Yahoo 身份唔符：要求 ${yahooSymbol}，回傳 ${metaSymbol}`);
+}
 const ts = res.timestamp || [];
 const quote = res.indicators?.quote?.[0] || {};
 const adjArr = res.indicators?.adjclose?.[0]?.adjclose;
