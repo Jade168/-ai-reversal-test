@@ -121,6 +121,8 @@ export interface BatchScanResult {
   signal: string;
   support: string;
   resistance: string;
+  sourceLabel?: string;
+  lastBarDate?: string;
 }
 
 export interface ChatMessage {

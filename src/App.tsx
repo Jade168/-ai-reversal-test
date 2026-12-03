@@ -491,7 +491,8 @@ export const App: React.FC = () => {
     const failures: string[] = [];
     for (const sym of list) {
       try {
-        const klines = await fetchMarketData(sym, 'stock', 'daily', dataSource);
+        const dataResult = await fetchMarketDataWithMeta(sym, 'stock', 'daily', dataSource);
+        const klines = dataResult.bars;
         if (klines.length === 0) { failures.push(sym); continue; }
         const computed = calculateModel(klines, coreInt, '中性', 'daily');
         const last = computed[computed.length - 1];
@@ -507,7 +508,9 @@ export const App: React.FC = () => {
           price: last.c.toFixed(2),
           signal: signalText,
           support: last.supportLine1.toFixed(2),
-          resistance: last.resistanceLine.toFixed(2)
+          resistance: last.resistanceLine.toFixed(2),
+          sourceLabel: dataResult.sourceLabel,
+          lastBarDate: dataResult.lastBarDate
         });
       } catch (e) {
         console.warn(`Scan ${sym} error:`, e);
@@ -520,7 +523,7 @@ export const App: React.FC = () => {
 
     let resultMsg = failures.length ? `⚠️ 批量掃描完成（${results.length} 成功／${failures.length} 失敗：${failures.join(', ')}），結果如下：\n` : `✅ 批量掃描完成，結果如下：\n`;
     results.forEach((r) => {
-      resultMsg += `【${r.symbol}】價格: $${r.price} | ${r.signal} | 圖表強支撐（顯示）: $${r.support} | 圖表阻力（顯示）: $${r.resistance}\n`;
+      resultMsg += `【${r.symbol}】價格: $${r.price} | ${r.signal} | 來源: ${r.sourceLabel || '—'} | 最後一棒: ${r.lastBarDate || '—'} | 圖表強支撐（顯示）: $${r.support} | 圖表阻力（顯示）: $${r.resistance}\n`;
     });
     resultMsg += `\n💡 提示：你可以直接問我「邊隻值得買？」或「優先布局邊隻？」，我會即刻同你對比分析！`;
     addChatMessage('ai', resultMsg);
