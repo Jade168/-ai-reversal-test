@@ -565,7 +565,7 @@ export async function fetchSymbolNews(symbol: string, assetType: string = 'stock
 }
 
 export async function analyzeNewsSentiment(newsList: NewsItem[], _symbol: string): Promise<string> {
-  if (newsList.length === 0) return '中性';
+  if (newsList.length === 0) return '無新聞數據';
 
   // Heuristic backup
   const allText = newsList.map(n => n.title).join(' ');

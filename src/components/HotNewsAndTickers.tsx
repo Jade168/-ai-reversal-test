@@ -69,7 +69,7 @@ export const HotNewsAndTickers: React.FC<HotNewsAndTickersProps> = ({
       <div className="bg-[#0a0a0a] p-2 rounded-md border border-[#1f2937]">
         <div className="flex items-center justify-between gap-2 mb-1">
           <span className="text-xs font-semibold text-[#ffd700] truncate">
-            🔥 全球市場熱點新聞
+            🔥 全球市場熱點新聞（需新聞代理）
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
@@ -116,7 +116,7 @@ export const HotNewsAndTickers: React.FC<HotNewsAndTickersProps> = ({
             ))
           ) : (
             <div className="text-[#666] text-center py-2 text-[11px]">
-              點擊「刷新」抓取最新財經資訊...
+              未有新聞：靜態網站無新聞代理時刷新唔會成功
             </div>
           )}
         </div>

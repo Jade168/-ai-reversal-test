@@ -79,7 +79,7 @@ export const App: React.FC = () => {
   const [stats, setStats] = useState<BacktestStats | null>(null);
   const [resonance, setResonance] = useState<ResonanceAnalysis | null>(null);
   const [tradeLogs, setTradeLogs] = useState<TradeLog[]>([]);
-  const [sentiment, setSentiment] = useState('中性');
+  const [sentiment, setSentiment] = useState('無新聞數據');
   const [fourier, setFourier] = useState<FourierState>({
     spectrum: [],
     prob: { up: 33, down: 33, flat: 34 },
