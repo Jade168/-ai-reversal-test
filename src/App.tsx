@@ -21,6 +21,7 @@ import {
 } from './services/quantCalculations';
 import {
   fetchMarketData,
+  fetchMarketDataWithMeta,
   fetchFullBakedDailyKlines,
   fetchLiveTodayBar,
   fetchSymbolNews,
@@ -94,6 +95,7 @@ export const App: React.FC = () => {
   // UI Status
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('⚡ 系統就緒，請輸入代碼啟動分析');
+  const [dataMetaLabel, setDataMetaLabel] = useState('');
   const [aiModelReady, setAiModelReady] = useState(false);
   const [isScanningBatch, setIsScanningBatch] = useState(false);
   const [isFetchingNews, setIsFetchingNews] = useState(false);
@@ -117,7 +119,7 @@ export const App: React.FC = () => {
     {
       id: 'init-1',
       role: 'system',
-      text: '🚀 終極系統已加載 | 本地雙核驅動：\n🔘 AI對話（本地大腦，秒回應）\n🔘 零流量診斷（本地專家，完整操盤報告）\n✅ 已接入東方財富真實即日/歷史數據接口',
+      text: '🚀 終極系統已加載 | 本地雙核驅動：\n🔘 AI對話（本地大腦，秒回應）\n🔘 零流量診斷（本地專家，完整操盤報告）\n✅ 數據來源會喺圖表下方標明（Yahoo 烘焙／東方財富後備／合成示範）',
       timestamp: Date.now()
     }
   ]);
@@ -239,10 +241,13 @@ export const App: React.FC = () => {
     setStats(null);
     setResonance(null);
     setIsLoading(true);
-    setLoadingMessage(`🔄 正在從東方財富抓取 ${sym} 真實行情數據...`);
+    setDataMetaLabel('');
+    setLoadingMessage(`🔄 正在抓取 ${sym} 行情數據...`);
 
     try {
-      const klines = await fetchMarketData(sym, assetType, period, dataSource);
+      const dataResult = await fetchMarketDataWithMeta(sym, assetType, period, dataSource);
+      const klines = dataResult.bars;
+      if (isCurrentAnalysis()) setDataMetaLabel(`數據來源：${dataResult.sourceLabel}｜最後一棒：${dataResult.lastBarDate || '—'}｜${klines.length} 棒`);
       if (!isCurrentAnalysis()) return;
       if (klines.length === 0) {
         addChatMessage('error', `❌ 抓取 ${sym} 失敗，請檢查代碼或更換數據源`);
@@ -631,6 +636,7 @@ export const App: React.FC = () => {
         resistanceLevels={resonance?.r142857 ? [resonance.r142857.strongResist, resonance.r142857.midResist] : []}
         puzzleState={expertSummary?.puzzle ?? null}
       />
+      {dataMetaLabel && <div className="px-2 py-1 text-xs text-zinc-300">{dataMetaLabel}</div>}
 
       {/* 2. API Config & Data Switcher Card */}
       <ApiConfigCard

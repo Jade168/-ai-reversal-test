@@ -1,6 +1,12 @@
 import { RawKline, NewsItem, ApiConfig } from '../types/quant';
 import { sanitizeKlineData, guardKlineSeriesIntegrity, adjustKlinesForSplits } from './quantCalculations';
 
+export interface MarketDataResult {
+  bars: RawKline[];
+  sourceLabel: string;
+  lastBarDate: string;
+}
+
 export function formatSymbolCode(symbol: string, assetType: string): string {
   const clean = symbol.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (/^0\d{4}$/.test(clean)) return `${clean}.HK`;
@@ -49,7 +55,7 @@ function normalizeBakedCode(cleanSym: string): string | null {
  * 對 1986 呢類真・高波動細價股會誤截（實測 1986 全史畀守衛截走 884 棒，
  * 2015–2019 段係真波動唔係腐爛；其餘 15 隻零作用、MSFT 誤剔 1 棒）。
  */
-async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<RawKline[] | null> {
+async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<MarketDataResult | null> {
   const code = normalizeBakedCode(cleanSym);
   if (!code) return null;
   try {
@@ -73,7 +79,8 @@ async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<
     console.info(
       `[數據源] ${cleanSym} 日線：Yahoo 烘焙檔（烘焙時間 ${json?.bakedAt || '—'}，最後一棒 ${lastBarDate}，共 ${clean.length} 棒）`
     );
-    return maxBars > 0 ? clean.slice(-maxBars) : clean;
+    const barsOut = maxBars > 0 ? clean.slice(-maxBars) : clean;
+    return { bars: barsOut, sourceLabel: `Yahoo 烘焙檔${json?.shortHistory ? '（短歷史）' : ''}`, lastBarDate };
   } catch {
     return null;
   }
@@ -87,7 +94,8 @@ async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<
  */
 export async function fetchFullBakedDailyKlines(symbol: string): Promise<RawKline[] | null> {
   const cleanSym = symbol.trim().toUpperCase().replace('.US', '').replace('.HK', '').replace('.N', '').replace('.O', '');
-  return fetchBakedDailyKlines(cleanSym, 0);
+  const result = await fetchBakedDailyKlines(cleanSym, 0);
+  return result?.bars ?? null;
 }
 
 /**
@@ -139,32 +147,43 @@ export function aggregateDailyKlines(daily: RawKline[], cycle: string): RawKline
 
 export async function fetchMarketData(
   symbol: string,
-  _assetType: string = 'stock',
+  assetType: string = 'stock',
   cycle: string = 'daily',
   source: string = 'eastmoney'
 ): Promise<RawKline[]> {
+  return (await fetchMarketDataWithMeta(symbol, assetType, cycle, source)).bars;
+}
+
+export async function fetchMarketDataWithMeta(
+  symbol: string,
+  _assetType: string = 'stock',
+  cycle: string = 'daily',
+  source: string = 'eastmoney'
+): Promise<MarketDataResult> {
   const cleanSym = symbol.trim().toUpperCase().replace('.US', '').replace('.HK', '').replace('.N', '').replace('.O', '');
   const normCycle = String(cycle || 'daily').toLowerCase();
   const klt = mapPeriod(normCycle);
 
   // 1. 用家主動切換為免費數據源模式（合成數據，行為保留；唔再做 eastmoney 失敗嘅靜默後備）
   if (source === 'free') {
-    return generateSyntheticKline(cleanSym, normCycle);
+    const bars = generateSyntheticKline(cleanSym, normCycle);
+    return { bars, sourceLabel: '合成示範數據（假數）', lastBarDate: bars[bars.length - 1]?.date ?? '' };
   }
 
   // 1b. 日線優先讀 Yahoo 烘焙檔（B2 主修）；讀唔到/過期先跌落下面東方財富後備全套
   if (klt === 101) {
     const baked = await fetchBakedDailyKlines(cleanSym);
-    if (baked && baked.length > 0) return baked;
+    if (baked && baked.bars.length > 0) return baked;
   } else if (klt === 102 || klt === 103) {
     // 1c. 週/月線改由實際用緊嘅日線系列聚合（審計 A(i)），唔再獨立攞冇守衛嘅 EM 週/月線
     try {
-      const dailySeries = await fetchMarketData(symbol, _assetType, 'daily', source);
+      const dailyResult = await fetchMarketDataWithMeta(symbol, _assetType, 'daily', source);
+      const dailySeries = dailyResult.bars;
       if (dailySeries.length > 0) {
         const aggregated = aggregateDailyKlines(dailySeries, normCycle);
         if (aggregated.length > 0) {
           console.info(`[數據源] ${cleanSym} ${normCycle}：由日線系列聚合（${aggregated.length} 棒）`);
-          return aggregated;
+          return { bars: aggregated, sourceLabel: `${dailyResult.sourceLabel}（日線聚合）`, lastBarDate: aggregated[aggregated.length - 1]?.date ?? dailyResult.lastBarDate };
         }
       }
     } catch (aggErr) {
@@ -180,7 +199,8 @@ export async function fetchMarketData(
     if (proxyRes.ok) {
       const json = await proxyRes.json();
       if (json.code === 0 && Array.isArray(json.data) && json.data.length > 0) {
-        return parseEastMoneyKlines(json.data, normCycle);
+        const bars = parseEastMoneyKlines(json.data, normCycle);
+        return { bars, sourceLabel: json.source ? `代理數據（${json.source}）` : '代理數據', lastBarDate: bars[bars.length - 1]?.date ?? '' };
       }
     }
   } catch (err) {
@@ -226,7 +246,8 @@ export async function fetchMarketData(
     }
 
     if (klines && klines.length > 0) {
-      return parseEastMoneyKlines(klines, normCycle);
+      const bars = parseEastMoneyKlines(klines, normCycle);
+      return { bars, sourceLabel: '東方財富直連', lastBarDate: bars[bars.length - 1]?.date ?? '' };
     }
   } catch (directErr) {
     console.warn('Direct EastMoney fetch failed:', directErr);
