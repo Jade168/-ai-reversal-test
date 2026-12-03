@@ -159,21 +159,6 @@ export function formatHaStructureBlocks(
 }
 
 /**
- * 開源量化核心：考夫曼趨勢效率比 (Kaufman Efficiency Ratio, KER)
- */
-export function calculateKaufmanER(closes: number[], period: number = 14): number {
-  if (closes.length <= period) return 0.5;
-  const endIdx = closes.length - 1;
-  const startIdx = endIdx - period;
-  const netChange = Math.abs(closes[endIdx] - closes[startIdx]);
-  let sumVolatility = 0;
-  for (let i = startIdx + 1; i <= endIdx; i++) {
-    sumVolatility += Math.abs(closes[i] - closes[i - 1]);
-  }
-  return sumVolatility === 0 ? 0 : Number((netChange / sumVolatility).toFixed(2));
-}
-
-/**
  * 純模板插值：嚴格讀取 computePuzzleDecision 輸出的 PuzzleState JSON 物件，不另行重算任何數值
  */
 export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: DisplayQuote | null): LocalExpertSummary {
