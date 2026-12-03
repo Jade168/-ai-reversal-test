@@ -71,7 +71,8 @@ async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<
     if (!res.ok) return null;
     const json = await res.json();
     const bars: RawKline[] = Array.isArray(json?.bars) ? json.bars : [];
-    if (bars.length < 100) return null;
+    const minBars = json?.shortHistory ? 20 : 100;
+    if (bars.length < minBars) return null;
     const lastBarDate = String(json?.lastBarDate || bars[bars.length - 1]?.date || '');
     const lastTs = Date.parse(`${lastBarDate}T00:00:00`);
     if (!Number.isFinite(lastTs)) return null;
@@ -83,7 +84,7 @@ async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<
       return null;
     }
     const clean = sanitizeKlineData(bars);
-    if (clean.length < 100) return null;
+    if (clean.length < minBars) return null;
     console.info(
       `[數據源] ${cleanSym} 日線：Yahoo 烘焙檔（烘焙時間 ${json?.bakedAt || '—'}，最後一棒 ${lastBarDate}，共 ${clean.length} 棒）`
     );
