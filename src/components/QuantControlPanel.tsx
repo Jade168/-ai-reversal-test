@@ -57,7 +57,7 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
               : 'bg-[#1e1e24] text-gray-300 hover:bg-[#2a2a34]'
           }`}
         >
-          🌕 Monthly (月線·20年宏觀)
+          🌕 月線
         </button>
         <button
           type="button"
@@ -68,7 +68,7 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
               : 'bg-[#1e1e24] text-gray-300 hover:bg-[#2a2a34]'
           }`}
         >
-          🌖 週線 (10年波段)
+          🌖 週線
         </button>
         <button
           type="button"
@@ -79,7 +79,7 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
               : 'bg-[#1e1e24] text-gray-300 hover:bg-[#2a2a34]'
           }`}
         >
-          🌗 日線 (10年常規)
+          🌗 日線
         </button>
         <button
           type="button"
@@ -90,7 +90,7 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
               : 'bg-[#1e1e24] text-gray-300 hover:bg-[#2a2a34]'
           }`}
         >
-          ⏱️ 5分鐘 (超短線)
+          ⏱️ 5分鐘圖（回測仍日線）
         </button>
       </div>
 
@@ -122,11 +122,11 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
           value={period}
           onChange={(e) => setPeriod(e.target.value)}
           className="w-[85px] sm:w-[20%] h-8 px-1.5 text-xs bg-[#030712] border border-[#374151] rounded text-white outline-hidden focus:border-[#6366f1]"
-          title="選擇K線週期（月線支援15-20年歷史）"
+          title="選擇K線週期；實際年期視數據源，5分鐘圖回測仍用日線"
         >
-          <option value="monthly">月線 (15-20年)</option>
-          <option value="weekly">週線 (5-10年)</option>
-          <option value="daily">日線 (5-10年)</option>
+          <option value="monthly">月線</option>
+          <option value="weekly">週線</option>
+          <option value="daily">日線</option>
           <option value="5min">5分鐘</option>
         </select>
 
