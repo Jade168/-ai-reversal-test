@@ -65,6 +65,7 @@ if (c == null || o == null || h == null || l == null ||!(c > 0) ||!(o > 0)) cont
 // 復權：adjclose 等比縮放 O/H/L（同 bt-helper / server.ts 一致）
 const effClose = adj!= null && Number.isFinite(adj) && adj > 0? adj: c;
 const ratio = effClose / c;
+if (!(h > 0) || !(l > 0) || h * ratio < Math.max(o * ratio, effClose) || l * ratio > Math.min(o * ratio, effClose)) continue;
 bars.push({
 timestamp: ts[i] * 1000,
 date: new Date(ts[i] * 1000).toISOString().slice(0, 10),
