@@ -198,8 +198,10 @@ export async function fetchMarketDataWithMeta(
         }
       }
     } catch (aggErr) {
-      console.warn('Weekly/monthly aggregation from daily failed, fallback to legacy fetch path:', aggErr);
+      // Fail-closed：週/月線只准由日線聚合，唔跌返冇守衛嘅 EM 週/月線。
+      throw aggErr instanceof Error ? aggErr : new Error(`週/月線日線聚合失敗：${cleanSym}`);
     }
+    throw new Error(`週/月線日線聚合冇數據：${cleanSym}`);
   }
 
   // 2. 先嘗試後端代理 (支持本機與雲端環境)
