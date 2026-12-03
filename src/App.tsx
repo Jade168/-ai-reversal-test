@@ -97,6 +97,7 @@ export const App: React.FC = () => {
   const [loadingMessage, setLoadingMessage] = useState('⚡ 系統就緒，請輸入代碼啟動分析');
   const [dataMetaLabel, setDataMetaLabel] = useState('');
   const [analyzedDataSource, setAnalyzedDataSource] = useState('');
+  const [analyzedInputKey, setAnalyzedInputKey] = useState('');
   const [aiModelReady, setAiModelReady] = useState(false);
   const [isScanningBatch, setIsScanningBatch] = useState(false);
   const [isFetchingNews, setIsFetchingNews] = useState(false);
@@ -251,6 +252,7 @@ export const App: React.FC = () => {
     setIsLoading(true);
     setDataMetaLabel('');
     setAnalyzedDataSource(dataSource);
+    setAnalyzedInputKey([sym, assetType, fund, buyPrice, coreInt, dataSource].join('|'));
     setLoadingMessage(`🔄 正在抓取 ${sym} 行情數據...`);
 
     try {
@@ -652,6 +654,7 @@ export const App: React.FC = () => {
       />
       {analyzedDataSource === 'free' && <div className="px-2 py-1 text-sm font-bold text-amber-300">⚠️ 合成示範數據（假數），唔係真行情，唔好用嚟做交易決定</div>}
       {dataMetaLabel && <div className="px-2 py-1 text-xs text-zinc-300">{dataMetaLabel}</div>}
+      {analyzedInputKey && analyzedInputKey !== [symbol.trim().toUpperCase(), assetType, fund, buyPrice, coreInt, dataSource].join('|') && <div className="px-2 py-1 text-xs font-bold text-amber-300">⚠️ 輸入已更改，下面仍係上次分析結果，待重新分析</div>}
 
       {/* 2. API Config & Data Switcher Card */}
       <ApiConfigCard
