@@ -366,9 +366,9 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
         <div className="mt-3 pt-2.5 border-t border-slate-800">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-bold text-amber-400">
-              📜 統一引擎回測帳本（T日預警 ➔ T+1開盤驗假破・上下滑動檢視）
+              📜 經典版舊對照帳本（唔執行・上下滑動檢視）
             </span>
-            <span className="text-[11px] text-slate-400">共 {tradeLogs.length} 筆操盤指令</span>
+            <span className="text-[11px] text-slate-400">共 {tradeLogs.length} 筆經典對照成交</span>
           </div>
           <div className="max-h-[520px] min-h-[450px] overflow-y-auto pr-1 space-y-1.5 overscroll-contain">
             {tradeLogs.length > 0 ? (
@@ -466,9 +466,9 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
         <div className="mt-3 pt-2.5 border-t border-slate-800">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-bold text-amber-400">
-              📜 雙袖版回測帳本（逐筆標明決策／成交時點・上下滑動檢視）
+              📜 90/10統一執行帳本（逐筆標明決策／成交時點・上下滑動檢視）
             </span>
-            <span className="text-[11px] text-slate-400">共 {sleeveResult.logs.length} 筆操盤指令</span>
+            <span className="text-[11px] text-slate-400">共 {sleeveResult.logs.length} 筆90/10成交</span>
           </div>
           <div className="max-h-[520px] min-h-[450px] overflow-y-auto pr-1 space-y-1.5 overscroll-contain">
             {sleeveResult.logs.length > 0 ? (
