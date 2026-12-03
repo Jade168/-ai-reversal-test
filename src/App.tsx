@@ -455,12 +455,12 @@ export const App: React.FC = () => {
       if (bar.buySignal || bar.reversalSignal === 'STRONG_BUY') {
         addChatMessage(
           'ai',
-          `🟢 [${bar.date}] 買入信號觸發！\n價格: $${bar.c.toFixed(2)} | 強支撐: $${bar.supportLine1.toFixed(2)} | 歸元: ${bar.priceGuiYuan}`
+          `🟢 [${bar.date}] 圖表模型參考轉偏多（唔入交易）\n價格: $${bar.c.toFixed(2)} | 強支撐: $${bar.supportLine1.toFixed(2)} | 歸元: ${bar.priceGuiYuan}`
         );
       } else if (bar.sellSignal || bar.reversalSignal === 'CRITICAL_SELL') {
         addChatMessage(
           'ai',
-          `🔴 [${bar.date}] 賣出信號觸發！\n價格: $${bar.c.toFixed(2)} | 動態阻力: $${bar.resistanceLine.toFixed(2)} | 歸元: ${bar.priceGuiYuan}`
+          `🔴 [${bar.date}] 圖表模型參考轉偏空（唔入交易）\n價格: $${bar.c.toFixed(2)} | 動態阻力: $${bar.resistanceLine.toFixed(2)} | 歸元: ${bar.priceGuiYuan}`
         );
       }
     }, 180);
@@ -492,9 +492,9 @@ export const App: React.FC = () => {
         const cosmicSignals = calculateCosmicReversalSignal(klines, 'daily', sym, 'stock');
         const lastCosmic = cosmicSignals[cosmicSignals.length - 1] || { signal: 'HOLD' };
 
-        let signalText = '🟡 STATUS: HOLD';
-        if (lastCosmic.signal === 'STRONG_BUY' || last.buySignal) signalText = '🟢 STRONG BUY';
-        else if (lastCosmic.signal === 'CRITICAL_SELL' || last.sellSignal) signalText = '🔴 CRITICAL SELL';
+        let signalText = '🟡 圖表參考：中性（唔入交易）';
+        if (lastCosmic.signal === 'STRONG_BUY' || last.buySignal) signalText = '🟢 圖表參考：偏多（唔入交易）';
+        else if (lastCosmic.signal === 'CRITICAL_SELL' || last.sellSignal) signalText = '🔴 圖表參考：偏空（唔入交易）';
 
         results.push({
           symbol: sym,
@@ -548,7 +548,7 @@ export const App: React.FC = () => {
 1836.15核心線：$${lastBar.coreGravityLine.toFixed(2)}
 強支撐：$${symbolInfo.supportLine1.toFixed(2)}
 阻力位：$${symbolInfo.resistanceLine.toFixed(2)}
-圖表模型信號（非經典／非90-10）：${lastBar.buySignal ? '買入' : lastBar.sellSignal ? '賣出' : '觀望'}
+圖表模型參考（唔入交易）：${lastBar.buySignal ? '偏多' : lastBar.sellSignal ? '偏空' : '中性'}
 =================================
 ⚠️ 風險提示：歷史回測不代表未來收益，投資有風險，入市需謹慎。`;
 

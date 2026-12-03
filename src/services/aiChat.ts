@@ -98,9 +98,9 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
       return '你仲未執行批量掃描㗎！請先喺下方輸入股票代碼（例如：TSLA,00700,NVDA,AAPL），點擊「批量掃描信號」，我先可以同你詳細分析邊隻值得布局。';
     }
 
-    const buyList = batchScanResults.filter(item => item.signal.includes('買入') || item.signal.includes('BUY'));
-    const watchList = batchScanResults.filter(item => item.signal.includes('觀望') || item.signal.includes('HOLD'));
-    const sellList = batchScanResults.filter(item => item.signal.includes('賣出') || item.signal.includes('SELL'));
+    const buyList = batchScanResults.filter(item => item.signal.includes('偏多'));
+    const watchList = batchScanResults.filter(item => item.signal.includes('中性'));
+    const sellList = batchScanResults.filter(item => item.signal.includes('偏空'));
 
     let reply = `📊 今次批量掃描咗 ${batchScanResults.length} 隻股票，結果如下：\n`;
 
