@@ -70,21 +70,23 @@ async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<
     const res = await fetch(`${import.meta.env.BASE_URL}data/${code}.json`);
     if (!res.ok) return null;
     const json = await res.json();
+    if (String(json?.symbol || '').toUpperCase() !== code) return null;
     const bars: RawKline[] = Array.isArray(json?.bars) ? json.bars : [];
     const minBars = json?.shortHistory ? 20 : 100;
     if (bars.length < minBars) return null;
-    const lastBarDate = String(json?.lastBarDate || bars[bars.length - 1]?.date || '');
+    const clean = sanitizeKlineData(bars);
+    if (clean.length < minBars) return null;
+    // 新鮮度用清洗後實際最後一棒，唔信 metadata lastBarDate（壞棒剔走後可能對唔上）。
+    const lastBarDate = String(clean[clean.length - 1]?.date || '').slice(0, 10);
     const lastTs = Date.parse(`${lastBarDate}T00:00:00`);
     if (!Number.isFinite(lastTs)) return null;
     const ageDays = (Date.now() - lastTs) / 86400000;
-    if (ageDays > 14) {
+    if (ageDays < -1 || ageDays > 14) {
       console.info(
-        `[數據源] ${cleanSym} 烘焙檔已過期（最後一棒 ${lastBarDate}，${ageDays.toFixed(0)} 日前），改用東方財富後備`
+        `[數據源] ${cleanSym} 烘焙檔日期唔合格（最後一棒 ${lastBarDate}，距今 ${ageDays.toFixed(0)} 日），改用東方財富後備`
       );
       return null;
     }
-    const clean = sanitizeKlineData(bars);
-    if (clean.length < minBars) return null;
     console.info(
       `[數據源] ${cleanSym} 日線：Yahoo 烘焙檔（烘焙時間 ${json?.bakedAt || '—'}，最後一棒 ${lastBarDate}，共 ${clean.length} 棒）`
     );
