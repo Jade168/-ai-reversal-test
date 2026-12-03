@@ -1606,7 +1606,9 @@ export function evaluatePuzzleVerdict(
       ? '🟡 過渡通道・警戒'
       : '🔴 下跌通道・大跌浪';
   const directionLabel =
-    marketState === 'S4'
+    maxBuyRatio <= 0
+      ? '經典上限0%'
+      : marketState === 'S4'
       ? '禁買，防守為主'
       : marketState === 'S3'
       ? '小倉試探，禁重倉'
@@ -1617,7 +1619,7 @@ export function evaluatePuzzleVerdict(
     monthlyTopLock ? '月線大頂鎖' : null,
     weeklyBreakLock ? '週線突變鎖' : null,
     monthlyOverheat ? '月線過熱' : null,
-    wbState.unlockCapActive ? '解鎖限倉40%待首筆買入' : null,
+    wbState.unlockCapActive && maxBuyRatio > 0 ? '解鎖限倉40%待首筆買入' : null,
   ].filter(Boolean);
   const lockLabel = activeLocks.length ? `｜${activeLocks.join('＋')}` : '';
   const traderDirective = `經典參考（唔入90/10執行）：${channelLabel}｜${directionLabel}｜${capLabel}${lockLabel}`;
@@ -2442,11 +2444,11 @@ export function computePuzzleDecision(
   const actionTitleMap: Record<PuzzleVerdict['signal'], string> = {
     GOLDEN_BUY: `🔥 經典引擎升穿奇點高・買入至${sizePct}%（非90/10執行）`,
     BULL_DIP_BUY: `📈 經典引擎牛市回踩中線拐頭・補滿${sizePct}%目標倉位（非90/10執行）`,
-    PARTIAL_PROFIT: `🟠 經典引擎${verdict.isMa3TopExit ? '3MA逃頂' : '奇點沽跌穿奇點低'}・減倉${sizePct}%（保留${100-sizePct}%底倉）`,
-    FULL_CLEAR: verdict.isWeeklyBreakClear ? '🚨 經典引擎週線突變・100%清倉多單並嚴禁做多' : '🚨 經典引擎跌穿月/季趨勢中線・100%清倉多單並嚴禁做多',
-    WEEKLY_BREAK_TRIM: `🚨 經典引擎週線大陰突變・減倉${sizePct}%（保留${100-sizePct}%底倉）`,
-    SHORT_ENTRY: `🟣 經典引擎下跌浪奇點沽跌穿奇點低・開立${sizePct}%輕倉空單`,
-    COVER_SHORT: '💎 奇點買升穿奇點高或收復50線・100%平空',
+    PARTIAL_PROFIT: `🟠 經典引擎${verdict.isMa3TopExit ? '3MA逃頂' : '奇點沽跌穿奇點低'}・減倉${sizePct}%（保留${100-sizePct}%底倉・非90/10執行）`,
+    FULL_CLEAR: verdict.isWeeklyBreakClear ? '🚨 經典引擎週線突變・100%清倉多單並嚴禁做多（非90/10執行）' : '🚨 經典引擎跌穿月/季趨勢中線・100%清倉多單並嚴禁做多（非90/10執行）',
+    WEEKLY_BREAK_TRIM: `🚨 經典引擎週線大陰突變・減倉${sizePct}%（保留${100-sizePct}%底倉・非90/10執行）`,
+    SHORT_ENTRY: `🟣 經典引擎下跌浪奇點沽跌穿奇點低・開立${sizePct}%輕倉空單（非90/10執行）`,
+    COVER_SHORT: '💎 經典引擎平空（非90/10執行）',
     HOLD: trendBannerLabel
   };
 
