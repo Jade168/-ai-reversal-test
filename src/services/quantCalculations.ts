@@ -362,20 +362,20 @@ export function calculate369And142857(lastPrice: number, buyPrice: number | null
   const highGuiYuan = getGuiYuan(Math.floor(lastPrice * 1.2));
   const lowGuiYuan = getGuiYuan(Math.floor(lastPrice * 0.8));
 
-  let signal = '⚖️ 觀望';
+  let signal = '共振參考：中性（唔入交易）';
   let action = '價格處於中樞區間';
 
   if (lastPrice <= r142857.midSupport && (currentGuiYuan === 3 || currentGuiYuan === 6 || currentGuiYuan === 9)) {
-    signal = '🟢 強烈買入';
+    signal = '共振參考：偏多（唔入交易）';
     action = '價格接近142857支撐 + 369歸元共振';
   } else if (lastPrice <= r142857.midSupport) {
-    signal = '🟢 買入';
+    signal = '共振參考：偏多（唔入交易）';
     action = '價格接近142857支撐區';
   } else if (lastPrice >= r142857.strongResist && (currentGuiYuan === 3 || currentGuiYuan === 6 || currentGuiYuan === 9)) {
-    signal = '🔴 強烈賣出';
+    signal = '共振參考：偏空（唔入交易）';
     action = '價格接近142857阻力 + 369歸元共振';
   } else if (lastPrice >= r142857.strongResist) {
-    signal = '🔴 賣出';
+    signal = '共振參考：偏空（唔入交易）';
     action = '價格接近142857阻力區';
   }
 

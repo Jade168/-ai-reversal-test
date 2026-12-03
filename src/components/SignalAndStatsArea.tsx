@@ -579,9 +579,9 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             <div
               className="font-bold text-xs"
               style={{
-                color: resonance.signal.includes('買')
+                color: resonance.signal.includes('偏多')
                   ? '#10b981'
-                  : resonance.signal.includes('賣')
+                  : resonance.signal.includes('偏空')
                   ? '#ef4444'
                   : '#ffd700'
               }}
@@ -593,13 +593,13 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
 
           <div className="grid grid-cols-2 gap-1 mb-1.5">
             <div className="bg-[#1a2e1a] p-1.5 rounded-sm border-l-2 border-[#10b981]">
-              <div className="text-[#10b981] text-[9px]">🟢 溝貨區</div>
+              <div className="text-[#10b981] text-[9px]">共振支撐參考區（唔入交易）</div>
               <div className="text-white font-bold text-[10px]">
                 ${resonance.suggestions.strongBuy} - ${resonance.suggestions.buyZone}
               </div>
             </div>
             <div className="bg-[#2e1a1a] p-1.5 rounded-sm border-l-2 border-[#ef4444]">
-              <div className="text-[#ef4444] text-[9px]">🔴 賣出區</div>
+              <div className="text-[#ef4444] text-[9px]">共振阻力參考區（唔入交易）</div>
               <div className="text-white font-bold text-[10px]">
                 ${resonance.suggestions.sellZone} - ${resonance.suggestions.target2}
               </div>
@@ -607,9 +607,9 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           </div>
 
           <div className="p-1.5 bg-[#111] rounded-sm text-[10px] space-y-0.5">
-            <div className="text-[#666] font-semibold">📋 操作建議：</div>
+            <div className="text-[#666] font-semibold">共振參考水平（唔係操作指令）：</div>
             <div className="text-[#10b981]">
-              買入：${resonance.suggestions.strongBuy} | 目標1：${resonance.suggestions.target1} | 目標2：${resonance.suggestions.target2}
+              支撐參考：${resonance.suggestions.strongBuy} | 阻力參考1：${resonance.suggestions.target1} | 阻力參考2：${resonance.suggestions.target2}
             </div>
             <div className="text-[#ffd700]">共振止蝕（純顯示・唔入交易）：${resonance.suggestions.stopLoss}</div>
           </div>
@@ -624,8 +624,8 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                 style={{ color: quote.close < numericBuyPrice ? '#10b981' : '#ef4444' }}
               >
                 {quote.close < numericBuyPrice
-                  ? '✅ 錯價機會！現價低於買入成本，可於溝貨區分批攤平'
-                  : '❌ 現價高於買入價，注意逢高鎖利'}
+                  ? '現價低於你輸入嘅買入價（只作比較，唔係溝貨指令）'
+                  : '現價高於你輸入嘅買入價（只作比較，唔係沽出指令）'}
               </div>
             </div>
           )}
