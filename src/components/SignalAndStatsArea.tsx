@@ -99,18 +99,27 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             </span>
           </div>
 
-          {/* 日/週/月 TFDR 分數膠囊 */}
-          {tfdr && (
+          {/* 交易員 TFDR 統一用引擎定義；展示分段數只作唔入交易參考 */}
+          {(expertSummary?.puzzle || tfdr) && (
             <div className="flex items-center gap-1.5 text-xs flex-wrap">
-              <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                展示日TFDR: <b className="text-white font-mono">{tfdr.dailyScore}</b>
-              </span>
-              <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                展示TFDR（5日分段）: <b className="text-white font-mono">{tfdr.weeklyScore}</b>
-              </span>
-              <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                展示TFDR（21日分段）: <b className="text-white font-mono">{tfdr.monthlyScore}</b>
-              </span>
+              {expertSummary?.puzzle && (
+                <>
+                  <span className="px-1.5 py-0.5 rounded bg-indigo-900/70 text-indigo-100">
+                    引擎日TFDR: <b className="text-white font-mono">{expertSummary.puzzle.timeframes.D.tfdr}</b>
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-indigo-900/70 text-indigo-100">
+                    引擎週TFDR: <b className="text-white font-mono">{expertSummary.puzzle.timeframes.W.tfdr}</b>
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-indigo-900/70 text-indigo-100">
+                    引擎月TFDR: <b className="text-white font-mono">{expertSummary.puzzle.timeframes.M.tfdr}</b>
+                  </span>
+                </>
+              )}
+              {tfdr && (
+                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                  展示分段TFDR（唔入交易）: <b className="font-mono">{tfdr.dailyScore}/{tfdr.weeklyScore}/{tfdr.monthlyScore}</b>
+                </span>
+              )}
             </div>
           )}
         </div>
