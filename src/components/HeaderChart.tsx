@@ -14,7 +14,7 @@ import { computeQqpModelLayer, QqpModelLayer, QqpLeg, aggregateMonthlyBars, comp
 import { movingAverage, priorMovingAverage, displayEndIdx, clickBarIndex, sliderRangeEndDate } from '../services/chartMath';
 import { ZoomIn, ZoomOut, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 
-// L1 季線白/淺藍半透明箱體 + 50% 虛線 ｜ L2 月線黑 K 棒 + 50% 橫槓 ｜ L3 週線綠 K 棒 + 50% 橫槓 ｜ L4 日線黃色 HA K 棒 + 金星買點
+// L1 季線白/淺藍半透明箱體 + 50% 虛線 ｜ L2 月線黑 K 棒 + 50% 橫槓 ｜ L3 週線綠 K 棒 + 50% 橫槓 ｜ L4 日線黃色 HA K 棒 + 拼圖交叉標記
 const FourTimeframeOverlayPiP: React.FC<{
   puzzleState: PuzzleState;
   nestedData: NestedPuzzlePiPData | null;
@@ -103,7 +103,7 @@ const FourTimeframeOverlayPiP: React.FC<{
           </span>
           {puzzleState.isPuzzleCross && (
             <span className="px-1 py-0.2 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300 text-[9px] font-bold shrink-0">
-              ★ 黃金買點
+              ★ 拼圖交叉參考（唔入交易）
             </span>
           )}
         </div>
@@ -362,7 +362,7 @@ const FourTimeframeOverlayPiP: React.FC<{
                 <div className="flex justify-between">
                   <span>低 ${nestedData.minPrice.toFixed(2)}</span>
                   <span className="text-amber-300">
-                    引擎日TFDR {activeCandle.dTfdr}｜金星買點 {nestedData.starCount} 枚
+                    引擎日TFDR {activeCandle.dTfdr}｜拼圖交叉標記 {nestedData.starCount} 枚
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-x-2">
@@ -399,16 +399,16 @@ const FourTimeframeOverlayPiP: React.FC<{
               <span className="w-2 h-2.5 bg-yellow-400 inline-block" /> 日黃HA
             </span>
             <span className="flex items-center gap-1 text-amber-300 font-semibold">
-              ★ 黃金買點
+              ★ 拼圖交叉參考（唔入交易）
             </span>
           </div>
 
           <div className="mt-1 pt-1 border-t border-slate-800 text-[9.5px] text-slate-300 flex justify-between font-mono">
             <span>
-              低吸:<b className="text-emerald-400">${tsp.buyZone.low}</b>
+              經典參考低區:<b className="text-emerald-400">${tsp.buyZone.low}</b>
             </span>
             <span>
-              高拋:<b className="text-amber-400">${tsp.takeProfitZone.low}</b>
+              經典參考高區:<b className="text-amber-400">${tsp.takeProfitZone.low}</b>
             </span>
             <span>
               引擎失效位:<b className="text-red-400">${tsp.invalidationPrice}</b>
@@ -549,7 +549,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
   const formatShortSignalLabel = useCallback(
     (type: 'HIGH' | 'LOW', isStrong: boolean) => {
       if (chartMode === 'TFDR') {
-        return type === 'HIGH' ? '奇點沽' : '奇點買';
+        return type === 'HIGH' ? '奇點高位武裝參考' : '奇點低位武裝參考';
       }
       if (type === 'HIGH') {
         return isStrong ? '強阻' : '頂';
@@ -1196,9 +1196,9 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           const y95 = getY(rightMostTfdr.band95);
           const y90 = Math.max(y95 + 14, getY(rightMostTfdr.band90));
           const y85 = Math.max(y90 + 14, getY(rightMostTfdr.band85));
-          drawEndTag(y95, '95 極頂', '#ef4444', 'rgba(69, 10, 10, 0.88)');
-          drawEndTag(y90, '90 危險', '#f87171', 'rgba(69, 10, 10, 0.84)');
-          drawEndTag(y85, '85 警戒', '#fca5a5', 'rgba(69, 10, 10, 0.78)');
+          drawEndTag(y95, '展示95', '#ef4444', 'rgba(69, 10, 10, 0.88)');
+          drawEndTag(y90, '展示90', '#f87171', 'rgba(69, 10, 10, 0.84)');
+          drawEndTag(y85, '展示85', '#fca5a5', 'rgba(69, 10, 10, 0.78)');
         } else {
           drawEndTag(getY(rightMostTfdr.band85), '展示包絡上軌', '#fca5a5', 'rgba(69, 10, 10, 0.72)');
         }
@@ -1648,7 +1648,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       });
     }
 
-    // 8b. QQP v1.3＋tfdr55 模型頂／底顯示層（純顯示）：快訊號＝空心三角（早期預警），確認頂反轉棒 TFDR>55 跳過沽；
+    // 8b. QQP v1.3＋tfdr55 模型頂／底顯示層（純顯示）：快訊號＝空心三角（早期預警），確認頂反轉棒 QQP proxy>55 跳過顯示；
     // 確認訊號＝實心三角＋「確認頂／確認底」標籤（武裝後 10 棒內有 HA 梯級反轉先確認，訊號精確約 0.64）。
     // 同一棒同時係快＋確認嗰陣只畫確認標記，唔重疊。月線圖無模型，qqpModelLayer 係 null。
     if (showModelSignals && qqpModelLayer) {
@@ -2342,7 +2342,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           <button
             onClick={() => setShowModelSignals(prev => !prev)}
             className="px-2 py-1 text-xs font-bold rounded bg-[#222] hover:bg-[#333] text-gray-200 border border-[#444] transition"
-            title="顯示／隱藏 QQP v1.3＋tfdr55 模型頂／底層：空心三角＝快訊號（早期預警），實心三角＝確認訊號（武裝後 10 棒內 HA 梯級反轉確認；確認頂反轉棒 TFDR>55 跳過沽）。純顯示，唔影響任何交易判定；月線圖無模型"
+            title="顯示／隱藏 QQP v1.3＋tfdr55 模型頂／底層：空心三角＝快訊號（早期預警），實心三角＝確認訊號（武裝後 10 棒內 HA 梯級反轉確認；確認頂反轉棒 QQP proxy>55 跳過顯示）。純顯示，唔影響任何交易判定；月線圖無模型"
           >
             {`模型頂/底: ${showModelSignals ? '顯示' : '隱藏'}`}
           </button>
@@ -2375,7 +2375,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
               </span>
               <span
                 className="flex items-center gap-1 font-bold"
-                title="QQP v1.3＋tfdr55 確認訊號：武裝後 10 棒內有 HA 梯級反轉先確認，訊號精確約 0.64；確認頂反轉棒 TFDR>55 跳過沽；快訊號轉確認平均要等 11–12 日"
+                title="QQP v1.3＋tfdr55 確認訊號：武裝後 10 棒內有 HA 梯級反轉先確認，訊號精確約 0.64；確認頂反轉棒 QQP proxy>55 跳過顯示；快訊號轉確認平均要等 11–12 日"
               >
                 <span className="text-[#dc2626]">▼</span>
                 <span className="text-[#059669]">▲</span>
@@ -2417,8 +2417,8 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
               <span className="text-slate-400 text-[10px]">
                 (進入 ≥80 / ≤20 動態展開三線奇點帶)
               </span>
-              <span className="text-[#10b981]">▲ 奇點買</span>
-              <span className="text-[#ef4444]">▼ 奇點沽</span>
+              <span className="text-[#10b981]">▲ 奇點低位武裝參考</span>
+              <span className="text-[#ef4444]">▼ 奇點高位武裝參考</span>
             </>
           )}
         </div>

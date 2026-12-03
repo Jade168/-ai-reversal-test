@@ -50,7 +50,7 @@ export interface QqpModelLayer {
   /** 快訊號（v1.2 武裝訊號）：早期預警，未經 HA 反轉確認 */
   fastHighs: QqpSignalPoint[];
   fastLows: QqpSignalPoint[];
-  /** 確認訊號（v1.2＋b10＋tfdr55）：武裝後 10 棒內有 HA 梯級反轉先確認；確認頂反轉棒 TFDR>55 跳過 */
+  /** 確認訊號（v1.2＋b10＋tfdr55）：武裝後 10 棒內有 HA 梯級反轉先確認；確認頂反轉棒 QQP proxy>55 跳過顯示 */
   confirmedHighs: QqpSignalPoint[];
   confirmedLows: QqpSignalPoint[];
   /** 25% zigzag 大周期腿向（最新已確認拐點）：上升腿／下跌腿／未明 */
@@ -533,7 +533,7 @@ export function qqpModelOverlapLines(
     const fast = nearestWithin(layer.fastHighs.map(p => p.date), sellDay, 5);
     if (conf) {
       lines.push(
-        `• 最新沽出日 ${sellDay} ±5日內有模型武裝頂（武裝日${conf.date}，後確認，相差${conf.diffDays}日）｜QQP v1.3純顯示・唔入交易＋HA 反轉確認＋TFDR>55 跳過沽（武裝後 10 棒內，訊號精確約 0.64）`
+        `• 最新沽出日 ${sellDay} ±5日內有模型武裝頂（武裝日${conf.date}，後確認，相差${conf.diffDays}日）｜QQP v1.3純顯示・唔入交易＋HA 反轉確認＋QQP proxy>55 跳過顯示（武裝後 10 棒內，訊號精確約 0.64）`
       );
     } else if (fast) {
       lines.push(
