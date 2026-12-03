@@ -138,7 +138,7 @@ export function evaluateMultiTimeframeTFDR(
       weeklyScore,
       monthlyScore,
       regimeTitle: '🚨 三軌齊爆・世紀大頂共振',
-      actionAdvice: '日、週、月全週期進入雙曲泡沫奇點，建議果斷清倉鎖定利潤，嚴防系統性暴跌。',
+      actionAdvice: '展示分段TFDR參考：三段同時高位（唔入交易，唔係沽出指令）。',
       riskLevel: 'EXTREME_TOP'
     };
   }
@@ -148,7 +148,7 @@ export function evaluateMultiTimeframeTFDR(
       weeklyScore,
       monthlyScore,
       regimeTitle: '⚠️ 短熱長多・波段洗盤預警',
-      actionAdvice: '日線動能已達極限(85+)，但月線大週期依然健康。屬於牛市途中的短線過熱，建議減持30%-50%短線倉位高拋低吸，保留底倉。',
+      actionAdvice: '展示分段TFDR參考：短段高位、長段未高位（唔入交易，唔係減倉指令）。',
       riskLevel: 'SHORT_OVERHEAT'
     };
   }
@@ -157,8 +157,8 @@ export function evaluateMultiTimeframeTFDR(
       dailyScore,
       weeklyScore,
       monthlyScore,
-      regimeTitle: '🔥 雙軌見底・歷史黃金抄底區',
-      actionAdvice: '日線與週線恐慌加速度同時耗盡，進入10-15奇點地板區，V型反轉機率極高，建議分批重倉吸納。',
+      regimeTitle: '展示分段TFDR低位參考',
+      actionAdvice: '展示分段TFDR參考：短段低位（唔入交易，唔係買入指令）。',
       riskLevel: 'EXTREME_BOTTOM'
     };
   }
@@ -167,7 +167,7 @@ export function evaluateMultiTimeframeTFDR(
     weeklyScore,
     monthlyScore,
     regimeTitle: '⚖️ 邏輯穩態・趨勢正常運行',
-    actionAdvice: '各週期均處於常規運行區間，未觸發雙曲奇點相變，按原定支撐阻力位持倉觀望即可。',
+    actionAdvice: '展示分段TFDR參考：常規區間（唔入交易）。',
     riskLevel: 'HEALTHY'
   };
 }
