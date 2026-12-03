@@ -178,14 +178,14 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
       : `波段推進期 (KER ${puzzle.ker})`;
 
   const signalBadgeMap: Record<PuzzleState['signal'], string> = {
-    GOLDEN_BUY: `🔥【信心 ${puzzle.signalStrength}%・上升浪重倉買入 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
-    BULL_DIP_BUY: `📈【信心 ${puzzle.signalStrength}%・經典引擎牛市回踩中線拐頭補滿${Math.round(puzzle.positionSizingHint * 100)}%】`,
-    PARTIAL_PROFIT: `🟠【信心 ${puzzle.signalStrength}%・經典引擎減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
-    FULL_CLEAR: `🚨【信心 ${puzzle.signalStrength}%・跌穿月/季趨勢中線 100%清倉禁買】`,
-    WEEKLY_BREAK_TRIM: `🚨【信心 ${puzzle.signalStrength}%・經典引擎週線大陰突變減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
-    SHORT_ENTRY: `🟣【信心 ${puzzle.signalStrength}%・下跌浪≥80輕倉沽空 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
-    COVER_SHORT: `💎【信心 ${puzzle.signalStrength}%・空單100%平倉】`,
-    HOLD: `🛡️【信心 ${puzzle.signalStrength}%・${tsp.trendBannerLabel}】`
+    GOLDEN_BUY: `🔥【訊號等級 ${puzzle.signalStrength}%・上升浪重倉買入 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
+    BULL_DIP_BUY: `📈【訊號等級 ${puzzle.signalStrength}%・經典引擎牛市回踩中線拐頭補滿${Math.round(puzzle.positionSizingHint * 100)}%】`,
+    PARTIAL_PROFIT: `🟠【訊號等級 ${puzzle.signalStrength}%・經典引擎減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
+    FULL_CLEAR: `🚨【訊號等級 ${puzzle.signalStrength}%・跌穿月/季趨勢中線 100%清倉禁買】`,
+    WEEKLY_BREAK_TRIM: `🚨【訊號等級 ${puzzle.signalStrength}%・經典引擎週線大陰突變減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
+    SHORT_ENTRY: `🟣【訊號等級 ${puzzle.signalStrength}%・下跌浪≥80輕倉沽空 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
+    COVER_SHORT: `💎【訊號等級 ${puzzle.signalStrength}%・空單100%平倉】`,
+    HOLD: `🛡️【訊號等級 ${puzzle.signalStrength}%・${tsp.trendBannerLabel}】`
   };
 
   const confidenceTag = signalBadgeMap[puzzle.signal];
