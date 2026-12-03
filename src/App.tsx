@@ -234,6 +234,13 @@ export const App: React.FC = () => {
 
     const analysisReqId = ++analysisReqRef.current;
     const isCurrentAnalysis = () => analysisReqId === analysisReqRef.current;
+    setRawData([]);
+    setDailyKlines([]);
+    setModelData([]);
+    setLiveTodayBar(null);
+    setSymbolInfo(null);
+    setTradeLogs([]);
+    setFourier({ spectrum: [], prob: { up: 33, down: 33, flat: 34 }, ribbon: { color: 'gray', trend: 'flat', strength: 0 }, techInfo: { score: 0, detail: '' }, forecastLine: [] });
     setExpertSummary(null);
     setSleeveResult(null);
     setTfdr(null);
@@ -474,10 +481,11 @@ export const App: React.FC = () => {
     addChatMessage('system', `🚀 開始批量掃描，共 ${list.length} 隻標的...`);
 
     const results: BatchScanResult[] = [];
+    const failures: string[] = [];
     for (const sym of list) {
       try {
         const klines = await fetchMarketData(sym, 'stock', 'daily', dataSource);
-        if (klines.length === 0) continue;
+        if (klines.length === 0) { failures.push(sym); continue; }
         const computed = calculateModel(klines, coreInt, '中性', 'daily');
         const last = computed[computed.length - 1];
         const cosmicSignals = calculateCosmicReversalSignal(klines, 'daily', sym, 'stock');
@@ -496,13 +504,14 @@ export const App: React.FC = () => {
         });
       } catch (e) {
         console.warn(`Scan ${sym} error:`, e);
+        failures.push(sym);
       }
     }
 
     setBatchScanResults(results);
     setIsScanningBatch(false);
 
-    let resultMsg = `✅ 批量掃描完成，結果如下：\n`;
+    let resultMsg = failures.length ? `⚠️ 批量掃描完成（${results.length} 成功／${failures.length} 失敗：${failures.join(', ')}），結果如下：\n` : `✅ 批量掃描完成，結果如下：\n`;
     results.forEach((r) => {
       resultMsg += `【${r.symbol}】價格: $${r.price} | ${r.signal} | 圖表強支撐（顯示）: $${r.support} | 圖表阻力（顯示）: $${r.resistance}\n`;
     });
