@@ -209,6 +209,7 @@ export async function fetchMarketDataWithMeta(
       const json = await proxyRes.json();
       if (json.code === 0 && Array.isArray(json.data) && json.data.length > 0) {
         const bars = parseEastMoneyKlines(json.data, normCycle);
+        if (klt === 101 && bars.length < 20) throw new Error('代理日線少於20棒');
         return { bars, sourceLabel: json.source ? `代理數據（${json.source}）` : '代理數據', lastBarDate: bars[bars.length - 1]?.date ?? '' };
       }
     }
@@ -256,6 +257,7 @@ export async function fetchMarketDataWithMeta(
 
     if (klines && klines.length > 0) {
       const bars = parseEastMoneyKlines(klines, normCycle);
+      if (klt === 101 && bars.length < 20) throw new Error('東方財富日線少於20棒');
       return { bars, sourceLabel: '東方財富直連', lastBarDate: bars[bars.length - 1]?.date ?? '' };
     }
   } catch (directErr) {
