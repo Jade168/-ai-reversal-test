@@ -150,17 +150,17 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             onClick={() => setBacktestMode('sleeve')}
             className={`px-2 py-0.5 text-[11px] font-bold rounded ${backtestMode === 'sleeve' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}`}
           >
-            雙袖版（新）
+            雙袖90/10回測
           </button>
           <button
             type="button"
             onClick={() => setBacktestMode('current')}
             className={`px-2 py-0.5 text-[11px] font-bold rounded ${backtestMode === 'current' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}`}
           >
-            現行版
+            經典版（非90/10）
           </button>
           {backtestMode === 'sleeve' && !sleeveResult && (
-            <span className="text-[10px] text-amber-400">雙袖版未有結果，暫顯示現行版</span>
+            <span className="text-[10px] text-amber-400">雙袖版未有結果，暫顯示經典版</span>
           )}
         </div>
 
@@ -302,11 +302,11 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
 
         {showSleeve ? (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
-          雙袖版（2026-11-22 最終方案）｜起始核心 90% 跟 V2 大方向（奇點狀態 OR 月線 10 個月均線＋兩日確認）全入/全出・沽出層留底：頂確認（背馳路：60 日新高區＋RSI 曾 ≥70＋背馳／MACD 路：月線 MACD(6,13,5) 紅柱高位轉弱）＋奇點沽出觸發＋趨勢閘 A（月均線斜率向上＋收市高均線 ≥10%）→ 次日全出・定時 15 個交易日買回（期間方向已轉下就唔入）・起始10% T 袖：同日收市買入＋vol085 回踩閘＋AT RSI A 腿／BK-noVCP 腿；AT 自有沽出／最長60棒、BK 最長90棒・單邊 0.25%・兩袖各自複利、唔互相撥款・四合一面板只做顯示，唔揸開關
+          雙袖版（2026-11-22 最終方案）｜起始核心 90% 跟 V2 大方向（奇點狀態 OR 月線 10 個月均線＋兩日確認）全入/全出・沽出層留底：頂確認（背馳路：60 日新高區＋RSI 曾 ≥70＋背馳／MACD 路：月線 MACD(6,13,5) 紅柱高位轉弱）＋奇點沽出觸發＋趨勢閘 A（月均線斜率向上＋收市高均線 ≥10%）→ 次日全出・定時 15 個交易日買回（期間方向已轉下就唔入）・起始10% T 袖：同日收市買入＋vol085 回踩閘＋AT RSI A 腿／BK-noVCP 腿；AT 自有沽出／最長60棒、BK 最長90棒・單邊 0.25%・兩袖各自複利、唔互相撥款・四柱參與背馳確認；讀數本身唔直接開關核心
         </div>
         ) : (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
-          T-1無未來函數決策｜T日開盤驗假破成交（單邊0.25%成本・四態大勢倉位上限 S1/S2 80%・S3 30%・月線過熱（mTFDR≥85／曾觸90未真正見底反轉）買入上限20%・月線破底100%禁買・週線大陰（實體&gt;1.2倍ATR或≥3.5%＋高位背景）跌穿前兩枝100%禁買＋即時清倉・解鎖後第一筆買入限倉40%（右側確認，唔係底部全倉）・強勢大升浪（季／月TFDR≥60或季月週HA齊升）分級做T（35–48買50%／≤35買100%）・逼空追擊（48–62＋三級HA齊升＋日HA轉陽破前高）買40%・買入要 ma3 拐頭向上（ma3&gt;prevMa3）＋奇點武裝後 1–7 日內＋日TFDR&lt;62／週TFDR&lt;68（禁追高；S3 收緊到日TFDR&lt;45）・ma3 刺穿 band90 拐頭＋浮盈≥5% 高拋45%・全新買入唔同波段重複加倉・弱勢期只做≤35深回調・護盾過熱期關閉・總回撤&gt;25%暫停開倉・&lt;15%解鎖・單筆 ≥ 5% 本金）
+          T-1無未來函數決策｜T日開盤驗假破成交（單邊0.25%成本・四態大勢倉位上限 S1/S2 80%・S3 30%・月線過熱（mTFDR≥85／曾觸90未真正見底反轉）買入上限20%・月線破底100%禁買・週線大陰（實體&gt;1.2倍ATR或≥3.5%＋高位背景）跌穿前兩枝100%禁買＋按大勢分級減倉（S1零減／S2減40%／S3唔減／S4全清）・解鎖後第一筆買入限倉40%（右側確認，唔係底部全倉）・強勢大升浪（季／月TFDR≥60或季月週HA齊升）分級做T（35–48買50%／≤35買100%）・逼空追擊（48–62＋三級HA齊升＋日HA轉陽破前高）買40%・買入要 ma3 拐頭向上（ma3&gt;prevMa3）＋奇點武裝後 1–7 日內＋日TFDR&lt;62／週TFDR&lt;68（禁追高；S3 收緊到日TFDR&lt;45）・ma3 刺穿 band90 拐頭＋浮盈≥5% 高拋45%・全新買入唔同波段重複加倉・弱勢期只做≤35深回調・護盾過熱期關閉・總回撤&gt;25%暫停開倉・&lt;15%解鎖・單筆 ≥ 5% 本金）
         </div>
         )}
 
