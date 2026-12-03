@@ -194,6 +194,7 @@ console.warn(
 if (idx < symbols.length - 1) await sleep(1200);
 }
 
+if (failCount / symbols.length > 0.2) console.warn(`::warning title=Bake failures::${failCount}/${symbols.length} symbols failed; old files retained`);
 console.log(`[烘焙] 完成：更新 ${okCount} 隻／保留舊檔 ${keptCount} 隻（其中抓取失敗 ${failCount} 隻）／共 ${symbols.length} 隻`);
 if (okCount === 0 && keptCount === symbols.length && failCount === symbols.length) {
 console.error('[烘焙] 全部股票抓取失敗，exit 1');
