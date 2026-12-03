@@ -44,8 +44,9 @@ export function sanitizeKlineData(data: RawKline[]): RawKline[] {
     if (!Number.isFinite(timestamp)) continue;
     clean.push({ ...bar, timestamp, o, h, l, c });
   }
-  clean.sort((a, b) => a.timestamp - b.timestamp);
-  return clean;
+  const byDate = new Map<string, RawKline>();
+  for (const bar of clean) byDate.set(String(bar.date || bar.timestamp), bar);
+  return [...byDate.values()].sort((a, b) => a.timestamp - b.timestamp);
 }
 
 /**
