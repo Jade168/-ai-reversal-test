@@ -644,15 +644,10 @@ const REGIME_DEEP_DRAWDOWN = 55;   // 距錨點高點 >55% 視為長期低位
 const REGIME_DOWN_LOW = 15;        // 下跌段下緣
 const REGIME_DOWN_HIGH = 55;       // 下跌段上緣
 const REGIME_DOWN_RATIO = 0.75;    // 平均價 / 錨點高點 低於此值才算「價格結構走弱」
-const REGIME_HIGH_DRAWDOWN = 15;   // 距高 <15% 視為高位
 
 interface MarketRegime {
-  drawdown: number;      // 距錨點高點的回落百分比
-  avgRatio: number;      // 本根平均價 / 錨點高點
-  avgRising: boolean;    // 平均價線是否上揚（本根 > 前一根）
   isDeepZone: boolean;   // 長期低位
   isDownZone: boolean;   // 下跌延續結構
-  isHighZone: boolean;   // 高位
 }
 
 function calcMarketRegime(
@@ -671,18 +666,15 @@ function calcMarketRegime(
 
   const bar = klines[i];
   const avgNow = avgPrice(bar);
-  const avgPrev = avgPrice(klines[i - 1]);
   const drawdown = ((anchorHigh - bar.c) / anchorHigh) * 100;
   const avgRatio = avgNow / anchorHigh;
-  const avgRising = avgNow > avgPrev;
   const isDeepZone = drawdown > REGIME_DEEP_DRAWDOWN;
   const isDownZone =
     drawdown >= REGIME_DOWN_LOW &&
     drawdown <= REGIME_DOWN_HIGH &&
     avgRatio <= REGIME_DOWN_RATIO;
-  const isHighZone = drawdown < REGIME_HIGH_DRAWDOWN;
 
-  return { drawdown, avgRatio, avgRising, isDeepZone, isDownZone, isHighZone };
+  return { isDeepZone, isDownZone };
 }
 
 function calcZigZagDirections(prices: number[], thresholdPct: number): number[] {
