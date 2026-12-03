@@ -1748,7 +1748,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
         if (!drawModelTri(pt, true, true, '#dc2626')) return;
         lastConfHighX = x;
         if (showSingularityLabels) {
-          lastConfHighX = drawModelLabel(pt, true, '確認頂', 'rgba(127, 29, 29, 0.92)', '#dc2626', '#fee2e2', lastConfHighX);
+          lastConfHighX = drawModelLabel(pt, true, '武裝頂（後確認）', 'rgba(127, 29, 29, 0.92)', '#dc2626', '#fee2e2', lastConfHighX);
         }
       });
       let lastConfLowX = -999;
@@ -1759,7 +1759,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
         if (!drawModelTri(pt, false, true, '#059669')) return;
         lastConfLowX = x;
         if (showSingularityLabels) {
-          lastConfLowX = drawModelLabel(pt, false, '確認底', 'rgba(6, 78, 59, 0.92)', '#059669', '#d1fae5', lastConfLowX);
+          lastConfLowX = drawModelLabel(pt, false, '武裝底（後確認）', 'rgba(6, 78, 59, 0.92)', '#059669', '#d1fae5', lastConfLowX);
         }
       });
     }
@@ -2384,7 +2384,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
               >
                 <span className="text-[#dc2626]">▼</span>
                 <span className="text-[#059669]">▲</span>
-                <span className="text-slate-300">確認頂/確認底（HA 反轉確認）</span>
+                <span className="text-slate-300">武裝頂/武裝底（標籤日為武裝日，後經HA反轉確認）</span>
               </span>
               <span className="text-slate-400">QQP純顯示・唔入交易</span>
             </>
