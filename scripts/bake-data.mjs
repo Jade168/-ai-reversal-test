@@ -62,6 +62,8 @@ const c = quote.close?.[i];
 const v = quote.volume?.[i]?? 0;
 const adj = adjArr?.[i];
 if (c == null || o == null || h == null || l == null ||!(c > 0) ||!(o > 0)) continue;
+if (adjArr && !(adj != null && Number.isFinite(adj) && adj > 0)) continue;
+if (ts[i] * 1000 > Date.now() + 86400000) continue;
 // 復權：adjclose 等比縮放 O/H/L（同 bt-helper / server.ts 一致）
 const effClose = adj!= null && Number.isFinite(adj) && adj > 0? adj: c;
 const ratio = effClose / c;
