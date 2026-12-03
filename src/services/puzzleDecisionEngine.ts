@@ -343,10 +343,6 @@ export interface NestedPuzzlePiPData {
 }
 
 interface CalendarMeta {
-  y: number;
-  m: number;
-  d: number;
-  dow: number;
   wKey: string;
   mKey: string;
   qKey: string;
@@ -373,10 +369,6 @@ function getCalendarMeta(dateStr: string): CalendarMeta {
   const next = new Date(Date.UTC(safeUtc.getUTCFullYear(), safeUtc.getUTCMonth(), safeUtc.getUTCDate() + 1));
 
   meta = {
-    y: safeUtc.getUTCFullYear(),
-    m: safeUtc.getUTCMonth() + 1,
-    d: safeUtc.getUTCDate(),
-    dow: safeUtc.getUTCDay(),
     wKey: mon.toISOString().slice(0, 10),
     mKey: `${safeUtc.getUTCFullYear()}-${String(safeUtc.getUTCMonth() + 1).padStart(2, '0')}`,
     qKey: `${safeUtc.getUTCFullYear()}-Q${Math.floor(safeUtc.getUTCMonth() / 3) + 1}`,
