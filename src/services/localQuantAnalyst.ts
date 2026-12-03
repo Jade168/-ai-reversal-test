@@ -164,13 +164,13 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
       : `波段推進期 (KER ${puzzle.ker})`;
 
   const signalBadgeMap: Record<PuzzleState['signal'], string> = {
-    GOLDEN_BUY: `🔥【訊號等級 ${puzzle.signalStrength}%・上升浪重倉買入 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
-    BULL_DIP_BUY: `📈【訊號等級 ${puzzle.signalStrength}%・經典引擎牛市回踩中線拐頭補滿${Math.round(puzzle.positionSizingHint * 100)}%】`,
-    PARTIAL_PROFIT: `🟠【訊號等級 ${puzzle.signalStrength}%・經典引擎減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
-    FULL_CLEAR: `🚨【訊號等級 ${puzzle.signalStrength}%・經典引擎清倉禁買】`,
-    WEEKLY_BREAK_TRIM: `🚨【訊號等級 ${puzzle.signalStrength}%・經典引擎週線大陰突變減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
-    SHORT_ENTRY: `🟣【訊號等級 ${puzzle.signalStrength}%・下跌浪≥80輕倉沽空 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
-    COVER_SHORT: `💎【訊號等級 ${puzzle.signalStrength}%・空單100%平倉】`,
+    GOLDEN_BUY: `🔥【訊號等級 ${puzzle.signalStrength}%・經典舊對照・上升浪重倉買入（唔執行） (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
+    BULL_DIP_BUY: `📈【訊號等級 ${puzzle.signalStrength}%・經典舊對照・牛市回踩補滿（唔執行）${Math.round(puzzle.positionSizingHint * 100)}%】`,
+    PARTIAL_PROFIT: `🟠【訊號等級 ${puzzle.signalStrength}%・經典舊對照・減倉（唔執行）${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
+    FULL_CLEAR: `🚨【訊號等級 ${puzzle.signalStrength}%・經典舊對照・清倉禁買（唔執行）】`,
+    WEEKLY_BREAK_TRIM: `🚨【訊號等級 ${puzzle.signalStrength}%・經典舊對照・週線突變減倉（唔執行）${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
+    SHORT_ENTRY: `🟣【訊號等級 ${puzzle.signalStrength}%・經典舊對照・輕倉沽空（唔執行） (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
+    COVER_SHORT: `💎【訊號等級 ${puzzle.signalStrength}%・經典舊對照・空單平倉（唔執行）】`,
     HOLD: `🛡️【訊號等級 ${puzzle.signalStrength}%・${tsp.trendBannerLabel}】`
   };
 
@@ -182,11 +182,11 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
     // 【即日價・顯示專用】有即日棒嗰陣 header 顯示即日日期／現價＋「即日」；指令／水平／TFDR 行唔郁。
     `📊 【${puzzle.symbol} 最新時空提示單】(${displayQuote ? `${displayQuote.date} | 現價 $${displayQuote.c.toFixed(2)} 即日` : `${tsp.triggerDate} | 現價 $${puzzle.currentPrice}`})`,
     `${confidenceTag}`,
-    `• 大勢定性：${tsp.trendBannerLabel}（月趨勢中線 $${tsp.m50Line} / 季趨勢中線 $${tsp.q50Line}）`,
+    `• 經典大勢參考（唔入90/10執行）：${tsp.trendBannerLabel}（月趨勢中線 $${tsp.m50Line} / 季趨勢中線 $${tsp.q50Line}）`,
     `• 日/週平均K破梯：${tsp.haDirectionSummary}｜${trendQuality}`,
-    `• 奇點與區間：日TFDR ${D.tfdr} (近6日 ${tsp.dTfdrLow6}~${tsp.dTfdrHigh6})｜買入武裝≤48/35/25（按大勢）/ 減倉武裝≥88 / 下跌浪沽空武裝≥80`,
+    `• 奇點與區間：引擎日TFDR ${D.tfdr} (近6日 ${tsp.dTfdrLow6}~${tsp.dTfdrHigh6})｜買入武裝≤48/35/25（按大勢）/ 減倉武裝≥88 / 下跌浪沽空武裝≥80`,
     `• 關鍵座標：低吸 $${tsp.buyZone.low}–$${tsp.buyZone.high}｜高拋 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}｜引擎失效位 $${tsp.invalidationPrice}`,
-    `• 操盤指令：${tsp.actionTitle}`
+    `• 經典舊對照（唔執行）：${tsp.actionTitle}`
   ].join('\n');
 
   return {
