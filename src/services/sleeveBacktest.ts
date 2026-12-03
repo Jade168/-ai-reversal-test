@@ -670,7 +670,7 @@ function gateAArray(bars: SleeveBar[], closes: number[], maVals: (number | null)
 
 // ── 通用狀態機：底盤方向＋沽出層＋定時買回（照 sell-gate-test S1）───────────────
 // mode N（正常）：目標跟底盤；喺倉＋PARTIAL_PROFIT＋確認窗 active＋嗰日底盤仍向上＋過閘 A → 強制沽出，入 mode L。
-// mode L（鎖定）：底盤方向一轉落 → 鎖定結束、跟返方向；鎖定期間再撞強制沽出條件 → 再沽過（新回合）；
+// mode L（鎖定）：底盤方向一轉落 → 鎖定結束、跟返方向；
 //   否則沽出成交後第 15 個交易日買回（決策日 = 成交日 +14，次日開市執行）。
 interface MachineInputs {
   n: number;
@@ -720,8 +720,6 @@ function buildMachine(
       if (!inp.baseTarget[i]) {
         mode = 'N';
         setFrac(i, 0, `${inp.baseKey}_OUT_LOCKOUT_END`);
-      } else if (overrideCond) {
-        fireOverride(i);
       } else if (i - sellExecIdx >= buybackDays - 1) {
         setFrac(i, 1, `BUYBACK_T${buybackDays}`);
         mode = 'N';
