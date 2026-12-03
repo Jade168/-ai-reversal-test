@@ -415,7 +415,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
         <div className="mt-3 pt-2.5 border-t border-slate-800">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-bold text-amber-400">
-              📜 雙袖版回測帳本（T日決策 ➔ T+1開盤成交・上下滑動檢視）
+              📜 雙袖版回測帳本（逐筆標明決策／成交時點・上下滑動檢視）
             </span>
             <span className="text-[11px] text-slate-400">共 {sleeveResult.logs.length} 筆操盤指令</span>
           </div>
@@ -436,7 +436,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                         <span className="text-slate-400 font-mono text-[10.5px]">
-                          [決策 {log.signalDate} ➔ 成交 {log.date}]
+                          [決策 {log.signalDate} ➔ 成交 {log.date} {log.execKind === 'same-close' ? '同日收市' : '次日開盤'}]
                         </span>
                         <span className={`font-bold ${actionColor}`}>
                           {log.sleeveLabel} {log.actionLabel} {log.shares.toLocaleString()}股

@@ -12,8 +12,9 @@ const FEE = 0.0025;
 
 // ── 對外型別 ────────────────────────────────────────────────────────────────
 export interface SleeveTradeLog {
-  date: string; // 成交日（T+1 開盤執行）
-  signalDate: string; // 決策日（T 日收市後）
+  date: string; // 成交日
+  signalDate: string; // 決策日
+  execKind: 'next-open' | 'same-close';
   sleeve: 'CORE' | 'T';
   sleeveLabel: string; // 核心袖／做 T 袖／反彈袖
   side: 'BUY' | 'SELL';
@@ -88,6 +89,8 @@ interface SleeveBar {
 }
 interface Exec {
   idx: number;
+  signalIdx: number;
+  execKind: 'next-open' | 'same-close';
   date: string;
   side: 'BUY' | 'SELL';
   price: number;
@@ -121,6 +124,7 @@ function simCoreFrac(
   let shares = 0;
   let pendingFrac: number | null = null;
   let pendingReason: string | null = null;
+  let pendingSignalIdx = 0;
   let lastTarget = 0;
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
@@ -136,13 +140,13 @@ function simCoreFrac(
         if (qty > 0) {
           cash -= qty * o * (1 + FEE);
           shares += qty;
-          trades.push({ idx: i, date: bars[i].date, side: 'BUY', price: o, shares: qty, signal: pendingReason, mode: 'CORE' });
+          trades.push({ idx: i, signalIdx: pendingSignalIdx, execKind: 'next-open', date: bars[i].date, side: 'BUY', price: o, shares: qty, signal: pendingReason, mode: 'CORE' });
         }
       } else if (desired < shares) {
         const qty = shares - desired;
         cash += qty * o * (1 - FEE);
         shares -= qty;
-        trades.push({ idx: i, date: bars[i].date, side: 'SELL', price: o, shares: qty, signal: pendingReason, mode: 'CORE' });
+        trades.push({ idx: i, signalIdx: pendingSignalIdx, execKind: 'next-open', date: bars[i].date, side: 'SELL', price: o, shares: qty, signal: pendingReason, mode: 'CORE' });
       }
       pendingFrac = null;
       pendingReason = null;
@@ -152,6 +156,7 @@ function simCoreFrac(
     if (fracTargets[i] !== lastTarget) {
       pendingFrac = fracTargets[i];
       pendingReason = reasons[i];
+      pendingSignalIdx = i;
       lastTarget = fracTargets[i];
     }
   }
@@ -185,7 +190,7 @@ function simTSleeveMA(
   let shares = 0;
   let posMode: 'T' | 'REB' | null = null;
   let buyIdx = -1;
-  let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB' } | null = null;
+  let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; signalIdx: number } | null = null;
   let openBuy: Exec | null = null;
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
@@ -208,12 +213,12 @@ function simTSleeveMA(
           shares = sh;
           posMode = pending.mode;
           buyIdx = i;
-          openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: o, shares: sh, signal: pending.signal, mode: pending.mode };
+          openBuy = { idx: i, signalIdx: pending.signalIdx, execKind: 'next-open', date: bars[i].date, side: 'BUY', price: o, shares: sh, signal: pending.signal, mode: pending.mode };
           trades.push(openBuy);
         }
       } else if (pending.side === 'SELL' && shares > 0) {
         cash += shares * o * (1 - FEE);
-        const sell: Exec = { idx: i, date: bars[i].date, side: 'SELL', price: o, shares, signal: pending.signal, mode: posMode ?? 'T' };
+        const sell: Exec = { idx: i, signalIdx: pending.signalIdx, execKind: 'next-open', date: bars[i].date, side: 'SELL', price: o, shares, signal: pending.signal, mode: posMode ?? 'T' };
         trades.push(sell);
         if (openBuy) {
         }
@@ -235,7 +240,7 @@ function simTSleeveMA(
         const sellLegNow = (price: number, signal: string) => {
           const qty = shares;
           cash += qty * price * (1 - FEE);
-          trades.push({ idx: i, date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
+          trades.push({ idx: i, signalIdx: i, execKind: 'same-close', date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
           shares = 0; posMode = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
@@ -244,11 +249,11 @@ function simTSleeveMA(
       }
       if (!tpHandled && !(openLeg && !openLeg.engineExit)) {
       if (posMode === 'REB') {
-        if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB' };
-        else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB' };
+        if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', signalIdx: i };
+        else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB', signalIdx: i };
       } else {
-        if (!up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_DOWN', mode: 'T' };
-        else if (v && SELL_SIGNALS_T.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'T' };
+        if (!up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_DOWN', mode: 'T', signalIdx: i };
+        else if (v && SELL_SIGNALS_T.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'T', signalIdx: i };
       }
       }
     } else if (shares === 0) {
@@ -261,7 +266,7 @@ function simTSleeveMA(
         shares = sh;
         posMode = mode;
         buyIdx = i;
-        openBuy = { idx: i, date: bars[i].date, side: 'BUY', price: close, shares: sh, signal, mode };
+        openBuy = { idx: i, signalIdx: i, execKind: 'same-close', date: bars[i].date, side: 'BUY', price: close, shares: sh, signal, mode };
         trades.push(openBuy);
         return true;
       };
@@ -269,18 +274,18 @@ function simTSleeveMA(
       const bullDipBlocked = bullDipAllow != null && v?.signal === 'BULL_DIP_BUY' && !bullDipAllow[i];
       if (up[i]) {
         if (!bullDipBlocked && v && BUY_SIGNALS.has(v.signal) && v.marketState !== 'S4') {
-          if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T' };
+          if (!fillBuyNow(v.signal, 'T')) pending = { side: 'BUY', signal: v.signal, mode: 'T', signalIdx: i };
         }
       } else if (reboundEnabled) {
         if (v && v.signal === 'GOLDEN_BUY') {
-          if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB' };
+          if (!fillBuyNow(v.signal, 'REB')) pending = { side: 'BUY', signal: v.signal, mode: 'REB', signalIdx: i };
         }
       }
       // AT/BK leg buys only if engine did not already open a position.
       for (const leg of confLegs) {
         if (pending === null && shares === 0 && leg.enabled && leg.buyArr != null && leg.buyArr[i]) {
           const mode = up[i] ? 'T' : 'REB';
-          if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode };
+          if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode, signalIdx: i };
         }
       }
     }
@@ -740,7 +745,13 @@ const REASON_LABELS: Record<string, string> = {
   FULL_CLEAR: '全清出場',
   WEEKLY_BREAK_TRIM: '週線突變減倉',
   DIR_FLIP_UP: '反彈出場（方向翻上）',
-  DIR_FLIP_DOWN: '出場（方向翻下）'
+  DIR_FLIP_DOWN: '出場（方向翻下）',
+  CONF_ATRSIBUYA: 'AT 腿買入（AlphaTrend＋RSI A版）',
+  CONF_BK70CROSSNOVCP: 'BK 腿買入（BK70 上穿・noVCP）',
+  AT_SELL: 'AT 腿沽出（AlphaTrend 止蝕線）',
+  AT_MAX60: 'AT 腿到期沽出（最長60棒）',
+  BK_AT_SELL: 'BK 腿沽出',
+  BK_MAX90: 'BK 腿到期沽出（最長90棒）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
@@ -944,7 +955,8 @@ export function runSleeveBacktest(
     else tHolding += exec.side === 'BUY' ? exec.shares : -exec.shares;
     return {
       date: exec.date,
-      signalDate: bars[Math.max(0, exec.idx - 1)].date,
+      signalDate: bars[exec.signalIdx].date,
+      execKind: exec.execKind,
       sleeve: isCore ? 'CORE' : 'T',
       sleeveLabel: isCore ? '核心袖' : exec.mode === 'REB' ? '反彈袖' : '做 T 袖',
       side: exec.side,
