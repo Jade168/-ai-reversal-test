@@ -86,7 +86,7 @@ export function computeConfluenceSeries(
   const e10b = emaT(c, 10);
   const vma20 = smaS(v, 20), vma50 = smaS(v, 50);
   const r14 = rsiWilder(c, 14);
-  const bkScore = bars.map((_, i) => {
+  const bkVcpA: number[] = bars.map((_, i) => {
     if (i < 200) return 0;
     let vcp = 0;
     if (s50[i] != null && s150[i] != null && s200[i] != null) {
@@ -98,6 +98,12 @@ export function computeConfluenceSeries(
     if (c[i] >= hi52 * 0.75) vcp += 20;
     if (a14[i] != null && i >= 50 && a14[i - 50] != null && a14[i]! < a14[i - 50]! * 0.8) vcp += 20;
     if (vma50[i] != null && v[i]! < vma50[i]! * 0.85) vcp += 15;
+    return vcp;
+  });
+  const bkScore = bars.map((_, i) => {
+    if (i < 200) return 0;
+    const vcp = bkVcpA[i];
+    const hi52 = Math.max(...h.slice(Math.max(0, i - 251), i + 1));
     let squeeze = 0;
     if (bbMid[i] != null && bbSd[i] != null && a14[i] != null) {
       const kcUp = bbMid[i]! + 1.5 * a14[i]!, kcLo = bbMid[i]! - 1.5 * a14[i]!;
@@ -125,21 +131,6 @@ export function computeConfluenceSeries(
     return 10;
   }
   // Remove VCP component and renormalise for BK-noVCP cross.
-  const bkVcpA: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (i < 200) { bkVcpA.push(0); continue; }
-    let vcp = 0;
-    if (s50[i] != null && s150[i] != null && s200[i] != null) {
-      if (c[i] > s50[i]!) vcp += 15;
-      if (s50[i]! > s150[i]!) vcp += 15;
-      if (s150[i]! > s200[i]!) vcp += 15;
-    }
-    const hi52 = Math.max(...h.slice(Math.max(0, i - 251), i + 1));
-    if (c[i] >= hi52 * 0.75) vcp += 20;
-    if (a14[i] != null && i >= 50 && a14[i - 50] != null && a14[i]! < a14[i - 50]! * 0.8) vcp += 20;
-    if (vma50[i] != null && v[i]! < vma50[i]! * 0.85) vcp += 15;
-    bkVcpA.push(vcp);
-  }
   const bkScoreNoVCP = bars.map((_, i) => (bkScore[i] - 0.20 * bkVcpA[i]) / 0.80);
   const cross70 = (s: number[]) => s.map((x, i) => i > 0 && s[i - 1] < 70 && x >= 70);
   const bkNoVCPcross = cross70(bkScoreNoVCP);
