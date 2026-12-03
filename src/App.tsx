@@ -530,7 +530,9 @@ export const App: React.FC = () => {
     }
 
     const lastBar = modelData[modelData.length - 1];
-    const report = `${analyzedDataSource === 'free' ? '⚠️ 合成示範數據（假數），唔係真行情\n' : ''}${dataMetaLabel ? dataMetaLabel + '\n' : ''}📊 ${symbolInfo.symbol} 經典引擎回測報告（非90/10雙袖）
+    const ro = sleeveResult?.readout;
+    const unified = ro ? `【統一交易員信號・90/10執行】${ro.date} 核心方向${ro.directionUp ? '向上' : '向下'}｜90%核心${ro.coreInMarket ? '在場' : '空倉'} ${ro.coreHoldingShares}股｜10%${ro.tMode === 'T' ? '做T' : '反彈'} ${ro.tHoldingShares}股｜待執行：核心${ro.corePending ? ro.corePending.side : '無'}／做T${ro.tPending ? ro.tPending.side : '無'}\n` : '';
+    const report = unified + `${analyzedDataSource === 'free' ? '⚠️ 合成示範數據（假數），唔係真行情\n' : ''}${dataMetaLabel ? dataMetaLabel + '\n' : ''}📊 ${symbolInfo.symbol} 經典引擎回測報告（非90/10雙袖）
 =================================
 📈 收益表現
 總收益率：${stats.totalReturn}%
