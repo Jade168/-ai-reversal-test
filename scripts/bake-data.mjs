@@ -76,6 +76,13 @@ vol: v,
 });
 }
 bars.sort((a, b) => a.date.localeCompare(b.date));
+// Drop an unfinished intraday daily bar: Yahoo includes today's partial bar
+// during the regular session, but baked data must be completed closes only.
+const regular = res.meta?.currentTradingPeriod?.regular;
+if (regular?.start && regular?.end && Date.now() < regular.end * 1000) {
+const last = bars[bars.length - 1];
+if (last && last.timestamp >= regular.start * 1000) bars.pop();
+}
 if (bars.length === 0) throw new Error('Yahoo 回應 0 支有效棒');
 return bars;
 } catch (err) {
@@ -158,6 +165,9 @@ const { reject, shortHistory } = validateNewBars(bars, existing);
 if (reject) {
 keptCount++;
 console.warn(`[烘焙] ${code}（${yahooSymbol}）：新數據唔合格（${reject}）→ 保留舊檔不變`);
+} else if (existing && JSON.stringify(existing.bars) === JSON.stringify(bars)) {
+keptCount++;
+console.log(`[烘焙] ${code}（${yahooSymbol}）：冇新棒（最後一棒 ${bars[bars.length - 1].date}），保留舊檔，唔更新 bakedAt`);
 } else {
 const payload = {
 symbol: code,
