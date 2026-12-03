@@ -139,6 +139,16 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             </div>
             <div>
               10%做T：{sleeveReadout.tMode === 'T' ? '做T模式' : '反彈模式'}｜實際持股 {sleeveReadout.tHoldingShares.toLocaleString()} 股
+              {sleeveReadout.tOpenLeg
+                ? `｜開倉腿：${sleeveReadout.tOpenLeg.reasonLabel}（${sleeveReadout.tOpenLeg.entryDate}入場，已持有${sleeveReadout.tOpenLeg.heldBars}棒；出場：${sleeveReadout.tOpenLeg.exitRule}）`
+                : '｜未開倉'}
+            </div>
+            <div>
+              待執行：核心{sleeveReadout.corePending ? `次日開盤${sleeveReadout.corePending.side === 'BUY' ? '買入' : '沽出'}（${sleeveReadout.corePending.reasonLabel}）` : '無'}
+              ｜做T{sleeveReadout.tPending ? `次日開盤${sleeveReadout.tPending.side === 'BUY' ? '買入' : '沽出'}（${sleeveReadout.tPending.reasonLabel}）` : '無'}
+              {sleeveReadout.coreLockout.active
+                ? `｜核心沽出層鎖定期：方向維持向上時，約${sleeveReadout.coreLockout.buybackDecisionInBars}棒後作定時買回決定`
+                : ''}
             </div>
             <div className="mt-1 text-[10.5px] text-slate-400">
               交易員只跟上面一套執行；經典版、圖表模型、QQP、共振、Fourier、展示TFDR只作參考／舊版對照，唔再出買賣指令。

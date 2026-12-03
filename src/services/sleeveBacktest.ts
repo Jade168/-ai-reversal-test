@@ -60,6 +60,10 @@ export interface SleeveReadout {
   coreHoldingShares: number; // 核心實際持股（截至最新一日）
   tMode: 'T' | 'REB'; // 10% 袖現行模式（按最新核心狀態）
   tHoldingShares: number;
+  corePending: { side: 'BUY' | 'SELL'; reasonLabel: string } | null;
+  coreLockout: { active: boolean; buybackDecisionInBars: number | null };
+  tPending: { side: 'BUY' | 'SELL'; reasonLabel: string } | null;
+  tOpenLeg: { reasonLabel: string; entryDate: string; heldBars: number; exitRule: string } | null;
   sellLayer: {
     confirmActive: boolean; // 頂確認窗（背馳路或 MACD 路）生效中
     viaDiv: boolean;
@@ -103,6 +107,9 @@ interface SleeveSimResult {
   trades: Exec[];
   finalEquity: number;
   finalShares: number;
+  pending: { side: 'BUY' | 'SELL'; signal: string } | null;
+  openBuy: Exec | null;
+  buyIdx: number;
 }
 interface CoreFracResult {
   equity: number[];
@@ -110,6 +117,8 @@ interface CoreFracResult {
   finalEquity: number;
   heldDays: number;
   finalShares: number;
+  pendingFrac: number | null;
+  pendingReason: string | null;
 }
 
 // ── 核心袖（分數目標版，照 sell-gate-test S1）─────────────────────────────────
@@ -160,7 +169,7 @@ function simCoreFrac(
       lastTarget = fracTargets[i];
     }
   }
-  return { equity, trades, finalEquity: equity[n - 1], heldDays, finalShares: shares };
+  return { equity, trades, finalEquity: equity[n - 1], heldDays, finalShares: shares, pendingFrac, pendingReason };
 }
 
 // ── 做 T／反彈袖（照 sell-gate-test S1）───────────────────────────────────────
@@ -287,7 +296,7 @@ function simTSleeveMA(
       }
     }
   }
-  return { equity, trades, finalEquity: equity[n - 1], finalShares: shares };
+  return { equity, trades, finalEquity: equity[n - 1], finalShares: shares, pending: pending ? { side: pending.side, signal: pending.signal } : null, openBuy, buyIdx };
 }
 
 // ── 月線 10 個月均線＋兩日確認 ──────────────────────────────────────────────
@@ -619,7 +628,7 @@ function buildMachine(
   inp: MachineInputs,
   buybackDays: number,
   gatePass: boolean[] | null
-): { frac: number[]; reasons: (string | null)[]; triggers: number[] } {
+): { frac: number[]; reasons: (string | null)[]; triggers: number[]; mode: 'N' | 'L'; sellExecIdx: number } {
   const n = inp.n;
   const frac: number[] = new Array(n).fill(0);
   const reasons: (string | null)[] = new Array(n).fill(null);
@@ -662,7 +671,7 @@ function buildMachine(
     }
     frac[i] = cur;
   }
-  return { frac, reasons, triggers };
+  return { frac, reasons, triggers, mode, sellExecIdx };
 }
 
 // ── 原因白話 ────────────────────────────────────────────────────────────────
@@ -929,6 +938,22 @@ export function runSleeveBacktest(
       gateAPass: gatePass,
       status: !coreIn ? 'FLAT' : confirmActive ? (gatePass ? 'CONFIRMED_READY' : 'CONFIRMED_GATED') : 'IDLE'
     },
+    corePending: core.pendingFrac == null ? null : { side: core.pendingFrac > 0 ? 'BUY' : 'SELL', reasonLabel: reasonLabel(core.pendingReason) },
+    coreLockout: {
+      active: machine.mode === 'L',
+      buybackDecisionInBars: machine.mode === 'L' ? Math.max(0, 14 - (li - machine.sellExecIdx)) : null
+    },
+    tPending: tSleeve.pending ? { side: tSleeve.pending.side, reasonLabel: reasonLabel(tSleeve.pending.signal) } : null,
+    tOpenLeg: tSleeve.openBuy ? {
+      reasonLabel: reasonLabel(tSleeve.openBuy.signal),
+      entryDate: tSleeve.openBuy.date,
+      heldBars: Math.max(0, li - tSleeve.buyIdx),
+      exitRule: tSleeve.openBuy.signal === 'CONF_ATRSIBUYA'
+        ? 'AT沽出線或最長60棒'
+        : tSleeve.openBuy.signal === 'CONF_BK70CROSSNOVCP'
+        ? '最長90棒'
+        : '方向翻轉或引擎沽出訊號，次日開盤全沽'
+    } : null,
     maValue: maVals[li],
     closeVsMaPct: maVals[li] != null ? (closes[li] / maVals[li]! - 1) * 100 : null,
     close: closes[li]
