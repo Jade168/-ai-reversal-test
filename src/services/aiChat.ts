@@ -239,7 +239,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     reply += `⚠️ 最大回撤：${stats.maxDrawdown}%\n\n`;
     reply += `🎯 策略健康度：\n`;
     reply += `歷史交易次數：${stats.tradeCount} 次\n`;
-    reply += `歷史勝率：${stats.winRate}%\n`;
+    reply += `歷史已平倉片段勝率：${stats.winRate}%\n`;
     reply += `盈虧比：${stats.profitLossRatio}\n\n`;
 
     const winRateNum = parseFloat(stats.winRate);
@@ -250,7 +250,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     } else if (winRateNum >= 40) {
       reply += `💡 策略評級：合格 (B級) ⚠️ 有一定盈利能力，但必須配合嚴格止損與資金管理，避免回撤擴大。`;
     } else {
-      reply += `💡 策略評級：謹慎 (C級) ❌ 歷史勝率偏低，建議以觀望為主，勿過度依賴單一信號操作。`;
+      reply += `💡 策略評級：謹慎 (C級) ❌ 歷史已平倉片段勝率偏低，建議以觀望為主，勿過度依賴單一信號操作。`;
     }
 
     reply += `\n\n⚠️ 溫馨提示：歷史回測不保證未來表現，請做好風險把控。`;

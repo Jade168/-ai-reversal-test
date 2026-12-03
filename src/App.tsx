@@ -539,7 +539,7 @@ export const App: React.FC = () => {
 =================================
 🎯 策略表現
 交易次數：${stats.tradeCount} 次
-勝率：${stats.winRate}%
+已平倉片段勝率：${stats.winRate}%
 盈虧比：${stats.profitLossRatio}
 =================================
 💡 當前位置

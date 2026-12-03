@@ -273,7 +273,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           </div>
 
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
-            <div className="text-[9px] text-[#888] mb-0.5">勝率</div>
+            <div className="text-[9px] text-[#888] mb-0.5">已平倉片段勝率</div>
             <div className="text-xs font-bold text-[#10b981]">{stats.winRate}%</div>
           </div>
 
