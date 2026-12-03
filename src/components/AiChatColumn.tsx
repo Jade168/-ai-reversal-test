@@ -47,13 +47,13 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
   };
 
   const signalLabelMap: Record<PuzzleState['signal'], string> = {
-    GOLDEN_BUY: `🔥 經典引擎買入至${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
-    BULL_DIP_BUY: `📈 經典引擎牛市回踩中線拐頭補滿${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
-    PARTIAL_PROFIT: `🟠 經典引擎減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
-    FULL_CLEAR: '🚨 經典引擎清倉禁買',
-    WEEKLY_BREAK_TRIM: `🚨 經典引擎週線突變減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
-    SHORT_ENTRY: '🟣 35%輕倉順勢沽空',
-    COVER_SHORT: '💎 100%全數平空',
+    GOLDEN_BUY: `經典舊對照・買入至${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
+    BULL_DIP_BUY: `經典舊對照・牛市回踩補滿${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
+    PARTIAL_PROFIT: `經典舊對照・減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
+    FULL_CLEAR: '經典舊對照・清倉禁買（唔執行）',
+    WEEKLY_BREAK_TRIM: `經典舊對照・週線突變減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
+    SHORT_ENTRY: '經典舊對照・35%輕倉沽空（唔執行）',
+    COVER_SHORT: '經典舊對照・100%平空（唔執行）',
     HOLD: latestPuzzle?.timeSpacePrompt?.trendBannerLabel ?? 'HOLD'
   };
 
@@ -133,7 +133,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
                 : 'bg-red-950/50 border-red-700/60'
             }`}
           >
-            <span className="text-slate-400 shrink-0">大勢定性:</span>
+            <span className="text-slate-400 shrink-0">經典大勢參考（唔入90/10執行）:</span>
             <span
               className={
                 latestPuzzle.timeSpacePrompt.isBullRegime
@@ -191,7 +191,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
 
           <div className="mb-1.5 px-2 py-1 rounded bg-slate-950/85 border border-slate-800 font-mono text-[10px] flex flex-wrap items-center justify-between gap-1">
             <span className="text-emerald-300">
-              日TFDR <b>{latestPuzzle.timeSpacePrompt.dTfdr}</b> (買≤25 / 減≥88)
+              引擎日TFDR <b>{latestPuzzle.timeSpacePrompt.dTfdr}</b> (買≤25 / 減≥88)
             </span>
             <span className="text-cyan-300">
               月趨勢中線 <b>${latestPuzzle.timeSpacePrompt.m50Line}</b> · 季趨勢中線 <b>${latestPuzzle.timeSpacePrompt.q50Line}</b>
@@ -220,7 +220,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
           </div>
 
           <div className="text-[10.5px] text-indigo-200 font-medium truncate">
-            ⚡ {latestPuzzle.timeSpacePrompt.actionTitle}
+            經典舊對照：{latestPuzzle.timeSpacePrompt.actionTitle}
           </div>
         </div>
       )}
