@@ -57,6 +57,7 @@ throw new Error(`Yahoo 身份唔符：要求 ${yahooSymbol}，回傳 ${metaSymbo
 const ts = res.timestamp || [];
 const quote = res.indicators?.quote?.[0] || {};
 const adjArr = res.indicators?.adjclose?.[0]?.adjclose;
+if (!Array.isArray(adjArr)) throw new Error('Yahoo 回應冇 adjclose 陣列，拒收未復權系列');
 const bars = [];
 for (let i = 0; i < ts.length; i++) {
 const o = quote.open?.[i];
