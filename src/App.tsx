@@ -96,6 +96,7 @@ export const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('⚡ 系統就緒，請輸入代碼啟動分析');
   const [dataMetaLabel, setDataMetaLabel] = useState('');
+  const [analyzedDataSource, setAnalyzedDataSource] = useState('');
   const [aiModelReady, setAiModelReady] = useState(false);
   const [isScanningBatch, setIsScanningBatch] = useState(false);
   const [isFetchingNews, setIsFetchingNews] = useState(false);
@@ -249,6 +250,7 @@ export const App: React.FC = () => {
     setResonance(null);
     setIsLoading(true);
     setDataMetaLabel('');
+    setAnalyzedDataSource(dataSource);
     setLoadingMessage(`🔄 正在抓取 ${sym} 行情數據...`);
 
     try {
@@ -527,7 +529,7 @@ export const App: React.FC = () => {
     }
 
     const lastBar = modelData[modelData.length - 1];
-    const report = `${dataSource === 'free' ? '⚠️ 合成示範數據（假數），唔係真行情\n' : ''}${dataMetaLabel ? dataMetaLabel + '\n' : ''}📊 ${symbolInfo.symbol} 數律量化終極回測報告
+    const report = `${analyzedDataSource === 'free' ? '⚠️ 合成示範數據（假數），唔係真行情\n' : ''}${dataMetaLabel ? dataMetaLabel + '\n' : ''}📊 ${symbolInfo.symbol} 數律量化終極回測報告
 =================================
 📈 收益表現
 總收益率：${stats.totalReturn}%
@@ -645,7 +647,7 @@ export const App: React.FC = () => {
         resistanceLevels={resonance?.r142857 ? [resonance.r142857.strongResist, resonance.r142857.midResist] : []}
         puzzleState={expertSummary?.puzzle ?? null}
       />
-      {dataSource === 'free' && <div className="px-2 py-1 text-sm font-bold text-amber-300">⚠️ 合成示範數據（假數），唔係真行情，唔好用嚟做交易決定</div>}
+      {analyzedDataSource === 'free' && <div className="px-2 py-1 text-sm font-bold text-amber-300">⚠️ 合成示範數據（假數），唔係真行情，唔好用嚟做交易決定</div>}
       {dataMetaLabel && <div className="px-2 py-1 text-xs text-zinc-300">{dataMetaLabel}</div>}
 
       {/* 2. API Config & Data Switcher Card */}
