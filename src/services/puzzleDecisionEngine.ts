@@ -201,7 +201,7 @@ export interface PuzzleVerdict {
   isWeeklyReclaimUnlock?: boolean; // 本次週線鎖是否由第二條解鎖路解除（企返 50 線＋月動能回暖，或收市升穿破位週高點）
   buyTier?: 1 | 2 | null; // 分級做 T：本次 GOLDEN_BUY 嘅級別（Tier 1 中線回調買 50%／Tier 2 深回調買 100%），非買入時為 null
   isChaseBuy?: boolean; // 本次 GOLDEN_BUY 是否拋物線逼空追擊買入（48 < dTfdr ≤ 65，三級 HA 齊升，日 HA 轉陽破前高，買 40%）
-  isUnlockCapBuy?: boolean; // 本次 GOLDEN_BUY 是否畀週線鎖解鎖限倉壓到 40%（右側確認倉，唔係底部全倉）
+  isUnlockCapBuy?: boolean; // 本次買入（GOLDEN_BUY／BULL_DIP_BUY）是否畀週線鎖解鎖限倉壓到 40%（右側確認倉，唔係底部全倉）
   isWeeklyInstantUnlock?: boolean; // 本次 GOLDEN_BUY 是否黃金大底即時解鎖週線鎖（武裝期間 dTfdr ≤ 25＋本週高升穿上週高，當日即解鎖，唔使等星期五收陽）
   isMa3TopExit?: boolean; // 本次 PARTIAL_PROFIT 是否 3MA 觸角逃頂（ma3 刺穿 band90 後拐頭向下）；回測用 +5% 浮盈門檻執行，唔受護盾 +8% 限制
   isBullDipBuy?: boolean; // 本次 BULL_DIP_BUY 是否牛市回踩中線拐頭買入（S1/S2 回踩日線中間線＋ma3 拐頭向上＋dTfdr < 62，補滿 80% 目標倉位，唔使等深跌奇點底）
@@ -1543,13 +1543,13 @@ export function evaluatePuzzleVerdict(
   }
 
   // 週線鎖解鎖限倉 40%（右側確認紀律）：週線鎖剛解鎖嗰陣，價錢已經離開最恐慌地板價（右側確認
-  //   起漲段），錯過咗最便宜嘅「黃金第一買點」，所以解鎖後第一筆買入（GOLDEN_BUY／逼空追擊）
+  //   起漲段），錯過咗最便宜嘅「黃金第一買點」，所以解鎖後第一筆買入（GOLDEN_BUY／BULL_DIP_BUY／逼空追擊）
   //   倉位上限強制鎖定 40%，絕不給 80% 全倉。限倉只對第一筆買入生效：訊號發出後即解除，
   //   後續再回踩出現新低位奇點且大勢 S1/S2 先按規則逐步加注。限倉同四態上限／規則 A 20% 上限
   //   取最小值（S3 30% 仍然較細，唔受影響）；Tier 1（50%）本身已係 40%，限倉唔會再壓細佢。
   //   結構突變即離場（下文）優先級更高：若同日週線突變觸發，FULL_CLEAR 會覆寫呢個買入，限倉唔消耗。
   let isUnlockCapBuy = false;
-  if (signal === 'GOLDEN_BUY' && wbState.unlockCapActive) {
+  if ((signal === 'GOLDEN_BUY' || signal === 'BULL_DIP_BUY') && wbState.unlockCapActive) {
     if (sizeRatio > WEEKLY_UNLOCK_BUY_CAP) {
       sizeRatio = WEEKLY_UNLOCK_BUY_CAP;
       isUnlockCapBuy = true;
