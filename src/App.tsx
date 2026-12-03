@@ -298,8 +298,9 @@ export const App: React.FC = () => {
 
       // Cosmic Reversal signals calculation
       const cosmicSignals = calculateCosmicReversalSignal(klines, period, sym, assetType);
-      computedModel = computedModel.map((bar, idx) => {
-        const cSig = cosmicSignals[idx] || { signal: 'HOLD' };
+      const cosmicByDate = new Map(cosmicSignals.map(sig => [String(sig.date || '').slice(0, 10), sig]));
+      computedModel = computedModel.map((bar) => {
+        const cSig = cosmicByDate.get(String(bar.date || '').slice(0, 10)) || { signal: 'HOLD' as const, support: null, resistance: null, anchor: null };
         return {
           ...bar,
           reversalSignal: cSig.signal,
