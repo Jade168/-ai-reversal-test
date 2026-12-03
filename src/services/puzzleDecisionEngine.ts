@@ -1613,23 +1613,16 @@ export function evaluatePuzzleVerdict(
       : '只做多，禁沽空';
   const capLabel =
     maxBuyRatio <= 0 ? '買入上限 0%・禁買' : `買入上限 ${Math.round(maxBuyRatio * 100)}%`;
-  const lockLabel = monthlyTopLock
-    ? '｜月線大頂鎖'
-    : weeklyBreakLock
-    ? '｜週線突變鎖'
-    : monthlyOverheat
-    ? '｜月線過熱'
-    : '';
+  const activeLocks = [
+    monthlyTopLock ? '月線大頂鎖' : null,
+    weeklyBreakLock ? '週線突變鎖' : null,
+    monthlyOverheat ? '月線過熱' : null,
+    wbState.unlockCapActive ? '解鎖限倉40%待首筆買入' : null,
+  ].filter(Boolean);
+  const lockLabel = activeLocks.length ? `｜${activeLocks.join('＋')}` : '';
   const traderDirective = `${channelLabel}｜${directionLabel}｜${capLabel}${lockLabel}`;
   const haTag = `日HA:${dBreakUp ? '升穿▲' : dBreakDown ? '跌穿▼' : dHaBull ? '陽' : '陰'}/週HA:${wBreakUp ? '升穿▲' : wBreakDown ? '跌穿▼' : curr.wHaBull ? '陽' : '陰'}`;
   let compactHint = `${traderDirective}｜四態:${marketState}｜月50:$${m50Trend.toFixed(2)} 季50:$${q50Trend.toFixed(2)}｜${haTag}｜日TFDR:${dTfdr}`;
-  if (weeklyBreakLock) {
-    compactHint += `｜週線突變禁買鎖`;
-  } else if (monthlyTopLock) {
-    compactHint += `｜月線破底禁買鎖`;
-  } else if (monthlyOverheat) {
-    compactHint += `｜月線過熱・買入上限20%`;
-  }
   if (isWeeklyBreakClear) {
     compactHint += `｜週線大陰跌穿前兩枝・結構突變清倉`;
   }
