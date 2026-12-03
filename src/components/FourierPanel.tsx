@@ -60,10 +60,10 @@ export const FourierPanel: React.FC<FourierPanelProps> = ({
       {/* Compact Single-Row Summary (Always visible) */}
       <div className="grid grid-cols-3 gap-1.5 bg-[#0f172a]/70 p-1.5 rounded border border-[#334155]/40 text-[11px]">
         <div className="truncate">
-          <span className="text-[#facc15] text-[9px] block">5日方向分數（未校準）</span>
+          <span className="text-[#facc15] text-[9px] block">5棒方向分數（未校準）</span>
           <span className="font-mono font-bold">
             <span className="text-[#4ade80]">▲{prob.up}%</span>{' '}
-            <span className="text-[#f87171]">▼{prob.down}%</span>
+            <span className="text-[#f87171]">▼{prob.down}%</span>{' '}<span className="text-gray-400">■{prob.flat}%</span>
           </span>
         </div>
         <div className="truncate">
@@ -101,7 +101,7 @@ export const FourierPanel: React.FC<FourierPanelProps> = ({
                   key={idx}
                   className="bg-[#facc15] text-[#0f172a] px-1.5 py-0.5 rounded-full text-[9.5px] font-bold"
                 >
-                  {s.period}天 ({(s.amplitude * 100).toFixed(1)}%)
+                  {s.period}棒 ({(s.amplitude * 100).toFixed(1)}%)
                 </span>
               ))
             ) : (
