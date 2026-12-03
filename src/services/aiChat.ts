@@ -280,5 +280,5 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     return reply;
   }
 
-  return '你好！我是 1836.15 數律量化 AI 助手。請先在上方輸入股票代碼（例如 TSLA / 00700 / NVDA）並點擊「啟動分析」，我會即時抓取東方財富真實數據，為你提供精準的支撐阻力、時空共振買賣點同回測分析！';
+  return '你好！我是 1836.15 數律量化 AI 助手。請先在上方輸入股票代碼（例如 TSLA / 00700 / NVDA）並點擊「啟動分析」，我會用已載入嘅數據（來源見圖表下方標示），為你提供精準的支撐阻力、時空共振買賣點同回測分析！';
 }
