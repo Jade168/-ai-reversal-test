@@ -1102,7 +1102,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       ctx.setLineDash([]);
     } else if (visibleTfdr.length > 0) {
       // TFDR 動態展開奇點軌道：
-      // - 安全中區 (20 < score < 80)：極簡雙邊界線（僅頂部 TFDR 85 邊界線 + 底部 TFDR 15 邊界線；係 TFDR 包絡線，唔係平均線／支持位）
+      // - 安全中區 (20 < score < 80)：極簡雙邊界線（僅頂部 TFDR 85 邊界線 + 底部 包絡下軌 −3.1ATR線；係 TFDR 包絡線，唔係平均線／支持位）
       // - 衝入 >= 80 紅色高危區：動態展開頂部 3 條紅軌 (85 / 90 / 95) + 紅帶陰影，底部維持單線
       // - 跌入 <= 20 綠色奇點區：動態展開底部 3 條綠軌 (20/25 / 15 / 10) + 綠帶陰影，頂部維持單線
       ctx.save();
@@ -1216,7 +1216,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           drawEndTag(y15, '15 邊界', '#4ade80', 'rgba(5, 46, 22, 0.84)');
           drawEndTag(y10, '10 極底', '#22c55e', 'rgba(5, 46, 22, 0.88)');
         } else {
-          drawEndTag(getY(rightMostTfdr.band15), 'TFDR 15 邊界', '#4ade80', 'rgba(5, 46, 22, 0.72)');
+          drawEndTag(getY(rightMostTfdr.band15), '包絡下軌 −3.1ATR', '#4ade80', 'rgba(5, 46, 22, 0.72)');
         }
       }
       ctx.restore();
@@ -1456,7 +1456,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const labelText = `TFDR 90 危險頂 (${lastTfdr.band90})`;
+          const labelText = `包絡上軌 +3.1ATR (${lastTfdr.band90})`;
           ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
           const textW = ctx.measureText(labelText).width;
           const boxW = textW + 10;
@@ -1486,7 +1486,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const labelText = `TFDR 15 邊界 (${lastTfdr.band15})`;
+          const labelText = `包絡下軌 −3.1ATR (${lastTfdr.band15})`;
           ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
           const textW = ctx.measureText(labelText).width;
           const boxW = textW + 10;
@@ -1770,7 +1770,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
     // 1.6px 天藍線俾不透明燭身遮咗 ~90%，「MA20」線尾標籤又俾最後幾支燭遮住，
     // 所以圖上完全見唔到（code 喺 bundle 入面，畫咗等於冇畫）。
     // 【修復】TFDR 模式唔好再收起均線：Peter 睇 TFDR 模式嗰陣預期見到平均線，
-    // 收起咗佢就會誤認 TFDR 15 邊界做平均線。
+    // 收起咗佢就會誤認 包絡下軌 −3.1ATR做平均線。
     if (maLine.label && maLine.values.length > 0) {
       ctx.beginPath();
       ctx.setLineDash([]);
@@ -2294,7 +2294,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
             ? '目前顯示：TFDR 動態奇點軌道 ⚠️ 上方三線展開 (85/90/95 警戒)'
             : puzzleState?.timeSpacePrompt.singularityStatus === 'LOWER_EXPANSION'
             ? '目前顯示：TFDR 動態奇點軌道 🟢 下方三線展開 (25/15/10 邊界)'
-            : '目前顯示：TFDR 動態奇點軌道 (安全中區雙線邊界：TFDR 85 · TFDR 15)'}
+            : '目前顯示：TFDR 動態奇點軌道 (安全中區雙線邊界：包絡上軌 · 包絡下軌)'}
         </div>
         <div className="flex items-center gap-2">
           {/* Zoom controls */}
@@ -2412,7 +2412,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
                 <span className="w-3 h-0.5 inline-block border-b border-dotted border-[#fca5a5]"></span> TFDR 85 邊界
               </span>
               <span className="flex items-center gap-1 text-[#4ade80]">
-                <span className="w-3 h-0.5 inline-block border-b border-dashed border-[#4ade80]"></span> TFDR 15 邊界
+                <span className="w-3 h-0.5 inline-block border-b border-dashed border-[#4ade80]"></span> 包絡下軌 −3.1ATR
               </span>
               {maLine.label && (
                 <span className="flex items-center gap-1 text-[#38bdf8] font-bold" title={maLine.title}>
