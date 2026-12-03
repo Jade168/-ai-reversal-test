@@ -41,6 +41,11 @@ function normalizeBakedCode(cleanSym: string): string | null {
   return null;
 }
 
+
+function normalizeCleanSymbol(symbol: string): string {
+  return symbol.trim().toUpperCase().replace(/\.(SH|SZ|SS|HK|US|N|O|A|K)$/, '');
+}
+
 function eastMoneySecid(cleanSym: string): string {
   if (/^6\d{5}$/.test(cleanSym)) return `1.${cleanSym}`;
   if (/^[03]\d{5}$/.test(cleanSym)) return `0.${cleanSym}`;
@@ -104,7 +109,7 @@ async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<
  * 呼叫方用返截斷系列（即係現行行為）。
  */
 export async function fetchFullBakedDailyKlines(symbol: string): Promise<RawKline[] | null> {
-  const cleanSym = symbol.trim().toUpperCase().replace('.US', '').replace('.HK', '').replace('.N', '').replace('.O', '');
+  const cleanSym = normalizeCleanSymbol(symbol);
   const result = await fetchBakedDailyKlines(cleanSym, 0);
   return result?.bars ?? null;
 }
@@ -171,11 +176,14 @@ export async function fetchMarketDataWithMeta(
   cycle: string = 'daily',
   source: string = 'eastmoney'
 ): Promise<MarketDataResult> {
-  const cleanSym = symbol.trim().toUpperCase().replace('.US', '').replace('.HK', '').replace('.N', '').replace('.O', '');
+  const cleanSym = normalizeCleanSymbol(symbol);
   const normCycle = String(cycle || 'daily').toLowerCase();
   const klt = mapPeriod(normCycle);
 
   // 1. 用家主動切換為免費數據源模式（合成數據，行為保留；唔再做 eastmoney 失敗嘅靜默後備）
+  if (source !== 'free' && _assetType !== 'stock') {
+    throw new Error(`暫唔支援${_assetType}真數據路由，唔會用股票代碼亂估 secid`);
+  }
   if (source === 'free') {
     const bars = generateSyntheticKline(cleanSym, normCycle);
     return { bars, sourceLabel: '合成示範數據（假數）', lastBarDate: bars[bars.length - 1]?.date ?? '' };
@@ -333,13 +341,7 @@ export async function fetchLiveTodayBar(
   source: string = 'eastmoney'
 ): Promise<RawKline | null> {
   if (source === 'free') return null;
-  const cleanSym = symbol
-    .trim()
-    .toUpperCase()
-    .replace('.US', '')
-    .replace('.HK', '')
-    .replace('.N', '')
-    .replace('.O', '');
+  const cleanSym = normalizeCleanSymbol(symbol);
   // 市場時區：純數字＝港股／滬深（UTC+8），英文字母＝美股（紐約）；其他型式（指數／外匯等）唔做即日價
   let tz: string | null = null;
   if (/^\d+$/.test(cleanSym)) tz = 'Asia/Hong_Kong';
