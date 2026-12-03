@@ -83,7 +83,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
 • 月線 TFDR：${tfdr.monthlyScore} 分
 
 🧭 當前奇點判定：${tfdr.regimeTitle}
-💡 實戰操作建議：${tfdr.actionAdvice}`;
+💡 展示TFDR參考（唔入交易）：${tfdr.actionAdvice}`;
   }
 
   if (
@@ -174,7 +174,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     }
 
     if (tfdr) {
-      reply += `\n\n⚡ 【TFDR 三維奇點參考】日線 ${tfdr.dailyScore} / 週線 ${tfdr.weeklyScore} / 月線 ${tfdr.monthlyScore}\n狀態：${tfdr.regimeTitle}\n建議：${tfdr.actionAdvice}`;
+      reply += `\n\n⚡ 【展示TFDR參考・唔入交易】日線 ${tfdr.dailyScore} / 週線 ${tfdr.weeklyScore} / 月線 ${tfdr.monthlyScore}\n狀態：${tfdr.regimeTitle}\n建議：${tfdr.actionAdvice}`;
     }
 
     reply += `\n\n⚠️ 風險提示：以上建議基於1836.15數律量化模型計算，市場有風險，入市需謹慎。`;
@@ -214,7 +214,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     reply += `🔴 動態阻力位：$${symbolInfo.resistanceLine.toFixed(2)} ${currency}（升破先有新一輪爆發空間）\n\n`;
     if (tfdr) {
       reply += `⚡ TFDR 三維奇點矩陣：日 ${tfdr.dailyScore} | 週 ${tfdr.weeklyScore} | 月 ${tfdr.monthlyScore}（${tfdr.regimeTitle}）\n`;
-      reply += `📌 TFDR 策略：${tfdr.actionAdvice}\n\n`;
+      reply += `📌 展示TFDR參考（唔入交易）：${tfdr.actionAdvice}\n\n`;
     }
     reply += `💡 操作心法：貼近強支撐分批低吸，逼近阻力位分批落袋，順勢而行。`;
 
