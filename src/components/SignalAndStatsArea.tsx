@@ -461,7 +461,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           </div>
           <div className="max-h-[520px] min-h-[450px] overflow-y-auto pr-1 space-y-1.5 overscroll-contain">
             {sleeveResult.logs.length > 0 ? (
-              sleeveResult.logs.map((log, idx) => {
+              [...sleeveResult.logs].reverse().map((log, idx) => {
                 const actionColor =
                   log.reason === 'OVERRIDE_SELL'
                     ? 'text-orange-400'
