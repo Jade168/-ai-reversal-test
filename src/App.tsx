@@ -393,9 +393,7 @@ export const App: React.FC = () => {
       const localInput = buildLocalAnalysisInput({
         symbol: sym,
         currentPrice: lastBar.c,
-        dailyKlines: dailyKlinesForTfdr,
-        tfdr: tfdrMatrix,
-        latestTfdrPoint: latestPt
+        dailyKlines: dailyKlinesForTfdr
       });
       const localSummary = localInput ? evaluateLocalExpertSummary(localInput) : null;
       setExpertSummary(localSummary);

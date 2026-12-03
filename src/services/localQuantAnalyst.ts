@@ -1,5 +1,4 @@
 import { RawKline } from '../types/quant';
-import { MultiTimeframeTFDR, TFDRPoint } from './tfdrIndicator';
 import {
   buildFullPuzzleTimeline,
   computePuzzleDecision,
@@ -10,24 +9,11 @@ import {
 import { qqpModelOverlapLines } from './qqpModelSignals';
 
 export interface LocalAnalysisInput {
-  symbol: string;
-  currentPrice: number;
-  closes: number[];
-  weeklyMidline: number;
-  monthlyMidline: number;
-  isMonthlyUptrend: boolean;
-  dailyTFDR: number;
-  weeklyTFDR: number;
-  monthlyTFDR: number;
-  band90: number;
-  band15: number;
   puzzle: PuzzleState;
   haStructure?: HaStructureContext | null;
 }
 
 export interface LocalExpertSummary {
-  isMonthlyUptrend: boolean;
-  ker: number;
   confidenceTag: string;
   regimeLabel: string;
   trendQuality: string;
@@ -204,8 +190,6 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
   ].join('\n');
 
   return {
-    isMonthlyUptrend: puzzle.regime === 'UPTREND_CHANNEL',
-    ker: puzzle.ker,
     confidenceTag,
     regimeLabel,
     trendQuality,
@@ -273,10 +257,8 @@ export function buildLocalAnalysisInput(params: {
   symbol: string;
   currentPrice: number;
   dailyKlines: RawKline[];
-  tfdr: MultiTimeframeTFDR;
-  latestTfdrPoint?: TFDRPoint | null;
 }): LocalAnalysisInput | null {
-  const { symbol, currentPrice, dailyKlines, latestTfdrPoint } = params;
+  const { symbol, currentPrice, dailyKlines } = params;
   if (!dailyKlines || dailyKlines.length === 0 || !Number.isFinite(currentPrice) || currentPrice <= 0) {
     return null;
   }
@@ -291,19 +273,5 @@ export function buildLocalAnalysisInput(params: {
 
   const puzzle = computePuzzleDecision(symbol, dailyData, dailyData.length - 1);
 
-  return {
-    symbol,
-    currentPrice: puzzle.currentPrice,
-    closes: dailyData.map(b => b.close),
-    weeklyMidline: puzzle.timeframes.W.midline,
-    monthlyMidline: puzzle.timeframes.M.midline,
-    isMonthlyUptrend: puzzle.regime === 'UPTREND_CHANNEL',
-    dailyTFDR: puzzle.timeframes.D.tfdr,
-    weeklyTFDR: puzzle.timeframes.W.tfdr,
-    monthlyTFDR: puzzle.timeframes.M.tfdr,
-    band90: latestTfdrPoint?.band90 ?? puzzle.levels.takeProfitZone.high,
-    band15: latestTfdrPoint?.band15 ?? puzzle.levels.buyZone.low,
-    puzzle,
-    haStructure: buildHaStructureContext(dailyData)
-  };
+  return { puzzle, haStructure: buildHaStructureContext(dailyData) };
 }
