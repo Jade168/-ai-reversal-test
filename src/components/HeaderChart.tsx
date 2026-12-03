@@ -362,7 +362,7 @@ const FourTimeframeOverlayPiP: React.FC<{
                 <div className="flex justify-between">
                   <span>低 ${nestedData.minPrice.toFixed(2)}</span>
                   <span className="text-amber-300">
-                    日TFDR {activeCandle.dTfdr}｜金星買點 {nestedData.starCount} 枚
+                    引擎日TFDR {activeCandle.dTfdr}｜金星買點 {nestedData.starCount} 枚
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-x-2">
@@ -1838,7 +1838,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       ctx.setLineDash([]);
 
       // Floating Info Pill in top right (避免與左上角 PiP 拼圖小窗重疊；點擊可直接隱藏)
-      const tfdrInfo = hoveredTfdr ? ` | TFDR:${hoveredTfdr.score}` : '';
+      const tfdrInfo = hoveredTfdr ? ` | 展示TFDR:${hoveredTfdr.score}（唔入交易）` : '';
       const infoText = `${hoveredBar.date?.split(' ')[0]} | O:${hoveredBar.o} H:${hoveredBar.h} L:${hoveredBar.l} C:${hoveredBar.c}${tfdrInfo}  ✕`;
       ctx.font = '11px monospace';
       const boxW = Math.min(plotW - 16, Math.max(300, ctx.measureText(infoText).width + 20));
