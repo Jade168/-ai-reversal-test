@@ -316,15 +316,10 @@ export const App: React.FC = () => {
       // Fetch daily series first when viewing weekly/monthly/5min so backtest & TFDR matrix both align across daily/weekly/monthly
       let dailyKlinesForTfdr = klines;
       if (period !== 'daily') {
-        try {
-          const fetchedDaily = await fetchMarketData(sym, assetType, 'daily', dataSource);
-          if (!isCurrentAnalysis()) return;
-          if (fetchedDaily.length > 0) {
-            dailyKlinesForTfdr = fetchedDaily;
-          }
-        } catch {
-          dailyKlinesForTfdr = klines;
-        }
+        const fetchedDaily = await fetchMarketData(sym, assetType, 'daily', dataSource);
+        if (!isCurrentAnalysis()) return;
+        if (fetchedDaily.length === 0) throw new Error('攞唔到日線，唔會用週／月／5分鐘棒冒充日線做回測');
+        dailyKlinesForTfdr = fetchedDaily;
       }
 
       setDailyKlines(dailyKlinesForTfdr);
