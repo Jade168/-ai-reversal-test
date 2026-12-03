@@ -208,7 +208,7 @@ export async function fetchMarketDataWithMeta(
     if (proxyRes.ok) {
       const json = await proxyRes.json();
       if (json.code === 0 && Array.isArray(json.data) && json.data.length > 0) {
-        const bars = parseEastMoneyKlines(json.data, normCycle);
+        const bars = parseEastMoneyKlines(json.data, normCycle, cleanSym);
         if (klt === 101 && bars.length < 20) throw new Error('代理日線少於20棒');
         return { bars, sourceLabel: json.source ? `代理數據（${json.source}）` : '代理數據', lastBarDate: bars[bars.length - 1]?.date ?? '' };
       }
@@ -256,7 +256,7 @@ export async function fetchMarketDataWithMeta(
     }
 
     if (klines && klines.length > 0) {
-      const bars = parseEastMoneyKlines(klines, normCycle);
+      const bars = parseEastMoneyKlines(klines, normCycle, cleanSym);
       if (klt === 101 && bars.length < 20) throw new Error('東方財富日線少於20棒');
       return { bars, sourceLabel: '東方財富直連', lastBarDate: bars[bars.length - 1]?.date ?? '' };
     }
@@ -416,7 +416,24 @@ export function resolveDisplayQuote(
 }
 
 
-function parseEastMoneyKlines(rawKlines: any[], cycle: string): RawKline[] {
+// EM 後備日線只准完成棒入引擎：今日未收市嘅未完成棒只供即日價顯示專用路，
+// 未來棒／無日期棒一律剔走（唔好 fallback 做 now 扮今日棒）。
+function emDailyBarAllowed(dateStr: string, cleanSym: string): boolean {
+  const date = (dateStr || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const isNumeric = /^\d+$/.test(cleanSym);
+  const tz = isNumeric ? 'Asia/Hong_Kong' : 'America/New_York';
+  const today = todayStrInTimeZone(tz);
+  if (date > today) return false;
+  if (date < today) return true;
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  const hour = Number(parts.find(x => x.type === 'hour')?.value ?? 0);
+  const minute = Number(parts.find(x => x.type === 'minute')?.value ?? 0);
+  // 港股/A股 16:00 前、美股 16:00 ET 前都未收市；加 10 分鐘緩衝先當完成棒。
+  return hour * 60 + minute >= 16 * 60 + 10;
+}
+
+function parseEastMoneyKlines(rawKlines: any[], cycle: string, cleanSym: string): RawKline[] {
   if (!Array.isArray(rawKlines)) return [];
   const klines: RawKline[] = [];
 
@@ -440,9 +457,8 @@ function parseEastMoneyKlines(rawKlines: any[], cycle: string): RawKline[] {
       } else {
         timestamp = new Date(`${time}T00:00:00`).getTime();
       }
-      if (isNaN(timestamp)) {
-        timestamp = Date.parse(time) || Date.now();
-      }
+      if (isNaN(timestamp)) continue;
+      if (mapPeriod(cycle) === 101 && !emDailyBarAllowed(time, cleanSym)) continue;
 
       klines.push({
         timestamp,
@@ -468,7 +484,9 @@ function parseEastMoneyKlines(rawKlines: any[], cycle: string): RawKline[] {
       const close = hasValidAdj ? adjClose : rawClose;
       const vol = Number(k.vol !== undefined ? k.vol : k.volume) || 0;
       const date = String(k.date || k.time || '');
-      const timestamp = Number(k.timestamp) || (date ? Date.parse(date) : Date.now());
+      const timestamp = Number(k.timestamp) || (date ? Date.parse(date) : NaN);
+      if (!Number.isFinite(timestamp)) continue;
+      if (mapPeriod(cycle) === 101 && !emDailyBarAllowed(date, cleanSym)) continue;
       klines.push({
         timestamp,
         date,
