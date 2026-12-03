@@ -1620,9 +1620,9 @@ export function evaluatePuzzleVerdict(
     wbState.unlockCapActive ? '解鎖限倉40%待首筆買入' : null,
   ].filter(Boolean);
   const lockLabel = activeLocks.length ? `｜${activeLocks.join('＋')}` : '';
-  const traderDirective = `${channelLabel}｜${directionLabel}｜${capLabel}${lockLabel}`;
+  const traderDirective = `經典參考（唔入90/10執行）：${channelLabel}｜${directionLabel}｜${capLabel}${lockLabel}`;
   const haTag = `日HA:${dBreakUp ? '升穿▲' : dBreakDown ? '跌穿▼' : dHaBull ? '陽' : '陰'}/週HA:${wBreakUp ? '升穿▲' : wBreakDown ? '跌穿▼' : curr.wHaBull ? '陽' : '陰'}`;
-  let compactHint = `${traderDirective}｜四態:${marketState}｜月50:$${m50Trend.toFixed(2)} 季50:$${q50Trend.toFixed(2)}｜${haTag}｜日TFDR:${dTfdr}`;
+  let compactHint = `${traderDirective}｜四態:${marketState}｜月50:$${m50Trend.toFixed(2)} 季50:$${q50Trend.toFixed(2)}｜${haTag}｜引擎日TFDR:${dTfdr}`;
   if (isWeeklyBreakClear) {
     compactHint += `｜週線大陰跌穿前兩枝・結構突變清倉`;
   }
@@ -2495,11 +2495,11 @@ export function computePuzzleDecision(
     buyZone,
     takeProfitZone,
     invalidationPrice,
-    compactHint: `${trendBannerLabel}｜月50:$${m50Line.toFixed(2)} 季50:$${q50Line.toFixed(2)}｜${haDirectionSummary}｜日TFDR:${dTfdr}`
+    compactHint: `${trendBannerLabel}｜月50:$${m50Line.toFixed(2)} 季50:$${q50Line.toFixed(2)}｜${haDirectionSummary}｜引擎日TFDR:${dTfdr}`
   };
 
   const reasons: string[] = [
-    `大勢定性：${trendBannerLabel}（現價 $${currOverlay.close} vs 月50 $${m50Line.toFixed(2)} / 季50 $${q50Line.toFixed(2)}）`,
+    `經典大勢參考（唔入90/10執行）：${trendBannerLabel}（現價 $${currOverlay.close} vs 月50 $${m50Line.toFixed(2)} / 季50 $${q50Line.toFixed(2)}）`,
     `日/週平均K破梯：${haDirectionSummary}`,
     `奇點數值：日TFDR ${dTfdr}（近6日區間 ${dTfdrLow6}~${dTfdrHigh6}）`
   ];
