@@ -159,6 +159,7 @@ mkdirSync(OUT_DIR, { recursive: true});
 let okCount = 0;
 let keptCount = 0;
 let failCount = 0;
+let rejectCount = 0;
 
 for (let idx = 0; idx < symbols.length; idx++) {
 const entry = symbols[idx];
@@ -172,6 +173,7 @@ const bars = await fetchYahooDaily(yahooSymbol);
 const { reject, shortHistory } = validateNewBars(bars, existing);
 if (reject) {
 keptCount++;
+rejectCount++;
 console.warn(`[烘焙] ${code}（${yahooSymbol}）：新數據唔合格（${reject}）→ 保留舊檔不變`);
 } else if (existing && JSON.stringify(existing.bars) === JSON.stringify(bars)) {
 keptCount++;
@@ -204,8 +206,8 @@ console.warn(
 if (idx < symbols.length - 1) await sleep(1200);
 }
 
-if (failCount / symbols.length > 0.2) console.warn(`::warning title=Bake failures::${failCount}/${symbols.length} symbols failed; old files retained`);
-console.log(`[烘焙] 完成：更新 ${okCount} 隻／保留舊檔 ${keptCount} 隻（其中抓取失敗 ${failCount} 隻）／共 ${symbols.length} 隻`);
+if (failCount + rejectCount > 0) console.warn(`::warning title=Bake failures::${failCount} fetch failures + ${rejectCount} validation rejects / ${symbols.length} symbols; old files retained for those`);
+console.log(`[烘焙] 完成：更新 ${okCount} 隻／保留舊檔 ${keptCount} 隻（其中抓取失敗 ${failCount} 隻、驗證拒收 ${rejectCount} 隻）／共 ${symbols.length} 隻`);
 if (okCount === 0 && keptCount === symbols.length && failCount === symbols.length) {
 console.error('[烘焙] 全部股票抓取失敗，exit 1');
 process.exit(1);
