@@ -181,7 +181,6 @@ function simTSleeveMA(
   confSellMaxHold = 0,
   confBuy2: boolean[] | null = null,
   confSignal2 = '',
-  confSell2Arr: boolean[] | null = null,
   confSell2MaxHold = 0,
   confSell2EngineExit = true
 ): SleeveSimResult {
@@ -198,7 +197,7 @@ function simTSleeveMA(
   // max hold, and whether engine exits apply. Production: AT sell+max60; BK max90.
   const confLegs = [
     { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), sellLabel: 'AT_SELL', maxLabel: 'AT_MAX', enabled: confMode !== 'off' },
-    { buyArr: confBuy2, signal: confSignal2, sellArr: confSell2Arr, maxHold: confSell2MaxHold, engineExit: confSell2EngineExit, sellLabel: 'BK_AT_SELL', maxLabel: 'BK_MAX', enabled: confSignal2 !== '' },
+    { buyArr: confBuy2, signal: confSignal2, sellArr: null, maxHold: confSell2MaxHold, engineExit: confSell2EngineExit, sellLabel: '', maxLabel: 'BK_MAX', enabled: confSignal2 !== '' },
   ];
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
   const SELL_SIGNALS_T = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR', 'WEEKLY_BREAK_TRIM']);
@@ -220,8 +219,6 @@ function simTSleeveMA(
         cash += shares * o * (1 - FEE);
         const sell: Exec = { idx: i, signalIdx: pending.signalIdx, execKind: 'next-open', date: bars[i].date, side: 'SELL', price: o, shares, signal: pending.signal, mode: posMode ?? 'T' };
         trades.push(sell);
-        if (openBuy) {
-        }
         shares = 0;
         posMode = null;
         buyIdx = -1;
@@ -686,7 +683,6 @@ const REASON_LABELS: Record<string, string> = {
   CONF_BK70CROSSNOVCP: 'BK 腿買入（BK70 上穿・noVCP）',
   AT_SELL: 'AT 腿沽出（AlphaTrend 止蝕線）',
   AT_MAX60: 'AT 腿到期沽出（最長60棒）',
-  BK_AT_SELL: 'BK 腿沽出',
   BK_MAX90: 'BK 腿到期沽出（最長90棒）'
 };
 function reasonLabel(code: string | null): string {
@@ -827,7 +823,6 @@ export function runSleeveBacktest(
   let confBuy2Arr: boolean[] | null = null;
   let confSignal2 = '';
   let confMaxHold = 0;
-  let confSell2Arr: boolean[] | null = null;
   let confSell2MaxHold = 0;
   let confSell2EngineExit = true;
   if (confMode === 'atRsiBuy-A+bkNoVCP') {
@@ -855,7 +850,6 @@ export function runSleeveBacktest(
     confMaxHold,
     confBuy2Arr,
     confSignal2,
-    confSell2Arr,
     confSell2MaxHold,
     confSell2EngineExit,
   );
