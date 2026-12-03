@@ -134,10 +134,10 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           )}
           <div className="mt-1 flex flex-wrap gap-3 text-[11px]">
             <span className="text-red-400">
-              🔴 展示包絡上軌（中線+3.1ATR）: <b className="font-mono">${latestTfdrPoint ? latestTfdrPoint.band90.toFixed(2) : '--'}</b>
+              🔴 展示包絡上軌（加速度調整）: <b className="font-mono">${latestTfdrPoint ? latestTfdrPoint.band90.toFixed(2) : '--'}</b>
             </span>
             <span className="text-emerald-400">
-              🟢 展示包絡下軌（中線−3.1ATR）: <b className="font-mono">${latestTfdrPoint ? latestTfdrPoint.band15.toFixed(2) : '--'}</b>
+              🟢 展示包絡下軌（加速度調整）: <b className="font-mono">${latestTfdrPoint ? latestTfdrPoint.band15.toFixed(2) : '--'}</b>
             </span>
           </div>
         </div>

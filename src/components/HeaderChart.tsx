@@ -1200,7 +1200,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           drawEndTag(y90, '90 危險', '#f87171', 'rgba(69, 10, 10, 0.84)');
           drawEndTag(y85, '85 警戒', '#fca5a5', 'rgba(69, 10, 10, 0.78)');
         } else {
-          drawEndTag(getY(rightMostTfdr.band85), 'TFDR 85 邊界', '#fca5a5', 'rgba(69, 10, 10, 0.72)');
+          drawEndTag(getY(rightMostTfdr.band85), '展示包絡上軌', '#fca5a5', 'rgba(69, 10, 10, 0.72)');
         }
 
         if (expandBottomBands) {
@@ -1211,7 +1211,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           drawEndTag(y15, '15 邊界', '#4ade80', 'rgba(5, 46, 22, 0.84)');
           drawEndTag(y10, '10 極底', '#22c55e', 'rgba(5, 46, 22, 0.88)');
         } else {
-          drawEndTag(getY(rightMostTfdr.band15), '包絡下軌 −3.1ATR', '#4ade80', 'rgba(5, 46, 22, 0.72)');
+          drawEndTag(getY(rightMostTfdr.band15), '展示包絡下軌', '#4ade80', 'rgba(5, 46, 22, 0.72)');
         }
       }
       ctx.restore();
@@ -1451,7 +1451,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const labelText = `包絡上軌 +3.1ATR (${lastTfdr.band90})`;
+          const labelText = `展示包絡上軌 (${lastTfdr.band90})`;
           ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
           const textW = ctx.measureText(labelText).width;
           const boxW = textW + 10;
@@ -1481,7 +1481,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const labelText = `包絡下軌 −3.1ATR (${lastTfdr.band15})`;
+          const labelText = `展示包絡下軌 (${lastTfdr.band15})`;
           ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
           const textW = ctx.measureText(labelText).width;
           const boxW = textW + 10;
@@ -2404,10 +2404,10 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
           ) : (
             <>
               <span className="flex items-center gap-1 text-[#fca5a5]">
-                <span className="w-3 h-0.5 inline-block border-b border-dotted border-[#fca5a5]"></span> TFDR 85 邊界
+                <span className="w-3 h-0.5 inline-block border-b border-dotted border-[#fca5a5]"></span> 展示包絡上軌
               </span>
               <span className="flex items-center gap-1 text-[#4ade80]">
-                <span className="w-3 h-0.5 inline-block border-b border-dashed border-[#4ade80]"></span> 包絡下軌 −3.1ATR
+                <span className="w-3 h-0.5 inline-block border-b border-dashed border-[#4ade80]"></span> 展示包絡下軌
               </span>
               {maLine.label && (
                 <span className="flex items-center gap-1 text-[#38bdf8] font-bold" title={maLine.title}>
