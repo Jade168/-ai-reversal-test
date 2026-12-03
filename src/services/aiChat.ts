@@ -105,29 +105,29 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     let reply = `📊 今次批量掃描咗 ${batchScanResults.length} 隻股票，結果如下：\n`;
 
     if (buyList.length > 0) {
-      reply += `\n✅ 發出買入信號嘅標的：\n`;
+      reply += `\n圖表模型參考偏多嘅標的（唔入交易）：\n`;
       buyList.forEach(item => {
         reply += `【${item.symbol}】價格：$${item.price} | 強支撐：$${item.support} | 阻力：$${item.resistance}\n`;
       });
-      reply += `\n👉 優先布局建議：優先睇支撐最堅實、上升空間最大嘅 ${buyList[0].symbol}，入場位設喺強支撐上方，止損放支撐下方2%，倉位建議3-5成。`;
+      reply += `\n以上只係圖表模型參考，唔係買入指令；交易員只跟統一90/10信號。`;
     } else {
-      reply += `\n⚠️ 今次掃描嘅標的暫時無明確買入信號，市場多空博弈激烈，建議繼續保持觀望。`;
+      reply += `\n今次掃描無圖表模型偏多標的；交易員只跟統一90/10信號。`;
     }
 
     if (sellList.length > 0) {
-      reply += `\n\n📉 發出賣出信號嘅標的：\n`;
+      reply += `\n\n圖表模型參考偏空嘅標的（唔入交易）：\n`;
       sellList.forEach(item => {
         reply += `【${item.symbol}】價格：$${item.price} | 阻力：$${item.resistance}\n`;
       });
-      reply += `👉 建議：持有呢幾隻標的嘅話，可以逢高分批減倉止盈，未入場就千祈唔好追高。`;
+      reply += `以上只係圖表模型參考，唔係沽出指令。`;
     }
 
     if (watchList.length > 0) {
-      reply += `\n\n👀 觀望清單（震盪區間，無明確突破）：\n`;
+      reply += `\n\n圖表模型參考中性清單：\n`;
       watchList.forEach(item => {
         reply += `${item.symbol} | 價格$${item.price} | 支撐$${item.support}\n`;
       });
-      reply += `👉 建議：呢幾隻可以加入自選觀察名單，等跌穿支撐確認企穩或者帶量升破阻力再決定操作。`;
+      reply += `以上只係參考狀態，唔係操作指令。`;
     }
 
     return reply;
@@ -156,28 +156,23 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     reply += `阻力位：${symbolInfo.resistanceLine.toFixed(2)} ${currency}\n\n`;
 
     if (isBuySignal) {
-      reply += `📈 當前發出數律模型買入信號，建議：\n`;
-      reply += `✅ 入場位：$${symbolInfo.supportLine1.toFixed(2)} - $${symbolInfo.latestPrice} 區間分批吸納\n`;
-      reply += `✅ 止盈位：第一目標 $${symbolInfo.resistanceLine.toFixed(2)} 附近減半，第二目標博新高\n`;
-      reply += `✅ 止損位：$${(symbolInfo.supportLine1 * 0.98).toFixed(2)} ${currency}（強支撐下方2%），跌穿堅決止損\n`;
-      reply += `✅ 倉位建議：建議3-5成倉，切忌滿倉單吊`;
+      reply += `圖表模型參考：偏多（唔入交易，唔係買入指令）
+`;
     } else if (isSellSignal) {
-      reply += `📉 當前發出數律模型賣出信號，建議：\n`;
-      reply += `✅ 持有倉位：建議趁衝高分批減倉，鎖定利潤，防範回調風險\n`;
-      reply += `✅ 未入場：暫時唔好盲目抄底，耐心等回調到強支撐位附近觀察信號\n`;
-      reply += `✅ 風險提示：下方第一支撐在 $${symbolInfo.supportLine1.toFixed(2)} ${currency}，跌穿會有進一步下行風險`;
+      reply += `圖表模型參考：偏空（唔入交易，唔係沽出指令）
+`;
     } else {
-      reply += `⚖️ 當前處於震盪中樞區間，無明確買賣信號，建議：\n`;
-      reply += `✅ 持有倉位：繼續耐心持有，止盈設喺阻力位 $${symbolInfo.resistanceLine.toFixed(2)}，止損守強支撐\n`;
-      reply += `✅ 未入場：等待明確共振信號，跌穿支撐唔好接飛刀，突破阻力再輕倉追入\n`;
-      reply += `✅ 操作策略：區間高拋低吸，嚴格控制總倉位唔好超過5成`;
+      reply += `圖表模型參考：中性（唔入交易）
+`;
     }
+    reply += `交易員只跟決策中樞【統一交易員信號・90/10執行】。
+`;
 
     if (tfdr) {
       reply += `\n\n⚡ 【展示TFDR參考・唔入交易】日線 ${tfdr.dailyScore} / 週線 ${tfdr.weeklyScore} / 月線 ${tfdr.monthlyScore}\n狀態：${tfdr.regimeTitle}\n建議：${tfdr.actionAdvice}`;
     }
 
-    reply += `\n\n⚠️ 風險提示：以上建議基於1836.15數律量化模型計算，市場有風險，入市需謹慎。`;
+    reply += `\n\n⚠️ 以上只係圖表模型參考，唔係交易指令。`;
     return reply;
   }
 
@@ -216,7 +211,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
       reply += `⚡ 展示TFDR三維矩陣（唔入交易）：日 ${tfdr.dailyScore} | 週 ${tfdr.weeklyScore} | 月 ${tfdr.monthlyScore}（${tfdr.regimeTitle}）\n`;
       reply += `📌 展示TFDR參考（唔入交易）：${tfdr.actionAdvice}\n\n`;
     }
-    reply += `💡 操作心法：貼近強支撐分批低吸，逼近阻力位分批落袋，順勢而行。`;
+    reply += `以上關鍵位只作參考，唔係買賣指令；交易員只跟統一90/10信號。`;
 
     return reply;
   }
@@ -266,7 +261,7 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     reply += `強支撐：$${symbolInfo.supportLine1.toFixed(2)}\n`;
     reply += `阻力位：$${symbolInfo.resistanceLine.toFixed(2)}\n`;
     reply += `新聞情緒：${sentiment}\n`;
-    reply += `當前信號：${lastBar.buySignal ? '🟢 買入' : lastBar.sellSignal ? '🔴 賣出' : '⚪ 觀望'}\n`;
+    reply += `圖表模型參考（唔入交易）：${lastBar.buySignal ? '偏多' : lastBar.sellSignal ? '偏空' : '中性'}\n`;
     if (tfdr) {
       reply += `\n⚡ 展示TFDR（日/週/月・唔入交易）：${tfdr.dailyScore} / ${tfdr.weeklyScore} / ${tfdr.monthlyScore}\n`;
       reply += `判定：${tfdr.regimeTitle}\n`;
@@ -276,9 +271,9 @@ export function generateLocalAiResponse(input: string, context: QuantContext): s
     reply += `👉 「呢隻股入場位同止損位設喺邊？」\n`;
     reply += `👉 「批量掃描嘅股票邊隻值得買？」\n`;
     reply += `👉 「策略歷史勝率同回撤點樣？」\n`;
-    reply += `👉 或者點擊「⚡ 零流量診斷」即刻生成本地專家完整操盤報告！`;
+    reply += `👉 或者點擊「⚡ 零流量診斷」即刻生成本地專家完整專家報告！`;
     return reply;
   }
 
-  return '你好！我是 1836.15 數律量化 AI 助手。請先在上方輸入股票代碼（例如 TSLA / 00700 / NVDA）並點擊「啟動分析」，我會用已載入嘅數據（來源見圖表下方標示），為你提供精準的支撐阻力、時空共振買賣點同回測分析！';
+  return '你好！我是 1836.15 數律量化 AI 助手。請先在上方輸入股票代碼（例如 TSLA / 00700 / NVDA）並點擊「啟動分析」，我會用已載入嘅數據（來源見圖表下方標示），為你提供精準的支撐阻力、時空共振參考同回測分析！';
 }
