@@ -165,10 +165,10 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           </div>
         )}
 
-        {/* 明確的操作指令與 TFDR 逃頂/抄底參考價（同步左側專家分析大腦結論） */}
+        {/* 經典版舊對照：只供比較，唔係交易員指令 */}
         <div className="text-xs text-slate-200 bg-slate-800/60 p-2 rounded mb-2 leading-relaxed">
           <div className="flex flex-wrap items-center gap-1.5 mb-1">
-            <span className="text-indigo-400 font-bold">【經典引擎指令（非90/10執行）】</span>
+            <span className="text-indigo-400 font-bold">【經典版舊對照・唔執行】</span>
             {expertSummary && (
               <span className="font-bold text-amber-300">{expertSummary.confidenceTag}</span>
             )}
@@ -176,7 +176,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           <div>
             {expertSummary
               ? expertSummary.coreAction
-              : tfdr ? `展示TFDR參考・唔入交易：${tfdr.actionAdvice}` : '按原定 1836.15 數律支撐阻力位執行波段操作。'}
+              : tfdr ? `展示TFDR參考・唔入交易：${tfdr.actionAdvice}` : '無經典版對照資料；交易員只跟上面統一信號。'}
           </div>
           {expertSummary && (
             <div className="mt-1 text-[10.5px] text-slate-400">
