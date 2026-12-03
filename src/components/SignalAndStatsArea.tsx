@@ -53,10 +53,10 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
   const isCriticalSell = lastBar.sellSignal || lastBar.reversalSignal === 'CRITICAL_SELL';
 
   const quantStatus = isStrongBuy
-    ? '🟢 圖表模型 STRONG BUY（非經典／非90-10）'
+    ? '🟢 圖表模型參考：偏多（唔入交易）'
     : isCriticalSell
-    ? '🔴 圖表模型 CRITICAL SELL（非經典／非90-10）'
-    : '🟡 圖表模型 STATUS: HOLD（非經典／非90-10）';
+    ? '🔴 圖表模型參考：偏空（唔入交易）'
+    : '🟡 圖表模型參考：中性（唔入交易）';
 
   const riskBadgeClass =
     tfdr?.riskLevel === 'EXTREME_TOP'
@@ -95,7 +95,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-bold text-amber-400">⚡ 雙核量化決策中樞</span>
             <span className={`px-2 py-0.5 text-xs font-bold rounded ${riskBadgeClass}`}>
-              {quantStatus}{tfdr ? ` · ${tfdr.regimeTitle}` : ''}
+              {quantStatus}
             </span>
           </div>
 
