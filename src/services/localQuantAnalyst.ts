@@ -140,7 +140,7 @@ export function formatHaStructureBlocks(
   return [
     `• 【HA 趨勢結構・單層平均K（引擎推導）】${ctx.haBull ? '連陽' : '連陰'}第 ${ctx.haStreak} 根（HA 開 $${ctx.haOpen}／HA 收 $${ctx.haClose}）｜近3日 HA 梯級低位 ${stepsText}・${stepsLabel}｜${turnText}`,
     `• 【奇點武裝・引擎觸發位（真實價）】${armText}${ctx.invalidationPrice != null ? `｜失效位 $${fmt(ctx.invalidationPrice)}` : ''}`,
-    `• 【真實執行價位・原始 OHLC（可直接掛單）】最新一日（${lb.date}${liveTag}）開 $${fmt(lb.open)}／高 $${fmt(lb.high)}／低 $${fmt(lb.low)}／收 $${fmt(lb.close)}｜低吸區 $${fmt(zones.buyLow)}–$${fmt(zones.buyHigh)}｜高拋區 $${fmt(zones.tpLow)}–$${fmt(zones.tpHigh)}｜註：全部價位均為真實市場價，引擎以次日開市價執行`
+    `• 【原始 OHLC＋參考區（非引擎觸發價・唔入交易）】最新一日（${lb.date}${liveTag}）開 $${fmt(lb.open)}／高 $${fmt(lb.high)}／低 $${fmt(lb.low)}／收 $${fmt(lb.close)}｜低吸區 $${fmt(zones.buyLow)}–$${fmt(zones.buyHigh)}｜高拋區 $${fmt(zones.tpLow)}–$${fmt(zones.tpHigh)}｜註：OHLC 為真實市場價；低吸／高拋區係模板推算參考，唔係掛單價`
   ];
 }
 
@@ -184,7 +184,7 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
     `${confidenceTag}`,
     `• 大勢定性：${tsp.trendBannerLabel}（月趨勢中線 $${tsp.m50Line} / 季趨勢中線 $${tsp.q50Line}）`,
     `• 日/週平均K破梯：${tsp.haDirectionSummary}｜${trendQuality}`,
-    `• 奇點與區間：日TFDR ${D.tfdr} (近6日 ${tsp.dTfdrLow6}~${tsp.dTfdrHigh6})｜買入≤25 / 減倉≥88 / 下跌浪沽空≥80`,
+    `• 奇點與區間：日TFDR ${D.tfdr} (近6日 ${tsp.dTfdrLow6}~${tsp.dTfdrHigh6})｜買入武裝≤48/35/25（按大勢）/ 減倉武裝≥88 / 下跌浪沽空武裝≥80`,
     `• 關鍵座標：低吸 $${tsp.buyZone.low}–$${tsp.buyZone.high}｜高拋 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}｜引擎失效位 $${tsp.invalidationPrice}`,
     `• 操盤指令：${tsp.actionTitle}`
   ].join('\n');

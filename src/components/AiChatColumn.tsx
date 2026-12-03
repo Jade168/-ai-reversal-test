@@ -200,13 +200,13 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
 
           <div className="grid grid-cols-3 gap-1 mb-1 text-[10.5px]">
             <div className="p-1.5 rounded bg-emerald-950/40 border border-emerald-700/40">
-              <div className="text-emerald-400 text-[9.5px]">🟢 低吸埋伏區</div>
+              <div className="text-emerald-400 text-[9.5px]">🟢 低吸參考區（非觸發價）</div>
               <div className="font-mono font-bold text-white">
                 ${latestPuzzle.timeSpacePrompt.buyZone.low}–${latestPuzzle.timeSpacePrompt.buyZone.high}
               </div>
             </div>
             <div className="p-1.5 rounded bg-red-950/40 border border-red-700/40">
-              <div className="text-red-400 text-[9.5px]">🔴 高拋警戒區</div>
+              <div className="text-red-400 text-[9.5px]">🔴 高拋參考區（非觸發價）</div>
               <div className="font-mono font-bold text-white">
                 ${latestPuzzle.timeSpacePrompt.takeProfitZone.low}–${latestPuzzle.timeSpacePrompt.takeProfitZone.high}
               </div>
