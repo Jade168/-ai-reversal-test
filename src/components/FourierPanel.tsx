@@ -19,7 +19,7 @@ export const FourierPanel: React.FC<FourierPanelProps> = ({
   const ribbonColorHex =
     ribbon.color === 'red' ? '#f87171' : ribbon.color === 'green' ? '#4ade80' : '#94a3b8';
   const ribbonTrendText =
-    ribbon.trend === 'up' ? '↑ 看多' : ribbon.trend === 'down' ? '↓ 看空' : '— 震盪';
+    ribbon.trend === 'up' ? '↑ 方向分數偏上（參考）' : ribbon.trend === 'down' ? '↓ 方向分數偏下（參考）' : '— 方向分數中性（參考）';
 
   const techScoreColor =
     techInfo.score > 15 ? '#4ade80' : techInfo.score < -15 ? '#f87171' : '#94a3b8';
@@ -67,13 +67,13 @@ export const FourierPanel: React.FC<FourierPanelProps> = ({
           </span>
         </div>
         <div className="truncate">
-          <span className="text-gray-400 text-[9px] block">彩帶多空</span>
+          <span className="text-gray-400 text-[9px] block">彩帶方向參考（唔入交易）</span>
           <span className="font-mono font-bold" style={{ color: ribbonColorHex }}>
             {ribbonTrendText} ({Math.round(ribbon.strength)}%)
           </span>
         </div>
         <div className="truncate">
-          <span className="text-gray-400 text-[9px] block">技術評分</span>
+          <span className="text-gray-400 text-[9px] block">技術分數參考（唔入交易）</span>
           <span className="font-mono font-bold" style={{ color: techScoreColor }}>
             {techSign}{techInfo.score} 分
           </span>
@@ -88,8 +88,8 @@ export const FourierPanel: React.FC<FourierPanelProps> = ({
             style={{ backgroundColor: ribbonColorHex }}
           >
             <span>
-              彩帶: {ribbon.color === 'red' ? '紅色 (強勢)' : ribbon.color === 'green' ? '綠色 (偏弱)' : '灰色 (震盪)'} |
-              趨勢: {ribbonTrendText} | 強度: {Math.round(ribbon.strength)}%
+              彩帶: {ribbon.color === 'red' ? '紅色' : ribbon.color === 'green' ? '綠色' : '灰色'} |
+              方向參考: {ribbonTrendText} | 強度: {Math.round(ribbon.strength)}%
             </span>
           </div>
 
