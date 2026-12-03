@@ -256,7 +256,10 @@ export const App: React.FC = () => {
     try {
       const dataResult = await fetchMarketDataWithMeta(sym, assetType, period, dataSource);
       const klines = dataResult.bars;
-      if (isCurrentAnalysis()) setDataMetaLabel(`數據來源：${dataResult.sourceLabel}｜最後一棒：${dataResult.lastBarDate || '—'}｜${klines.length} 棒`);
+      if (isCurrentAnalysis()) {
+        const ageDays = dataResult.lastBarDate ? Math.floor((Date.now() - Date.parse(`${dataResult.lastBarDate}T00:00:00`)) / 86400000) : NaN;
+        setDataMetaLabel(`數據來源：${dataResult.sourceLabel}｜最後一棒：${dataResult.lastBarDate || '—'}${Number.isFinite(ageDays) && ageDays > 3 ? `（${ageDays}日前，留意新鮮度）` : ''}｜${klines.length} 棒`);
+      }
       if (!isCurrentAnalysis()) return;
       if (klines.length === 0) {
         addChatMessage('error', `❌ 抓取 ${sym} 失敗，請檢查代碼或更換數據源`);
