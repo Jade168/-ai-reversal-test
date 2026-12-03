@@ -139,8 +139,10 @@ reject: shortHistory
 shortHistory,
 };
 }
-if (bars.length < existing.bars.length * 0.95) {
-return { reject: `棒數 ${bars.length} < 舊檔 ${existing.bars.length} 嘅 95%`, shortHistory };
+// 分母用舊檔清洗後棒數：舊檔含壞棒時，新檔剔走壞棒唔應該觸發 95% 拒收死鎖（8070 實例）。
+const existingCleanCount = existing.bars.filter((b) => [b.o,b.h,b.l,b.c].every(Number.isFinite) && b.o > 0 && b.h > 0 && b.l > 0 && b.c > 0 && b.h >= Math.max(b.o,b.c) && b.l <= Math.min(b.o,b.c)).length;
+if (bars.length < existingCleanCount * 0.95) {
+return { reject: `棒數 ${bars.length} < 舊檔清洗後 ${existingCleanCount} 嘅 95%`, shortHistory };
 }
 const oldLast = existing.lastBarDate || existing.bars[existing.bars.length - 1].date;
 if (lastBarDate < oldLast) return { reject: `最後一棒 ${lastBarDate} 早過舊檔 ${oldLast}`, shortHistory };
