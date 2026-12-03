@@ -320,11 +320,7 @@ export function calculateModel(rawData: RawKline[], coreNum: number = QUANT_CONF
     const support2 = (pivot - winRange * r * 1.5) * sentimentAdjust;
     const resistance = (pivot + winRange * r) * sentimentAdjust;
 
-    const dateNum = parseInt((item.date || '').split(' ')[0].replace(/[^0-9]/g, ''), 10) || 0;
-    const dateGuiYuan = getGuiYuan(dateNum);
     const priceGuiYuan = getGuiYuan(Math.floor(item.c * 100));
-    const deviation = Math.abs(item.c - coreGravityLine) / coreGravityLine;
-    const isResonance = deviation < 0.08;
 
     // 【週期自適應容差】由 getTimeframeParams 提供，並改為對稱接近帶（移除無下限條件）
     const isAtSupport = Math.abs(item.l - support1) / support1 <= tolerance || Math.abs(item.c - support1) / support1 <= tolerance;
@@ -341,14 +337,9 @@ export function calculateModel(rawData: RawKline[], coreNum: number = QUANT_CONF
       supportLine1: support1,
       supportLine2: support2,
       resistanceLine: resistance,
-      pivot,
-      dateGuiYuan,
       priceGuiYuan,
       buySignal,
       sellSignal,
-      isResonance,
-      deviation,
-      sentiment,
       atr: currentAtr
     };
   });

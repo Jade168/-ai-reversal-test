@@ -462,14 +462,9 @@ export function toLiveModelBar(live: RawKline): ModelBar {
     supportLine1: 0,
     supportLine2: 0,
     resistanceLine: 0,
-    pivot: 0,
-    dateGuiYuan: 0,
     priceGuiYuan: 0,
     buySignal: false,
     sellSignal: false,
-    isResonance: false,
-    deviation: 0,
-    sentiment: '',
     isLiveToday: true
   };
 }

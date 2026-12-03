@@ -306,7 +306,6 @@ export const App: React.FC = () => {
           reversalSignal: cSig.signal,
           reversalSupport: cSig.support,
           reversalResistance: cSig.resistance,
-          reversalAnchor: cSig.anchor,
           buySignal: cSig.signal === 'STRONG_BUY' || bar.buySignal,
           sellSignal: cSig.signal === 'CRITICAL_SELL' || bar.sellSignal
         };

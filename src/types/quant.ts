@@ -15,18 +15,12 @@ export interface ModelBar extends RawKline {
   supportLine1: number;
   supportLine2: number;
   resistanceLine: number;
-  pivot: number;
-  dateGuiYuan: number;
   priceGuiYuan: number;
   buySignal: boolean;
   sellSignal: boolean;
-  isResonance: boolean;
-  deviation: number;
-  sentiment: string;
   reversalSignal?: 'STRONG_BUY' | 'CRITICAL_SELL' | 'HOLD';
   reversalSupport?: number | null;
   reversalResistance?: number | null;
-  reversalAnchor?: { index: number; price: number; date: any } | null;
   atr?: number;
 }
 
