@@ -533,7 +533,7 @@ export const App: React.FC = () => {
     }
 
     const lastBar = modelData[modelData.length - 1];
-    const report = `${analyzedDataSource === 'free' ? '⚠️ 合成示範數據（假數），唔係真行情\n' : ''}${dataMetaLabel ? dataMetaLabel + '\n' : ''}📊 ${symbolInfo.symbol} 數律量化終極回測報告
+    const report = `${analyzedDataSource === 'free' ? '⚠️ 合成示範數據（假數），唔係真行情\n' : ''}${dataMetaLabel ? dataMetaLabel + '\n' : ''}📊 ${symbolInfo.symbol} 經典引擎回測報告（非90/10雙袖）
 =================================
 📈 收益表現
 總收益率：${stats.totalReturn}%
@@ -551,7 +551,7 @@ export const App: React.FC = () => {
 1836.15核心線：$${lastBar.coreGravityLine.toFixed(2)}
 強支撐：$${symbolInfo.supportLine1.toFixed(2)}
 阻力位：$${symbolInfo.resistanceLine.toFixed(2)}
-當前信號：${lastBar.buySignal ? '買入' : lastBar.sellSignal ? '賣出' : '觀望'}
+圖表模型信號（非經典／非90-10）：${lastBar.buySignal ? '買入' : lastBar.sellSignal ? '賣出' : '觀望'}
 =================================
 ⚠️ 風險提示：歷史回測不代表未來收益，投資有風險，入市需謹慎。`;
 
