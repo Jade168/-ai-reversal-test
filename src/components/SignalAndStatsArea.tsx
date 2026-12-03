@@ -58,18 +58,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
     ? '🔴 圖表模型參考：偏空（唔入交易）'
     : '🟡 圖表模型參考：中性（唔入交易）';
 
-  const riskBadgeClass =
-    tfdr?.riskLevel === 'EXTREME_TOP'
-      ? 'bg-red-600 text-white'
-      : tfdr?.riskLevel === 'EXTREME_BOTTOM'
-      ? 'bg-emerald-600 text-white'
-      : tfdr?.riskLevel === 'SHORT_OVERHEAT'
-      ? 'bg-orange-500 text-white'
-      : isStrongBuy
-      ? 'bg-emerald-700 text-emerald-100'
-      : isCriticalSell
-      ? 'bg-red-700 text-red-100'
-      : 'bg-slate-700 text-amber-300';
+  const riskBadgeClass = 'bg-slate-700 text-slate-200';
 
   const numericBuyPrice = userBuyPrice ? parseFloat(userBuyPrice) : null;
   const isTotalReturnProfit = parseFloat(stats.totalReturn) >= 0;
