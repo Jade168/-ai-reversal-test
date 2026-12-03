@@ -117,7 +117,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
         {/* 明確的操作指令與 TFDR 逃頂/抄底參考價（同步左側專家分析大腦結論） */}
         <div className="text-xs text-slate-200 bg-slate-800/60 p-2 rounded mb-2 leading-relaxed">
           <div className="flex flex-wrap items-center gap-1.5 mb-1">
-            <span className="text-indigo-400 font-bold">【明確操作指令】</span>
+            <span className="text-indigo-400 font-bold">【經典引擎指令（非90/10執行）】</span>
             {expertSummary && (
               <span className="font-bold text-amber-300">{expertSummary.confidenceTag}</span>
             )}

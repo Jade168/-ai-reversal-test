@@ -179,10 +179,10 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
 
   const signalBadgeMap: Record<PuzzleState['signal'], string> = {
     GOLDEN_BUY: `🔥【信心 ${puzzle.signalStrength}%・上升浪重倉買入 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
-    BULL_DIP_BUY: `📈【信心 ${puzzle.signalStrength}%・經典引擎牛市回踩中線拐頭補滿80%】`,
-    PARTIAL_PROFIT: `🟠【信心 ${puzzle.signalStrength}%・經典引擎跌穿奇點低減倉45% (保留55%核心底倉)】`,
+    BULL_DIP_BUY: `📈【信心 ${puzzle.signalStrength}%・經典引擎牛市回踩中線拐頭補滿${Math.round(puzzle.positionSizingHint * 100)}%】`,
+    PARTIAL_PROFIT: `🟠【信心 ${puzzle.signalStrength}%・經典引擎減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
     FULL_CLEAR: `🚨【信心 ${puzzle.signalStrength}%・跌穿月/季趨勢中線 100%清倉禁買】`,
-    WEEKLY_BREAK_TRIM: `🚨【信心 ${puzzle.signalStrength}%・週線大陰突變減倉40% (保留60%核心底倉)】`,
+    WEEKLY_BREAK_TRIM: `🚨【信心 ${puzzle.signalStrength}%・經典引擎週線大陰突變減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
     SHORT_ENTRY: `🟣【信心 ${puzzle.signalStrength}%・下跌浪≥80輕倉沽空 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
     COVER_SHORT: `💎【信心 ${puzzle.signalStrength}%・空單100%平倉】`,
     HOLD: `🛡️【信心 ${puzzle.signalStrength}%・${tsp.trendBannerLabel}】`

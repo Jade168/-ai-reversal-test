@@ -47,11 +47,11 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
   };
 
   const signalLabelMap: Record<PuzzleState['signal'], string> = {
-    GOLDEN_BUY: '🔥 經典引擎80%重倉買入坐貨',
-    BULL_DIP_BUY: '📈 經典引擎牛市回踩中線拐頭補滿80%',
-    PARTIAL_PROFIT: '🟠 經典引擎減倉45%留55%底倉',
+    GOLDEN_BUY: `🔥 經典引擎買入至${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
+    BULL_DIP_BUY: `📈 經典引擎牛市回踩中線拐頭補滿${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
+    PARTIAL_PROFIT: `🟠 經典引擎減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
     FULL_CLEAR: '🚨 破50線100%清倉禁買',
-    WEEKLY_BREAK_TRIM: '🚨 週線突變減倉40%留60%底倉',
+    WEEKLY_BREAK_TRIM: `🚨 經典引擎週線突變減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
     SHORT_ENTRY: '🟣 35%輕倉順勢沽空',
     COVER_SHORT: '💎 100%全數平空',
     HOLD: latestPuzzle?.timeSpacePrompt?.trendBannerLabel ?? 'HOLD'

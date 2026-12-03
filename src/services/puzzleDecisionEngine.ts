@@ -2453,13 +2453,14 @@ export function computePuzzleDecision(
 
   const regimeLabel = trendBannerLabel;
 
+  const sizePct = Math.round(verdict.sizeRatio * 100);
   const actionTitleMap: Record<PuzzleVerdict['signal'], string> = {
-    GOLDEN_BUY: '🔥 上升浪升穿奇點高・80% 重倉買入坐貨（只買不空）',
-    BULL_DIP_BUY: '📈 牛市回踩中線拐頭・補滿80%目標倉位（唔等深跌奇點底）',
-    PARTIAL_PROFIT: '🟠 奇點沽跌穿奇點低・減倉45%（保留55%核心底倉）',
-    FULL_CLEAR: '🚨 跌穿月/季50中間線・100%清倉多單並嚴禁做多',
-    WEEKLY_BREAK_TRIM: '🚨 週線大陰突變・減倉40%（保留60%核心底倉吃主升浪）',
-    SHORT_ENTRY: '🟣 下跌浪奇點沽跌穿奇點低・開立35%輕倉空單',
+    GOLDEN_BUY: `🔥 經典引擎升穿奇點高・買入至${sizePct}%（非90/10執行）`,
+    BULL_DIP_BUY: `📈 經典引擎牛市回踩中線拐頭・補滿${sizePct}%目標倉位（非90/10執行）`,
+    PARTIAL_PROFIT: `🟠 經典引擎${verdict.isMa3TopExit ? '3MA逃頂' : '奇點沽跌穿奇點低'}・減倉${sizePct}%（保留${100-sizePct}%底倉）`,
+    FULL_CLEAR: verdict.isWeeklyBreakClear ? '🚨 經典引擎週線突變・100%清倉多單並嚴禁做多' : '🚨 經典引擎跌穿月/季趨勢中線・100%清倉多單並嚴禁做多',
+    WEEKLY_BREAK_TRIM: `🚨 經典引擎週線大陰突變・減倉${sizePct}%（保留${100-sizePct}%底倉）`,
+    SHORT_ENTRY: `🟣 經典引擎下跌浪奇點沽跌穿奇點低・開立${sizePct}%輕倉空單`,
     COVER_SHORT: '💎 奇點買升穿奇點高或收復50線・100%平空',
     HOLD: trendBannerLabel
   };
@@ -2530,11 +2531,11 @@ export function computePuzzleDecision(
         verdict.isBuyback
           ? `，高拋補回：週線未穿 50 且低於上次沽價 $${verdict.lastSellPrice?.toFixed(2) ?? '—'} 的 96%`
           : ''
-      }，重倉買入 80% 坐貨吃主升浪`
+      }，經典引擎買入至${sizePct}%`
     );
   } else if (verdict.signal === 'PARTIAL_PROFIT') {
     reasons.push(
-      `奇點沽預警（武裝門檻日TFDR≥88；觸發日TFDR ${dTfdr}）後收市跌穿奇點 K 線最低位 $${verdict.singularityLow?.toFixed(2) ?? '—'}，減倉 45% 鎖利、保留 55% 核心底倉`
+      `奇點沽預警（武裝門檻日TFDR≥88；觸發日TFDR ${dTfdr}）後收市跌穿奇點 K 線最低位 $${verdict.singularityLow?.toFixed(2) ?? '—'}，經典引擎減倉 ${sizePct}% 鎖利、保留 ${100-sizePct}% 底倉`
     );
   } else if (verdict.signal === 'FULL_CLEAR') {
     reasons.push(`價格跌穿月50($${m50Line.toFixed(2)})與季50($${q50Line.toFixed(2)})雙分水嶺，立即 100% 清空多單並嚴禁抄底`);
