@@ -67,7 +67,7 @@ async function fetchBakedDailyKlines(cleanSym: string, maxBars = 5000): Promise<
   const code = normalizeBakedCode(cleanSym);
   if (!code) return null;
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/${code}.json`);
+    const res = await fetch(`${import.meta.env.BASE_URL}data/${code}.json`, { cache: 'no-cache', signal: AbortSignal.timeout(10000) });
     if (!res.ok) return null;
     const json = await res.json();
     if (String(json?.symbol || '').toUpperCase() !== code) return null;
@@ -207,7 +207,8 @@ export async function fetchMarketDataWithMeta(
   // 2. 先嘗試後端代理 (支持本機與雲端環境)
   try {
     const proxyRes = await fetch(`/api/kline?symbol=${encodeURIComponent(cleanSym)}&klt=${klt}&period=${encodeURIComponent(normCycle)}`, {
-      headers: { 'Accept': 'application/json' }
+      headers: { 'Accept': 'application/json' },
+      signal: AbortSignal.timeout(12000)
     });
     if (proxyRes.ok) {
       const json = await proxyRes.json();
@@ -576,7 +577,7 @@ function generateSyntheticKline(symbol: string, cycle: string): RawKline[] {
 export async function fetchSymbolNews(symbol: string, assetType: string = 'stock'): Promise<NewsItem[]> {
   try {
     const formattedSymbol = formatSymbolCode(symbol, assetType);
-    const res = await fetch(`/api/news-proxy?symbol=${encodeURIComponent(formattedSymbol)}&limit=10`);
+    const res = await fetch(`/api/news-proxy?symbol=${encodeURIComponent(formattedSymbol)}&limit=10`, { signal: AbortSignal.timeout(8000) });
     if (res.ok) {
       const data = await res.json();
       if (data.code === 0 && Array.isArray(data.data)) {
@@ -612,7 +613,7 @@ export async function fetchGlobalHotNews(): Promise<NewsItem[]> {
 
     for (const sym of symbols) {
       try {
-        const res = await fetch(`/api/news-proxy?symbol=${encodeURIComponent(sym)}&limit=5`);
+        const res = await fetch(`/api/news-proxy?symbol=${encodeURIComponent(sym)}&limit=5`, { signal: AbortSignal.timeout(8000) });
         if (res.ok) {
           const json = await res.json();
           if (json.code === 0 && Array.isArray(json.data)) {
