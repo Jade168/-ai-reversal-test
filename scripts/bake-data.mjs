@@ -18,7 +18,7 @@
 *
 * 用法：node scripts/bake-data.mjs（喺倉庫任何位置行都得，路徑以腳本位置為準）
 */
-import { readFileSync, writeFileSync, existsSync, mkdirSync} from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync} from 'node:fs';
 import { dirname, join, resolve} from 'node:path';
 import { fileURLToPath} from 'node:url';
 
@@ -186,7 +186,9 @@ lastBarDate: bars[bars.length - 1].date,
 ...(shortHistory? { shortHistory: true }: {}),
 bars,
 };
-writeFileSync(file, JSON.stringify(payload));
+const tmpFile = `${file}.tmp`;
+writeFileSync(tmpFile, JSON.stringify(payload));
+renameSync(tmpFile, file);
 okCount++;
 console.log(
 `[烘焙] ${code}（${yahooSymbol}）：✅ ${bars.length} 棒（${bars[0].date} ~ ${bars[bars.length - 1].date}）${shortHistory? '［短歷史］': ''}`
