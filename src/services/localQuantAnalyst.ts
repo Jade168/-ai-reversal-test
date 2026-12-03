@@ -167,7 +167,7 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
     GOLDEN_BUY: `🔥【訊號等級 ${puzzle.signalStrength}%・上升浪重倉買入 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
     BULL_DIP_BUY: `📈【訊號等級 ${puzzle.signalStrength}%・經典引擎牛市回踩中線拐頭補滿${Math.round(puzzle.positionSizingHint * 100)}%】`,
     PARTIAL_PROFIT: `🟠【訊號等級 ${puzzle.signalStrength}%・經典引擎減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
-    FULL_CLEAR: `🚨【訊號等級 ${puzzle.signalStrength}%・跌穿月/季趨勢中線 100%清倉禁買】`,
+    FULL_CLEAR: `🚨【訊號等級 ${puzzle.signalStrength}%・經典引擎清倉禁買】`,
     WEEKLY_BREAK_TRIM: `🚨【訊號等級 ${puzzle.signalStrength}%・經典引擎週線大陰突變減倉${Math.round(puzzle.positionSizingHint * 100)}% (保留${100-Math.round(puzzle.positionSizingHint * 100)}%底倉)】`,
     SHORT_ENTRY: `🟣【訊號等級 ${puzzle.signalStrength}%・下跌浪≥80輕倉沽空 (${Math.round(puzzle.positionSizingHint * 100)}%)】`,
     COVER_SHORT: `💎【訊號等級 ${puzzle.signalStrength}%・空單100%平倉】`,
@@ -176,7 +176,7 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
 
   const confidenceTag = signalBadgeMap[puzzle.signal];
 
-  const coreAction = `${tsp.actionTitle}。月趨勢中線 $${tsp.m50Line}｜季趨勢中線 $${tsp.q50Line}（${tsp.haDirectionSummary}）。低吸埋伏 $${tsp.buyZone.low}–$${tsp.buyZone.high}，高拋警戒 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}，50線分水嶺 $${tsp.invalidationPrice}。`;
+  const coreAction = `${tsp.actionTitle}。月趨勢中線 $${tsp.m50Line}｜季趨勢中線 $${tsp.q50Line}（${tsp.haDirectionSummary}）。低吸埋伏 $${tsp.buyZone.low}–$${tsp.buyZone.high}，高拋警戒 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}，引擎失效位 $${tsp.invalidationPrice}。`;
 
   const fullReport = [
     // 【即日價・顯示專用】有即日棒嗰陣 header 顯示即日日期／現價＋「即日」；指令／水平／TFDR 行唔郁。
@@ -185,7 +185,7 @@ export function evaluatePuzzleExpertSummary(puzzle: PuzzleState, displayQuote?: 
     `• 大勢定性：${tsp.trendBannerLabel}（月趨勢中線 $${tsp.m50Line} / 季趨勢中線 $${tsp.q50Line}）`,
     `• 日/週平均K破梯：${tsp.haDirectionSummary}｜${trendQuality}`,
     `• 奇點與區間：日TFDR ${D.tfdr} (近6日 ${tsp.dTfdrLow6}~${tsp.dTfdrHigh6})｜買入≤25 / 減倉≥88 / 下跌浪沽空≥80`,
-    `• 關鍵座標：低吸 $${tsp.buyZone.low}–$${tsp.buyZone.high}｜高拋 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}｜50線分水嶺 $${tsp.invalidationPrice}`,
+    `• 關鍵座標：低吸 $${tsp.buyZone.low}–$${tsp.buyZone.high}｜高拋 $${tsp.takeProfitZone.low}–$${tsp.takeProfitZone.high}｜引擎失效位 $${tsp.invalidationPrice}`,
     `• 操盤指令：${tsp.actionTitle}`
   ].join('\n');
 

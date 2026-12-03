@@ -50,7 +50,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
     GOLDEN_BUY: `🔥 經典引擎買入至${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
     BULL_DIP_BUY: `📈 經典引擎牛市回踩中線拐頭補滿${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
     PARTIAL_PROFIT: `🟠 經典引擎減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
-    FULL_CLEAR: '🚨 破50線100%清倉禁買',
+    FULL_CLEAR: '🚨 經典引擎清倉禁買',
     WEEKLY_BREAK_TRIM: `🚨 經典引擎週線突變減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
     SHORT_ENTRY: '🟣 35%輕倉順勢沽空',
     COVER_SHORT: '💎 100%全數平空',
@@ -212,7 +212,7 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
               </div>
             </div>
             <div className="p-1.5 rounded bg-amber-950/40 border border-amber-700/40">
-              <div className="text-amber-400 text-[9.5px]">🛑 50線分水嶺</div>
+              <div className="text-amber-400 text-[9.5px]">🛑 引擎失效位</div>
               <div className="font-mono font-bold text-white">
                 ${latestPuzzle.timeSpacePrompt.invalidationPrice}
               </div>
