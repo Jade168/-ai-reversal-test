@@ -114,12 +114,10 @@ app.get('/api/kline', async (req: Request, res: Response) => {
     }
 
     // 2. 東方財富 fallback：嚴格只用 fqt=1 (前復權)，嚴禁使用 fqt=2 (後復權會把最新價放大數十倍)
-    let secid = '';
-    if (/^\d+$/.test(cleanSym)) {
-      secid = `116.${cleanSym.padStart(5, '0')}`;
-    } else {
-      secid = `105.${cleanSym}`;
-    }
+    const secid = /^6\d{5}$/.test(cleanSym) ? `1.${cleanSym}`
+      : /^[03]\d{5}$/.test(cleanSym) ? `0.${cleanSym}`
+      : /^\d+$/.test(cleanSym) ? `116.${cleanSym.padStart(5, '0')}`
+      : `105.${cleanSym}`;
 
     const fetchForwardAdjusted = async (id: string, timeoutMs: number) => {
       try {

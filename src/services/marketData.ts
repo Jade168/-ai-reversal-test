@@ -32,12 +32,20 @@ export function mapPeriod(period: string): number {
  * 其他型式（指數/外匯等）回傳 null，唔試烘焙檔。
  */
 function normalizeBakedCode(cleanSym: string): string | null {
+  if (/^\d{6}$/.test(cleanSym)) return cleanSym; // A股保留前導零
   if (/^\d+$/.test(cleanSym)) {
     const digits = cleanSym.replace(/^0+/, '') || '0';
     return digits.padStart(4, '0');
   }
   if (/^[A-Z]{1,6}$/.test(cleanSym)) return cleanSym;
   return null;
+}
+
+function eastMoneySecid(cleanSym: string): string {
+  if (/^6\d{5}$/.test(cleanSym)) return `1.${cleanSym}`;
+  if (/^[03]\d{5}$/.test(cleanSym)) return `0.${cleanSym}`;
+  if (/^\d+$/.test(cleanSym)) return `116.${cleanSym.padStart(5, '0')}`;
+  return `105.${cleanSym}`;
 }
 
 /**
@@ -209,7 +217,7 @@ export async function fetchMarketDataWithMeta(
 
   // 3. 嘗試瀏覽器端直接抓取東方財富 (push2his)，擴充至 20 年 (~5000 根日線) 並強制使用前復權 (fqt=1)，嚴禁使用後復權 fqt=2
   try {
-    let secid = /^\d+$/.test(cleanSym) ? `116.${cleanSym.padStart(5, '0')}` : `105.${cleanSym}`;
+    let secid = eastMoneySecid(cleanSym);
     const fetchDirectFqt = async (id: string) => {
       try {
         const url = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${id}&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56&klt=${klt}&fqt=1&end=20500101&lmt=5000`;
@@ -363,7 +371,7 @@ export async function fetchLiveTodayBar(
 
   // 2. 直接 push2his（lmt=5 輕量）：主 secid 先，唔得先試美股後綴（同舊版次序）
   const secids: string[] = /^\d+$/.test(cleanSym)
-    ? [`116.${cleanSym.padStart(5, '0')}`]
+    ? [eastMoneySecid(cleanSym)]
     : [`105.${cleanSym}`, `105.${cleanSym}.N`, `105.${cleanSym}.O`, `105.${cleanSym}.A`, `105.${cleanSym}.K`];
   for (const id of secids) {
     if (remainingMs() <= 0) break;
