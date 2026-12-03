@@ -46,7 +46,8 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
 
   const showSleeve = backtestMode === 'sleeve' && !!sleeveResult;
   const sleeveStats = showSleeve ? sleeveResult!.stats : null;
-  const sleeveReadout = showSleeve ? sleeveResult!.readout : null;
+  // 統一交易員信號永遠讀 90/10 實際執行狀態，唔受回測顯示模式切換影響。
+  const sleeveReadout = sleeveResult?.readout ?? null;
 
   const isStrongBuy = lastBar.buySignal || lastBar.reversalSignal === 'STRONG_BUY';
   const isCriticalSell = lastBar.sellSignal || lastBar.reversalSignal === 'CRITICAL_SELL';
@@ -113,6 +114,37 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             </div>
           )}
         </div>
+
+        {/* 統一交易員信號：唯一權威執行口徑，直接讀 90/10 sleeve readout */}
+        {sleeveReadout && (
+          <div className="text-xs text-slate-100 bg-emerald-950/50 border border-emerald-600/50 p-2 rounded mb-2 leading-relaxed">
+            <div className="flex flex-wrap items-center gap-1.5 mb-1">
+              <span className="text-emerald-300 font-bold">【統一交易員信號・90/10執行】</span>
+              <span className="text-slate-400 text-[10.5px]">{sleeveReadout.date} 收市後狀態</span>
+            </div>
+            <div>
+              90%長期核心：方向{sleeveReadout.directionUp ? '🟢向上' : '🔴向下'}｜目標{sleeveReadout.coreInMarket ? '在場' : '空倉'}｜實際持股 {sleeveReadout.coreHoldingShares.toLocaleString()} 股
+              {sleeveReadout.coreInMarket && sleeveReadout.coreHoldingShares === 0
+                ? '（待次日開盤買入）'
+                : !sleeveReadout.coreInMarket && sleeveReadout.coreHoldingShares > 0
+                ? '（待次日開盤沽出）'
+                : ''}
+              ｜沽出層{sleeveReadout.sellLayer.status === 'FLAT'
+                ? '核心目標空倉'
+                : sleeveReadout.sellLayer.status === 'IDLE'
+                ? '未武裝'
+                : sleeveReadout.sellLayer.status === 'CONFIRMED_GATED'
+                ? '已確認但趨勢閘未過，唔沽'
+                : '已確認＋趨勢閘通過，奇點沽出觸發即全出'}
+            </div>
+            <div>
+              10%做T：{sleeveReadout.tMode === 'T' ? '做T模式' : '反彈模式'}｜實際持股 {sleeveReadout.tHoldingShares.toLocaleString()} 股
+            </div>
+            <div className="mt-1 text-[10.5px] text-slate-400">
+              交易員只跟上面一套執行；經典版、圖表模型、QQP、共振、Fourier、展示TFDR只作參考／舊版對照，唔再出買賣指令。
+            </div>
+          </div>
+        )}
 
         {/* 明確的操作指令與 TFDR 逃頂/抄底參考價（同步左側專家分析大腦結論） */}
         <div className="text-xs text-slate-200 bg-slate-800/60 p-2 rounded mb-2 leading-relaxed">
