@@ -176,7 +176,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                 [
                   ['方向・均線', sleeveReadout.pillars.ma],
                   ['方向・奇點', sleeveReadout.pillars.singularity],
-                  ['參考・月季趨勢中線', sleeveReadout.pillars.mq50],
+                  ['參考・月季箱體50', sleeveReadout.pillars.mq50],
                   ['參考・月HA', sleeveReadout.pillars.mHa]
                 ] as [string, number][]
               ).map(([name, v]) => (
