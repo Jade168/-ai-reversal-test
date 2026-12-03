@@ -117,9 +117,10 @@ return Date.now() - firstMs <= 366 * 86400 * 1000;
  */
 function validateNewBars(bars, existing) {
 const shortHistory = isYoungSeries(bars);
-if (!bars.every((b) => b.o > 0 && b.h > 0 && b.l > 0 && b.c > 0 && Number.isFinite(b.c))) {
-return { reject: '有非正數/無效價', shortHistory };
+if (!bars.every((b) => [b.o,b.h,b.l,b.c].every(Number.isFinite) && b.o > 0 && b.h > 0 && b.l > 0 && b.c > 0 && b.h >= Math.max(b.o,b.c) && b.l <= Math.min(b.o,b.c))) {
+return { reject: '有非正數/無效或結構唔合理OHLC', shortHistory };
 }
+if (new Set(bars.map((b) => b.date)).size !== bars.length) return { reject: '有重複日期', shortHistory };
 const lastBarDate = bars[bars.length - 1].date;
 if (!existing) {
 if (bars.length >= 200) return { reject: null, shortHistory };
