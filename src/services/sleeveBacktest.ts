@@ -203,7 +203,11 @@ function simTSleeveMA(
   qdbSell: boolean[] | null = null,
   // NKURT20 kurtosis T leg (2026-12-04 round6): after engine/AT/BK/GSPT/QDB,
   // exit TP+18% > engine/direction > max90.
-  nkurtBuy: boolean[] | null = null
+  nkurtBuy: boolean[] | null = null,
+  // T-leg giveback exit (2026-12-04 round8, only 10% T): conf legs gain>=50%
+  // then close falls >=50% from peak within 90 bars -> sell all same close,
+  // same leg cannot rebuy for 90 bars.
+  tGivebackExit = false
 ): SleeveSimResult {
   const n = bars.length;
   let cash = initial;
@@ -212,6 +216,7 @@ function simTSleeveMA(
   let buyIdx = -1;
   let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; signalIdx: number } | null = null;
   let openBuy: Exec | null = null;
+  let gbPeak = 0, gbPeakIdx = -1, gbBuyIdx = -999, gbCooldownUntil = -1, gbCooldownSignal = '';
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
   // Per-leg exit registry: each conf leg declares buy array, signal, own sell array,
@@ -255,6 +260,19 @@ function simTSleeveMA(
     const close = bars[i].c;
     if (shares > 0 && posMode) {
       let tpHandled = false;
+      if (tGivebackExit && openBuy != null && buyIdx >= 0) {
+        if (gbBuyIdx !== buyIdx) { gbBuyIdx = buyIdx; gbPeak = openBuy.price; gbPeakIdx = buyIdx; }
+        if (close > gbPeak) { gbPeak = close; gbPeakIdx = i; }
+        const sig = openBuy.signal ?? '';
+        if (sig.startsWith('CONF_') && i > buyIdx && gbPeak / openBuy.price - 1 >= 0.5 &&
+          close <= gbPeak * 0.5 && i - gbPeakIdx <= 90) {
+          cash += shares * close * (1 - FEE);
+          trades.push({ idx: i, signalIdx: i, execKind: 'same-close', date: bars[i].date, side: 'SELL', price: close, shares, signal: 'GB_T_EXIT', mode: posMode ?? 'T' });
+          gbCooldownUntil = i + 90; gbCooldownSignal = sig;
+          shares = 0; posMode = null; buyIdx = -1; openBuy = null; tpHandled = true;
+          equity[i] = cash;
+        }
+      }
       // Per-leg own exit: AT sell/max60 or BK max90, whichever leg opened the position.
       const openLeg = openBuy != null ? confLegs.find(leg => leg.signal !== '' && leg.signal === openBuy!.signal && (leg.maxHold > 0 || leg.sellArr != null)) : undefined;
       if (!tpHandled && openLeg && buyIdx >= 0 && i > buyIdx) {
@@ -282,6 +300,7 @@ function simTSleeveMA(
     } else if (shares === 0) {
       // Same-day close buy when enabled; otherwise pending next-open buy.
       const fillBuyNow = (signal: string, mode: 'T' | 'REB'): boolean => {
+        if (tGivebackExit && signal === gbCooldownSignal && i <= gbCooldownUntil) return true;
         if (!sameDayCloseBuy) return false;
         const sh = Math.floor(cash / (close * (1 + FEE)));
         if (sh <= 0) return true; // 錢唔夠買一股，視為已處理，唔再 pending
@@ -1530,6 +1549,7 @@ const REASON_LABELS: Record<string, string> = {
   CONF_NKURT20: '峰度腿買入（20棒回報超額峰度>5＋日TFDR≤65＋非S4＋收市>MA200）',
   NKURT_TP18: '峰度腿止賺沽出（+18%）',
   NKURT_MAX90: '峰度腿到期沽出（最長90棒）',
+  GB_T_EXIT: '做T回吐出場（曾升≥50%後由近90棒峰值跌一半全沽，同一腿90棒內唔再買）',
   WT_EARLY_IN: '核心提前半倉（WaveTrend超賣WT1<-60＋量比≥1＋月TFDR≤60）',
   WT_EARLY_OUT: '核心提前半倉交返（WT1>60／滿90棒／鎖定）',
   IDNR_EARLY_IN: '核心提前半倉（ID/NR4窄幅突破＋非S4＋收市>MA50）',
@@ -1572,7 +1592,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean; bopCoreHalf?: boolean; ndurCoreHalf?: boolean; ppoCoreHalf?: boolean; gbCoreProtect?: boolean; guppyCoreHalf?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean; bopCoreHalf?: boolean; ndurCoreHalf?: boolean; ppoCoreHalf?: boolean; gbCoreProtect?: boolean; guppyCoreHalf?: boolean; tGivebackExit?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1780,7 +1800,8 @@ export function runSleeveBacktest(
     opts.gsptD70 === true ? gsptD70BuyArray(bars) : null,
     opts.qdbTp15 === true ? qdbArrays(bars, overlaysByIdx).buy : null,
     opts.qdbTp15 === true ? qdbArrays(bars, overlaysByIdx).sell : null,
-    opts.nkurtT === true ? nkurtBuyArray(bars, overlaysByIdx, verdictsByIdx) : null
+    opts.nkurtT === true ? nkurtBuyArray(bars, overlaysByIdx, verdictsByIdx) : null,
+    opts.tGivebackExit === true
   );
   const comb = bars.map((_, i) => core.equity[i] + tSleeve.equity[i]);
 
