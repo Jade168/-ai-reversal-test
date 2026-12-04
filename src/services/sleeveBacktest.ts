@@ -1191,9 +1191,9 @@ function skewCoreOverlay(
 // 包含合併→分型封口確認→筆端點（頂底交替、同類取極值、合併K間隔>=3），串流確認防未來函數。
 // 買入：底抬高(hlBot) 或 頂底遞進(segUp)；守門收市>MA200、日TFDR<=70、唔喺lock、疊齊核心空倉->0.5。
 // 交返：核心接管／滿90棒／入lock。
-// CHAN/BOP/NDUR/PPO提前frac條件版（第10輪）：週TFDR<=60嗰棒0.75，否則0.65。
+// CHAN/BOP/NDUR/PPO提前frac條件版（第10輪）：週TFDR<=60嗰棒0.8，否則0.65（第11輪hi加大）。
 function new4Frac(overlaysByIdx: (OverlayPoint | null)[], i: number, cond: boolean): number {
-  return cond && (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.75 : 0.65;
+  return cond && (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.8 : 0.65;
 }
 function chanCoreOverlay(
   bars: SleeveBar[],
