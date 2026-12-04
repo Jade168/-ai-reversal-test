@@ -191,7 +191,10 @@ function simTSleeveMA(
   confBuy2: boolean[] | null = null,
   confSignal2 = '',
   confSell2MaxHold = 0,
-  confSell2EngineExit = true
+  confSell2EngineExit = true,
+  // GSPT d70 refined oversold leg (2026-12-04): entry after engine/AT/BK,
+  // engine/direction exit only after min hold 7 bars, max hold 90 bars.
+  gsptBuy: boolean[] | null = null
 ): SleeveSimResult {
   const n = bars.length;
   let cash = initial;
@@ -205,8 +208,9 @@ function simTSleeveMA(
   // Per-leg exit registry: each conf leg declares buy array, signal, own sell array,
   // max hold, and whether engine exits apply. Production: AT sell+max60; BK max90.
   const confLegs = [
-    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, engineExit: !(confSellMaxHold > 0), sellLabel: 'AT_SELL', maxLabel: 'AT_MAX', enabled: confMode !== 'off' },
-    { buyArr: confBuy2, signal: confSignal2, sellArr: null, maxHold: confSell2MaxHold, engineExit: confSell2EngineExit, sellLabel: '', maxLabel: 'BK_MAX', enabled: confSignal2 !== '' },
+    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, minHold: 0, engineExit: !(confSellMaxHold > 0), sellLabel: 'AT_SELL', maxLabel: 'AT_MAX', enabled: confMode !== 'off' },
+    { buyArr: confBuy2, signal: confSignal2, sellArr: null, maxHold: confSell2MaxHold, minHold: 0, engineExit: confSell2EngineExit, sellLabel: '', maxLabel: 'BK_MAX', enabled: confSignal2 !== '' },
+    { buyArr: gsptBuy, signal: 'CONF_GSPTD70', sellArr: null, maxHold: 90, minHold: 7, engineExit: true, sellLabel: '', maxLabel: 'GSPT_MAX', enabled: gsptBuy != null },
   ];
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
   const SELL_SIGNALS_T = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR', 'WEEKLY_BREAK_TRIM']);
@@ -253,7 +257,8 @@ function simTSleeveMA(
         if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellLegNow(close, openLeg.sellLabel); tpHandled = true; }
         else if (openLeg.maxHold > 0 && i - buyIdx >= openLeg.maxHold) { sellLegNow(close, openLeg.maxLabel + openLeg.maxHold); tpHandled = true; }
       }
-      if (!tpHandled && !(openLeg && !openLeg.engineExit)) {
+      // Engine/direction exit, unless the open leg forbids it or its min hold (GSPT: 7 bars) is not yet met.
+      if (!tpHandled && !(openLeg && !openLeg.engineExit) && !(openLeg && openLeg.minHold > 0 && buyIdx >= 0 && i - buyIdx < openLeg.minHold)) {
       if (posMode === 'REB') {
         if (up[i]) pending = { side: 'SELL', signal: 'DIR_FLIP_UP', mode: 'REB', signalIdx: i };
         else if (v && SELL_SIGNALS_REB.has(v.signal)) pending = { side: 'SELL', signal: v.signal, mode: 'REB', signalIdx: i };
@@ -674,6 +679,50 @@ function buildMachine(
   return { frac, reasons, triggers, mode, sellExecIdx };
 }
 
+// ── GSPT 超賣提煉 d70（2026-12-04 驗證入生產，公式照研究腳本原文）────────────
+// X_1=(HHV(H,21)-C)/(HHV(H,21)-LLV(L,21))*100-10
+// X_2=(C-LLV(L,21))/(HHV(H,21)-LLV(L,21))*100
+// X_3=SMA(X_2,13,8); X_4=CEILING(SMA(X_3,13,8)); X_5=SMA(X_1,21,8)
+// EDF1=SMA(MAX(C-REF(C,2),0),7,1)/SMA(ABS(C-REF(C,2)),7,1)*100
+// 買入狀態：X_4-X_5 < -70 且 EDF1 < 8（SMA 為通達信口徑，首值播種）
+function gsptD70BuyArray(bars: SleeveBar[]): boolean[] {
+  const n = bars.length;
+  const smaTdx = (x: number[], period: number, m: number): number[] => {
+    const out = new Array(n).fill(NaN);
+    let prev = NaN;
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(x[i])) continue;
+      prev = Number.isFinite(prev) ? (m * x[i] + (period - m) * prev) / period : x[i];
+      out[i] = prev;
+    }
+    return out;
+  };
+  const x1 = new Array(n).fill(0);
+  const x2 = new Array(n).fill(50);
+  for (let i = 0; i < n; i++) {
+    let hi = -Infinity;
+    let lo = Infinity;
+    for (let j = Math.max(0, i - 20); j <= i; j++) {
+      if (bars[j].h > hi) hi = bars[j].h;
+      if (bars[j].l < lo) lo = bars[j].l;
+    }
+    if (hi > lo) {
+      x1[i] = ((hi - bars[i].c) / (hi - lo)) * 100 - 10;
+      x2[i] = ((bars[i].c - lo) / (hi - lo)) * 100;
+    }
+  }
+  const x3 = smaTdx(x2, 13, 8);
+  const x4 = smaTdx(x3, 13, 8).map(v => Math.ceil(v));
+  const x5 = smaTdx(x1, 21, 8);
+  const diff2 = bars.map((b, i) => (i < 2 ? 0 : b.c - bars[i - 2].c));
+  const edfUp = smaTdx(diff2.map(v => Math.max(v, 0)), 7, 1);
+  const edfAbs = smaTdx(diff2.map(v => Math.abs(v)), 7, 1);
+  return bars.map((_, i) => {
+    const edf1 = edfAbs[i] > 0 ? (edfUp[i] / edfAbs[i]) * 100 : 50;
+    return x4[i] - x5[i] < -70 && edf1 < 8;
+  });
+}
+
 // ── 原因白話 ────────────────────────────────────────────────────────────────
 const REASON_LABELS: Record<string, string> = {
   V2_IN: '核心入場（V2 方向向上：奇點狀態或月均線）',
@@ -692,7 +741,9 @@ const REASON_LABELS: Record<string, string> = {
   CONF_BK70CROSSNOVCP: 'BK 腿買入（BK70 上穿・noVCP）',
   AT_SELL: 'AT 腿沽出（AlphaTrend 止蝕線）',
   AT_MAX60: 'AT 腿到期沽出（最長60棒）',
-  BK_MAX90: 'BK 腿到期沽出（最長90棒）'
+  BK_MAX90: 'BK 腿到期沽出（最長90棒）',
+  CONF_GSPTD70: 'GSPT腿買入（超賣提煉d70：X4-X5<-70且EDF1<8）',
+  GSPT_MAX90: 'GSPT腿到期沽出（最長90棒）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
@@ -714,7 +765,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90' } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -861,6 +912,7 @@ export function runSleeveBacktest(
     confSignal2,
     confSell2MaxHold,
     confSell2EngineExit,
+    opts.gsptD70 === true ? gsptD70BuyArray(bars) : null,
   );
   const comb = bars.map((_, i) => core.equity[i] + tSleeve.equity[i]);
 
@@ -952,6 +1004,8 @@ export function runSleeveBacktest(
         ? 'AT沽出線或最長60棒'
         : tSleeve.openBuy.signal === 'CONF_BK70CROSSNOVCP'
         ? '最長90棒'
+        : tSleeve.openBuy.signal === 'CONF_GSPTD70'
+        ? 'GSPT腿：最短持有7棒後方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出'
         : '方向翻轉或引擎沽出訊號，次日開盤全沽'
     } : null,
     maValue: maVals[li],
