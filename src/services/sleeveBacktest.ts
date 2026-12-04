@@ -1040,7 +1040,8 @@ function ergCoreOverlay(
   baseFrac: number[],
   baseReasons: (string | null)[],
   machineReasons: (string | null)[],
-  m10Values: (number | null)[]
+  m10Values: (number | null)[],
+  overlaysByIdx: (OverlayPoint | null)[]
 ): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
   const n = bars.length;
   const ema = (x: number[], period: number): number[] => {
@@ -1100,13 +1101,13 @@ function ergCoreOverlay(
         reasons[i] = 'ERG_EARLY_OUT';
         continue;
       }
-      frac[i] = 0.65;
+      frac[i] = (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.75 : 0.65;
       early[i] = true;
       continue;
     }
     if (buy[i] && !lock[i]) {
       entryIdx = i;
-      frac[i] = 0.65;
+      frac[i] = (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.75 : 0.65;
       reasons[i] = 'ERG_EARLY_IN';
       early[i] = true;
     } else {
@@ -1826,7 +1827,8 @@ export function runSleeveBacktest(
         uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac,
         uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons,
         machine.reasons,
-        maVals
+        maVals,
+        overlaysByIdx
       )
     : null;
   const skewOverlay = opts.skewCoreHalf === true
