@@ -218,6 +218,14 @@ function simTSleeveMA(
   let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; signalIdx: number } | null = null;
   let openBuy: Exec | null = null;
   let gbPeak = 0, gbPeakIdx = -1, gbBuyIdx = -999, gbCooldownUntil = -1, gbCooldownSignal = '';
+  // BK entry gate + REB underwater exit (2026-12-05, 10% T BK leg only):
+  // entry only if close <= last profitable BK sell price x1.11 (profit = sell
+  // price > entry price, fees ignored; last sell tracked across every T sell
+  // path, no expiry/cooldown; blocked BK lets later legs buy the same bar).
+  // Exit: BK bought in REB mode, held >=38 bars, close <= entry x0.81,
+  // close-peak gain since entry <=5.5%, marketState not S4 -> sell all same close.
+  let lastSellIdx = -99999, lastSellPrice = 0, lastSellSignal = '', lastSellProfit = false;
+  let bkPeak = 0, bkPeakBuyIdx = -999;
   const equity: number[] = new Array(n);
   const trades: Exec[] = [];
   // Per-leg exit registry: each conf leg declares buy array, signal, own sell array,
@@ -247,6 +255,8 @@ function simTSleeveMA(
         }
       } else if (pending.side === 'SELL' && shares > 0) {
         cash += shares * o * (1 - FEE);
+        lastSellIdx = i; lastSellPrice = o; lastSellSignal = openBuy?.signal ?? '';
+        lastSellProfit = openBuy != null && o > openBuy.price;
         const sell: Exec = { idx: i, signalIdx: pending.signalIdx, execKind: 'next-open', date: bars[i].date, side: 'SELL', price: o, shares, signal: pending.signal, mode: posMode ?? 'T' };
         trades.push(sell);
         shares = 0;
@@ -261,6 +271,11 @@ function simTSleeveMA(
     const close = bars[i].c;
     if (shares > 0 && posMode) {
       let tpHandled = false;
+      // Close-peak since entry (starts at entry price) for the BK REB underwater exit.
+      if (openBuy != null && buyIdx >= 0) {
+        if (bkPeakBuyIdx !== buyIdx) { bkPeakBuyIdx = buyIdx; bkPeak = openBuy.price; }
+        if (close > bkPeak) bkPeak = close;
+      }
       if (tGivebackExit && openBuy != null && buyIdx >= 0) {
         if (gbBuyIdx !== buyIdx) { gbBuyIdx = buyIdx; gbPeak = openBuy.price; gbPeakIdx = buyIdx; }
         if (close > gbPeak) { gbPeak = close; gbPeakIdx = i; }
@@ -270,15 +285,32 @@ function simTSleeveMA(
           cash += shares * close * (1 - FEE);
           trades.push({ idx: i, signalIdx: i, execKind: 'same-close', date: bars[i].date, side: 'SELL', price: close, shares, signal: 'GB_T_EXIT', mode: posMode ?? 'T' });
           gbCooldownUntil = i + 90; gbCooldownSignal = sig;
+          lastSellIdx = i; lastSellPrice = close; lastSellSignal = sig;
+          lastSellProfit = close > openBuy.price;
           shares = 0; posMode = null; buyIdx = -1; openBuy = null; tpHandled = true;
           equity[i] = cash;
         }
+      }
+      // BK REB underwater exit: REB-mode BK held >=38 bars, down >=19%, peak
+      // gain <=5.5%, not S4 -> sell all same close (before BK_MAX90).
+      if (!tpHandled && openBuy != null && buyIdx >= 0 && i > buyIdx &&
+        openBuy.signal === 'CONF_BK70CROSSNOVCP' && openBuy.mode === 'REB' &&
+        i - buyIdx >= 38 && close <= openBuy.price * (1 - 0.19) &&
+        bkPeak / openBuy.price - 1 <= 0.055 && v?.marketState !== 'S4') {
+        cash += shares * close * (1 - FEE);
+        trades.push({ idx: i, signalIdx: i, execKind: 'same-close', date: bars[i].date, side: 'SELL', price: close, shares, signal: 'BK_UW', mode: posMode ?? 'T' });
+        lastSellIdx = i; lastSellPrice = close; lastSellSignal = openBuy.signal;
+        lastSellProfit = close > openBuy.price;
+        shares = 0; posMode = null; buyIdx = -1; openBuy = null; tpHandled = true;
+        equity[i] = cash;
       }
       // Per-leg own exit: AT sell/max60 or BK max90, whichever leg opened the position.
       const openLeg = openBuy != null ? confLegs.find(leg => leg.signal !== '' && leg.signal === openBuy!.signal && (leg.maxHold > 0 || leg.sellArr != null)) : undefined;
       if (!tpHandled && openLeg && buyIdx >= 0 && i > buyIdx) {
         const sellLegNow = (price: number, signal: string) => {
           const qty = shares;
+          lastSellIdx = i; lastSellPrice = price; lastSellSignal = openBuy?.signal ?? '';
+          lastSellProfit = openBuy != null && price > openBuy.price;
           cash += qty * price * (1 - FEE);
           trades.push({ idx: i, signalIdx: i, execKind: 'same-close', date: bars[i].date, side: 'SELL', price, shares: qty, signal, mode: posMode ?? 'T' });
           shares = 0; posMode = null; buyIdx = -1; openBuy = null;
@@ -302,6 +334,11 @@ function simTSleeveMA(
       // Same-day close buy when enabled; otherwise pending next-open buy.
       const fillBuyNow = (signal: string, mode: 'T' | 'REB'): boolean => {
         if (tGivebackExit && signal === gbCooldownSignal && i <= gbCooldownUntil) return true;
+        // BK entry gate: after a profitable BK sell, BK may only re-enter at
+        // close <= that sell price x1.11; blocked = handled, later legs may buy.
+        if (signal === 'CONF_BK70CROSSNOVCP' && lastSellPrice > 0 &&
+          lastSellSignal === 'CONF_BK70CROSSNOVCP' && lastSellProfit &&
+          i - lastSellIdx <= 99999 && close > lastSellPrice * 1.11) return true;
         if (!sameDayCloseBuy) return false;
         const sh = Math.floor(cash / (close * (1 + FEE)));
         if (sh <= 0) return true; // 錢唔夠買一股，視為已處理，唔再 pending
@@ -1719,10 +1756,11 @@ const REASON_LABELS: Record<string, string> = {
   DIR_FLIP_UP: '反彈出場（方向翻上）',
   DIR_FLIP_DOWN: '出場（方向翻下）',
   CONF_ATRSIBUYA: 'AT 腿買入（AlphaTrend＋RSI A版）',
-  CONF_BK70CROSSNOVCP: 'BK 腿買入（BK70 上穿・noVCP）',
+  CONF_BK70CROSSNOVCP: 'BK 腿買入（BK70 上穿・noVCP；入場閘：上次盈利BK沽價×1.11以內先准入）',
   AT_SELL: 'AT 腿沽出（AlphaTrend 止蝕線）',
   AT_MAX60: 'AT 腿到期沽出（最長60棒）',
   BK_MAX90: 'BK 腿到期沽出（最長90棒）',
+  BK_UW: 'BK腿REB underwater出場（REB模式買入、持有≥38棒、蝕≥19%、期間收市峰值升幅≤5.5%、當日非S4，同日收市全沽）',
   CONF_GSPTD70: 'GSPT腿買入（超賣提煉d70：X4-X5<-70且EDF1<8）',
   GSPT_MAX90: 'GSPT腿到期沽出（最長90棒）',
   CONF_QDBD48: '低吸腿買入（錢袋提煉qdB：買1＋13棒內大升＋dTFDR≤48）',
@@ -2131,7 +2169,7 @@ export function runSleeveBacktest(
       exitRule: tSleeve.openBuy.signal === 'CONF_ATRSIBUYA'
         ? 'AT沽出線或最長60棒（同日收市）；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先'
         : tSleeve.openBuy.signal === 'CONF_BK70CROSSNOVCP'
-        ? '最長90棒到期沽出（同日收市，無價格止蝕）；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先'
+        ? '最長90棒到期沽出（同日收市）；REB模式買入另有underwater出場（持有≥38棒、蝕≥19%、期間收市峰值升幅≤5.5%、當日非S4，同日收市全沽）；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先；再入場受BK入場閘限（上次盈利BK沽價×1.11以內）'
         : tSleeve.openBuy.signal === 'CONF_GSPTD70'
         ? 'GSPT腿：最短持有7棒後方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先'
         : tSleeve.openBuy.signal === 'CONF_QDBD48'
