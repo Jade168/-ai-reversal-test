@@ -1265,13 +1265,13 @@ function chanCoreOverlay(
         reasons[i] = 'CHAN_EARLY_OUT';
         continue;
       }
-      frac[i] = 0.5;
+      frac[i] = 0.65;
       early[i] = true;
       continue;
     }
     if (buy[i] && !lock[i]) {
       entryIdx = i;
-      frac[i] = 0.5;
+      frac[i] = 0.65;
       reasons[i] = 'CHAN_EARLY_IN';
       early[i] = true;
     } else {
@@ -1328,10 +1328,10 @@ function bopCoreOverlay(
       if (bop[i] > 0.15 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'BOP_EARLY_OUT'; continue;
       }
-      frac[i] = 0.5; early[i] = true; continue;
+      frac[i] = 0.65; early[i] = true; continue;
     }
     if (buy[i] && !lock[i]) {
-      entryIdx = i; frac[i] = 0.5; reasons[i] = 'BOP_EARLY_IN'; early[i] = true;
+      entryIdx = i; frac[i] = 0.65; reasons[i] = 'BOP_EARLY_IN'; early[i] = true;
     } else frac[i] = 0;
   }
   return { frac, reasons, early };
@@ -1377,10 +1377,10 @@ function ndurCoreOverlay(
       if (ndur[i] > -30 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'NDUR_EARLY_OUT'; continue;
       }
-      frac[i] = 0.5; early[i] = true; continue;
+      frac[i] = 0.65; early[i] = true; continue;
     }
     if (buy[i] && !lock[i]) {
-      entryIdx = i; frac[i] = 0.5; reasons[i] = 'NDUR_EARLY_IN'; early[i] = true;
+      entryIdx = i; frac[i] = 0.65; reasons[i] = 'NDUR_EARLY_IN'; early[i] = true;
     } else frac[i] = 0;
   }
   return { frac, reasons, early };
@@ -1420,9 +1420,9 @@ function ppoCoreOverlay(
       if (ppo[i] > 2 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'PPO_EARLY_OUT'; continue;
       }
-      frac[i] = 0.5; early[i] = true; continue;
+      frac[i] = 0.65; early[i] = true; continue;
     }
-    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = 0.5; reasons[i] = 'PPO_EARLY_IN'; early[i] = true; }
+    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = 0.65; reasons[i] = 'PPO_EARLY_IN'; early[i] = true; }
     else frac[i] = 0;
   }
   return { frac, reasons, early };
