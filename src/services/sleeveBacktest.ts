@@ -1173,13 +1173,13 @@ function skewCoreOverlay(
         reasons[i] = 'SKEW_EARLY_OUT';
         continue;
       }
-      frac[i] = (overlaysByIdx[i]?.dTfdr ?? 999) <= 60 ? 0.775 : 0.65;
+      frac[i] = (overlaysByIdx[i]?.dTfdr ?? 999) <= 60 ? 0.7875 : 0.65;
       early[i] = true;
       continue;
     }
     if (buy[i] && !lock[i]) {
       entryIdx = i;
-      frac[i] = (overlaysByIdx[i]?.dTfdr ?? 999) <= 60 ? 0.775 : 0.65;
+      frac[i] = (overlaysByIdx[i]?.dTfdr ?? 999) <= 60 ? 0.7875 : 0.65;
       reasons[i] = 'SKEW_EARLY_IN';
       early[i] = true;
     } else {
