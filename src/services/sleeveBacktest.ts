@@ -877,7 +877,7 @@ const REASON_LABELS: Record<string, string> = {
   QDB_TP15: '低吸腿止賺沽出（+15%）',
   QDB_SELL1: '低吸腿沽出（賣1）',
   QDB_MAX60: '低吸腿到期沽出（最長60棒）',
-  WT_EARLY_IN: '核心提前半倉買入（WaveTrend超賣WT1<-60＋量比≥1＋月TFDR≤60）',
+  WT_EARLY_IN: '核心提前半倉（WaveTrend超賣WT1<-60＋量比≥1＋月TFDR≤60）',
   WT_EARLY_OUT: '核心提前半倉交返（WT1>60／滿90棒／鎖定）'
 };
 function reasonLabel(code: string | null): string {
