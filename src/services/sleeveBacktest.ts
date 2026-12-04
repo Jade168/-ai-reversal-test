@@ -1195,7 +1195,7 @@ function skewCoreOverlay(
 // 交返：核心接管／滿90棒／入lock。
 // CHAN/BOP/NDUR/PPO提前frac條件版（第10輪）：週TFDR<=60嗰棒0.8，否則0.65（第11輪hi加大）。
 function new4Frac(overlaysByIdx: (OverlayPoint | null)[], i: number, cond: boolean): number {
-  return cond && (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.825 : 0.65;
+  return cond && (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.8375 : 0.65;
 }
 function chanCoreOverlay(
   bars: SleeveBar[],
