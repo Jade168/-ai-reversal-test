@@ -340,7 +340,7 @@ export const App: React.FC = () => {
       // 本地回測 T 袖總利潤 $5,021,310 → $54,475,359（+985%），逐隻 8/8 全贏原版，核心袖不變。
       // 舊版還原：將下面 opts 改返 {} 即可。
       try {
-        setSleeveResult(runSleeveBacktest(dailyKlinesForTfdr, fund, { sameDayCloseBuy: true, bullDipGate: 'vol085', confMode: 'atRsiBuy-A+bkNoVCP', bkExit: 'max90', gsptD70: true, qdbTp15: true, wtCoreHalf: true, idnrCoreHalf: true, uoCoreHalf: true, ergCoreHalf: true, skewCoreHalf: true }));
+        setSleeveResult(runSleeveBacktest(dailyKlinesForTfdr, fund, { sameDayCloseBuy: true, bullDipGate: 'vol085', confMode: 'atRsiBuy-A+bkNoVCP', bkExit: 'max90', gsptD70: true, qdbTp15: true, wtCoreHalf: true, idnrCoreHalf: true, uoCoreHalf: true, ergCoreHalf: true, skewCoreHalf: true, nkurtT: true }));
       } catch (sleeveErr) {
         console.warn('Sleeve backtest error:', sleeveErr);
         setSleeveResult(null);

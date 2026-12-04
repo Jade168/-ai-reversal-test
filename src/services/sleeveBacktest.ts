@@ -200,7 +200,10 @@ function simTSleeveMA(
   // LowBuy qdB-d48-TP15 refined leg (2026-12-04): after engine/AT/BK/GSPT,
   // exit TP+15% > sell1 > max60, no engine exit.
   qdbBuy: boolean[] | null = null,
-  qdbSell: boolean[] | null = null
+  qdbSell: boolean[] | null = null,
+  // NKURT20 kurtosis T leg (2026-12-04 round6): after engine/AT/BK/GSPT/QDB,
+  // exit TP+18% > engine/direction > max90.
+  nkurtBuy: boolean[] | null = null
 ): SleeveSimResult {
   const n = bars.length;
   let cash = initial;
@@ -218,6 +221,7 @@ function simTSleeveMA(
     { buyArr: confBuy2, signal: confSignal2, sellArr: null, maxHold: confSell2MaxHold, minHold: 0, engineExit: confSell2EngineExit, sellLabel: '', maxLabel: 'BK_MAX', tpPct: 0, tpLabel: '', enabled: confSignal2 !== '' },
     { buyArr: gsptBuy, signal: 'CONF_GSPTD70', sellArr: null, maxHold: 90, minHold: 7, engineExit: true, sellLabel: '', maxLabel: 'GSPT_MAX', tpPct: 0, tpLabel: '', enabled: gsptBuy != null },
     { buyArr: qdbBuy, signal: 'CONF_QDBD48', sellArr: qdbSell, maxHold: 60, minHold: 0, engineExit: false, sellLabel: 'QDB_SELL1', maxLabel: 'QDB_MAX', tpPct: 0.15, tpLabel: 'QDB_TP15', enabled: qdbBuy != null },
+    { buyArr: nkurtBuy, signal: 'CONF_NKURT20', sellArr: null, maxHold: 90, minHold: 0, engineExit: true, sellLabel: '', maxLabel: 'NKURT_MAX', tpPct: 0.18, tpLabel: 'NKURT_TP18', enabled: nkurtBuy != null },
   ];
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
   const SELL_SIGNALS_T = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR', 'WEEKLY_BREAK_TRIM']);
@@ -786,6 +790,31 @@ function qdbArrays(bars: SleeveBar[], overlaysByIdx: (OverlayPoint | null)[]): {
 }
 
 
+// ── NKURT20 回報超額峰度做T腿（2026-12-04 第6輪提煉入生產）──────────────────
+// 20棒日回報超額峰度>5（warmup25）且dTfdr<=65、非S4、收市>MA200
+function nkurtBuyArray(bars: SleeveBar[], overlaysByIdx: (OverlayPoint | null)[], verdictsByIdx: (PuzzleVerdict | null)[]): boolean[] {
+  const n = bars.length;
+  const rets = bars.map((b, i) => (i === 0 ? 0 : b.c / bars[i - 1].c - 1));
+  const ma200 = bars.map((_, i) => {
+    if (i < 199) return NaN;
+    let s = 0;
+    for (let j = i - 199; j <= i; j++) s += bars[j].c;
+    return s / 200;
+  });
+  return bars.map((b, i) => {
+    if (i < 25) return false;
+    const w = rets.slice(i - 19, i + 1);
+    const m = w.reduce((a, x) => a + x, 0) / 20;
+    const m2 = w.reduce((a, x) => a + (x - m) ** 2, 0) / 20;
+    const m4 = w.reduce((a, x) => a + (x - m) ** 4, 0) / 20;
+    const kurt = m2 > 0 ? m4 / (m2 * m2) - 3 : NaN;
+    return kurt > 5
+      && overlaysByIdx[i] != null && overlaysByIdx[i]!.dTfdr <= 65
+      && verdictsByIdx[i]?.marketState !== 'S4'
+      && Number.isFinite(ma200[i]) && b.c > ma200[i];
+  });
+}
+
 // ── WaveTrend核心提前半倉（2026-12-04 外部指標提煉入生產）──────────────────
 // WT1: AP=(H+L+C)/3, ESA=EMA(AP,10), D=EMA(|AP-ESA|,10), CI=(AP-ESA)/(0.015D), WT1=EMA(CI,21)
 // 機器frac=0且唔喺lockout、WT1<-60、量比20缺失或>=1.0、mTfdr<=60 → 核心目標0.5
@@ -1164,6 +1193,9 @@ const REASON_LABELS: Record<string, string> = {
   QDB_TP15: '低吸腿止賺沽出（+15%）',
   QDB_SELL1: '低吸腿沽出（賣1）',
   QDB_MAX60: '低吸腿到期沽出（最長60棒）',
+  CONF_NKURT20: '峰度腿買入（20棒回報超額峰度>5＋日TFDR≤65＋非S4＋收市>MA200）',
+  NKURT_TP18: '峰度腿止賺沽出（+18%）',
+  NKURT_MAX90: '峰度腿到期沽出（最長90棒）',
   WT_EARLY_IN: '核心提前半倉（WaveTrend超賣WT1<-60＋量比≥1＋月TFDR≤60）',
   WT_EARLY_OUT: '核心提前半倉交返（WT1>60／滿90棒／鎖定）',
   IDNR_EARLY_IN: '核心提前半倉（ID/NR4窄幅突破＋非S4＋收市>MA50）',
@@ -1195,7 +1227,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1379,6 +1411,7 @@ export function runSleeveBacktest(
     opts.gsptD70 === true ? gsptD70BuyArray(bars) : null,
     opts.qdbTp15 === true ? qdbArrays(bars, overlaysByIdx).buy : null,
     opts.qdbTp15 === true ? qdbArrays(bars, overlaysByIdx).sell : null,
+    opts.nkurtT === true ? nkurtBuyArray(bars, overlaysByIdx, verdictsByIdx) : null
   );
   const comb = bars.map((_, i) => core.equity[i] + tSleeve.equity[i]);
 
@@ -1487,6 +1520,8 @@ export function runSleeveBacktest(
         ? 'GSPT腿：最短持有7棒後方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出'
         : tSleeve.openBuy.signal === 'CONF_QDBD48'
         ? '低吸腿：止賺+15%／賣1／最長60棒到期沽出（同日收市）'
+        : tSleeve.openBuy.signal === 'CONF_NKURT20'
+        ? '峰度腿：止賺+18%（同日收市），或方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出'
         : '方向翻轉或引擎沽出訊號，次日開盤全沽'
     } : null,
     maValue: maVals[li],
