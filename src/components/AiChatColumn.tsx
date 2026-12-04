@@ -47,11 +47,11 @@ export const AiChatColumn: React.FC<AiChatColumnProps> = ({
   };
 
   const signalLabelMap: Record<PuzzleState['signal'], string> = {
-    GOLDEN_BUY: `經典舊對照・買入至${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
-    BULL_DIP_BUY: `經典舊對照・牛市回踩補滿${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%`,
-    PARTIAL_PROFIT: `經典舊對照・減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
+    GOLDEN_BUY: `經典舊對照・買入至${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%（唔執行）`,
+    BULL_DIP_BUY: `經典舊對照・牛市回踩補滿${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%（唔執行）`,
+    PARTIAL_PROFIT: `經典舊對照・減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉（唔執行）`,
     FULL_CLEAR: '經典舊對照・清倉禁買（唔執行）',
-    WEEKLY_BREAK_TRIM: `經典舊對照・週線突變減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉`,
+    WEEKLY_BREAK_TRIM: `經典舊對照・週線突變減倉${Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%留${100-Math.round((latestPuzzle?.positionSizingHint ?? 0) * 100)}%底倉（唔執行）`,
     SHORT_ENTRY: '經典舊對照・35%輕倉沽空（唔執行）',
     COVER_SHORT: '經典舊對照・100%平空（唔執行）',
     HOLD: latestPuzzle?.timeSpacePrompt?.trendBannerLabel ?? 'HOLD'
