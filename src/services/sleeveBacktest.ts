@@ -1195,7 +1195,7 @@ function skewCoreOverlay(
 // 交返：核心接管／滿90棒／入lock。
 // CHAN/BOP/NDUR/PPO提前frac條件版（第10輪）：週TFDR<=60嗰棒0.8，否則0.65（第11輪hi加大）。
 function new4Frac(overlaysByIdx: (OverlayPoint | null)[], i: number, cond: boolean): number {
-  return cond && (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.8 : 0.65;
+  return cond && (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.825 : 0.65;
 }
 function chanCoreOverlay(
   bars: SleeveBar[],
@@ -1638,9 +1638,9 @@ function kratioCoreOverlay(
       if (kr[i] < 0 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'KRATIO_EARLY_OUT'; continue;
       }
-      frac[i] = 0.7; early[i] = true; continue;
+      frac[i] = 0.75; early[i] = true; continue;
     }
-    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = 0.7; reasons[i] = 'KRATIO_EARLY_IN'; early[i] = true; }
+    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = 0.75; reasons[i] = 'KRATIO_EARLY_IN'; early[i] = true; }
     else frac[i] = 0;
   }
   return { frac, reasons, early };
