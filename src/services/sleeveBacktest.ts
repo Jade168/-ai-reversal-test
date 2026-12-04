@@ -1168,6 +1168,119 @@ function skewCoreOverlay(
   return { frac, reasons, early };
 }
 
+// ── 纏論零件核心提前半倉（2026-12-04 第6輪 chan.py 拆解提煉，只改90%核心）──
+// 包含合併→分型封口確認→筆端點（頂底交替、同類取極值、合併K間隔>=3），串流確認防未來函數。
+// 買入：底抬高(hlBot) 或 頂底遞進(segUp)；守門收市>MA200、日TFDR<=70、唔喺lock、疊齊核心空倉->0.5。
+// 交返：核心接管／滿90棒／入lock。
+function chanCoreOverlay(
+  bars: SleeveBar[],
+  baseFrac: number[],
+  baseReasons: (string | null)[],
+  machineReasons: (string | null)[],
+  overlaysByIdx: (OverlayPoint | null)[]
+): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
+  const n = bars.length;
+  const signal = new Array(n).fill(false);
+  interface MB { h: number; l: number; first: number; last: number }
+  interface Endp { type: 'top' | 'bot'; price: number; mergedIdx: number }
+  const merged: MB[] = [];
+  const endps: Endp[] = [];
+  const onEndpoint = (e: Endp, confirmIdx: number) => {
+    const bots = endps.filter(x => x.type === 'bot');
+    const tops = endps.filter(x => x.type === 'top');
+    if (e.type === 'bot') {
+      const prevBot = bots[bots.length - 2];
+      if (prevBot && e.price > prevBot.price) signal[confirmIdx] = true;
+    } else {
+      const prevTop = tops[tops.length - 2];
+      if (prevTop && e.price > prevTop.price && bots.length >= 2 && bots[bots.length - 1].price > bots[bots.length - 2].price) signal[confirmIdx] = true;
+    }
+  };
+  const onFractal = (type: 'top' | 'bot', price: number, mergedIdx: number, confirmIdx: number) => {
+    const last = endps[endps.length - 1];
+    if (!last) { endps.push({ type, price, mergedIdx }); return; }
+    if (last.type === type) {
+      if ((type === 'top' && price > last.price) || (type === 'bot' && price < last.price)) {
+        endps[endps.length - 1] = { type, price, mergedIdx };
+      }
+      return;
+    }
+    if (mergedIdx - last.mergedIdx >= 3 &&
+      ((type === 'top' && price > last.price) || (type === 'bot' && price < last.price))) {
+      const e: Endp = { type, price, mergedIdx };
+      endps.push(e);
+      onEndpoint(e, confirmIdx);
+    }
+  };
+  for (let i = 0; i < n; i++) {
+    const b = bars[i];
+    if (!merged.length) { merged.push({ h: b.h, l: b.l, first: i, last: i }); continue; }
+    const last = merged[merged.length - 1];
+    const included = (b.h <= last.h && b.l >= last.l) || (b.h >= last.h && b.l <= last.l);
+    if (included) {
+      const prev = merged[merged.length - 2];
+      const up = prev ? last.h > prev.h : b.c >= b.o;
+      if (up) { last.h = Math.max(last.h, b.h); last.l = Math.max(last.l, b.l); }
+      else { last.h = Math.min(last.h, b.h); last.l = Math.min(last.l, b.l); }
+      last.last = i;
+    } else {
+      merged.push({ h: b.h, l: b.l, first: i, last: i });
+      const k = merged.length - 3;
+      if (k >= 1) {
+        const a = merged[k - 1], c = merged[k], d = merged[k + 1];
+        if (c.h > a.h && c.h > d.h) onFractal('top', c.h, k, i);
+        else if (c.l < a.l && c.l < d.l) onFractal('bot', c.l, k, i);
+      }
+    }
+  }
+  const ma200 = bars.map((_, i) => {
+    if (i < 199) return NaN;
+    let t = 0;
+    for (let j = i - 199; j <= i; j++) t += bars[j].c;
+    return t / 200;
+  });
+  const buy = signal.map((v, i) => v && Number.isFinite(ma200[i]) && bars[i].c > ma200[i] &&
+    (overlaysByIdx[i]?.dTfdr ?? 999) <= 70);
+  const lock = new Array(n).fill(false);
+  let inLock = false;
+  for (let i = 0; i < n; i++) {
+    if (machineReasons[i] === 'OVERRIDE_SELL') inLock = true;
+    if (typeof machineReasons[i] === 'string' && machineReasons[i]!.startsWith('BUYBACK')) inLock = false;
+    lock[i] = inLock;
+  }
+  const frac = [...baseFrac];
+  const reasons = [...baseReasons];
+  const early = new Array(n).fill(false);
+  let entryIdx = -1;
+  for (let i = 0; i < n; i++) {
+    if (baseFrac[i] > 0) {
+      entryIdx = -1;
+      frac[i] = baseFrac[i];
+      continue;
+    }
+    if (entryIdx >= 0) {
+      if (i - entryIdx >= 90 || lock[i]) {
+        entryIdx = -1;
+        frac[i] = 0;
+        reasons[i] = 'CHAN_EARLY_OUT';
+        continue;
+      }
+      frac[i] = 0.5;
+      early[i] = true;
+      continue;
+    }
+    if (buy[i] && !lock[i]) {
+      entryIdx = i;
+      frac[i] = 0.5;
+      reasons[i] = 'CHAN_EARLY_IN';
+      early[i] = true;
+    } else {
+      frac[i] = 0;
+    }
+  }
+  return { frac, reasons, early };
+}
+
 // ── 原因白話 ────────────────────────────────────────────────────────────────
 const REASON_LABELS: Record<string, string> = {
   V2_IN: '核心入場（V2 方向向上：奇點狀態或月均線）',
@@ -1205,7 +1318,9 @@ const REASON_LABELS: Record<string, string> = {
   ERG_EARLY_IN: '核心提前半倉（Ergodic上穿-25＋收市>MA200＋近M10）',
   ERG_EARLY_OUT: '核心提前半倉交返（Erg>25／滿90棒／鎖定／核心接管）',
   SKEW_EARLY_IN: '核心提前半倉（回報偏度<-1＋收市>MA200＋日TFDR≤65）',
-  SKEW_EARLY_OUT: '核心提前半倉交返（偏度>1／滿90棒／鎖定／核心接管）'
+  SKEW_EARLY_OUT: '核心提前半倉交返（偏度>1／滿90棒／鎖定／核心接管）',
+  CHAN_EARLY_IN: '核心提前半倉（纏論底抬高/頂底遞進＋收市>MA200＋日TFDR≤70）',
+  CHAN_EARLY_OUT: '核心提前半倉交返（滿90棒／鎖定／核心接管）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
@@ -1227,7 +1342,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1351,8 +1466,17 @@ export function runSleeveBacktest(
         verdictsByIdx
       )
     : null;
-  const coreFrac = skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
-  const coreReasons = skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
+  const chanOverlay = opts.chanCoreHalf === true
+    ? chanCoreOverlay(
+        bars,
+        skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac,
+        skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons,
+        machine.reasons,
+        overlaysByIdx
+      )
+    : null;
+  const coreFrac = chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
+  const coreReasons = chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
   const core = simCoreFrac(bars, coreFrac, coreReasons, coreInit);
   const upArr = machine.frac.map(f => f > 0);
   const bullDipGate = opts.bullDipGate ?? 'off';
@@ -1465,7 +1589,9 @@ export function runSleeveBacktest(
   const confirmActive = extConfirm.active[li];
   const gatePass = gateA[li];
   const coreIn = coreFrac[li] > 0;
-  const coreEarlyLabel = skewOverlay?.early[li]
+  const coreEarlyLabel = chanOverlay?.early[li]
+    ? '提前半倉（纏論底抬高/頂底遞進，T方向唔跟）'
+    : skewOverlay?.early[li]
     ? '提前半倉（回報偏度<-1，T方向唔跟）'
     : ergOverlay?.early[li]
     ? '提前半倉（Ergodic上穿-25，T方向唔跟）'
