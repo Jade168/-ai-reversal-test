@@ -1519,9 +1519,9 @@ function guppyCoreOverlay(
       if (spread[i] > 2 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'GUPPY_EARLY_OUT'; continue;
       }
-      frac[i] = 0.65; early[i] = true; continue;
+      frac[i] = (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.75 : 0.65; early[i] = true; continue;
     }
-    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = 0.65; reasons[i] = 'GUPPY_EARLY_IN'; early[i] = true; }
+    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.75 : 0.65; reasons[i] = 'GUPPY_EARLY_IN'; early[i] = true; }
     else frac[i] = 0;
   }
   return { frac, reasons, early };
