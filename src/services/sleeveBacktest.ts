@@ -1191,12 +1191,16 @@ function skewCoreOverlay(
 // 包含合併→分型封口確認→筆端點（頂底交替、同類取極值、合併K間隔>=3），串流確認防未來函數。
 // 買入：底抬高(hlBot) 或 頂底遞進(segUp)；守門收市>MA200、日TFDR<=70、唔喺lock、疊齊核心空倉->0.5。
 // 交返：核心接管／滿90棒／入lock。
+// CHAN/BOP/NDUR/PPO提前frac條件版（第10輪）：週TFDR<=60嗰棒0.75，否則0.65。
+function new4Frac(overlaysByIdx: (OverlayPoint | null)[], i: number, cond: boolean): number {
+  return cond && (overlaysByIdx[i]?.wTfdr ?? 999) <= 60 ? 0.75 : 0.65;
+}
 function chanCoreOverlay(
   bars: SleeveBar[],
   baseFrac: number[],
   baseReasons: (string | null)[],
   machineReasons: (string | null)[],
-  overlaysByIdx: (OverlayPoint | null)[]
+  overlaysByIdx: (OverlayPoint | null)[], condFrac = false
 ): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
   const n = bars.length;
   const signal = new Array(n).fill(false);
@@ -1284,13 +1288,13 @@ function chanCoreOverlay(
         reasons[i] = 'CHAN_EARLY_OUT';
         continue;
       }
-      frac[i] = 0.65;
+      frac[i] = new4Frac(overlaysByIdx, i, condFrac);
       early[i] = true;
       continue;
     }
     if (buy[i] && !lock[i]) {
       entryIdx = i;
-      frac[i] = 0.65;
+      frac[i] = new4Frac(overlaysByIdx, i, condFrac);
       reasons[i] = 'CHAN_EARLY_IN';
       early[i] = true;
     } else {
@@ -1309,7 +1313,7 @@ function bopCoreOverlay(
   baseReasons: (string | null)[],
   machineReasons: (string | null)[],
   overlaysByIdx: (OverlayPoint | null)[],
-  verdictsByIdx: (PuzzleVerdict | null)[]
+  verdictsByIdx: (PuzzleVerdict | null)[], condFrac = false
 ): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
   const n = bars.length;
   const raw = bars.map(b => (b.h > b.l ? (b.c - b.o) / (b.h - b.l) : 0));
@@ -1347,10 +1351,10 @@ function bopCoreOverlay(
       if (bop[i] > 0.15 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'BOP_EARLY_OUT'; continue;
       }
-      frac[i] = 0.65; early[i] = true; continue;
+      frac[i] = new4Frac(overlaysByIdx, i, condFrac); early[i] = true; continue;
     }
     if (buy[i] && !lock[i]) {
-      entryIdx = i; frac[i] = 0.65; reasons[i] = 'BOP_EARLY_IN'; early[i] = true;
+      entryIdx = i; frac[i] = new4Frac(overlaysByIdx, i, condFrac); reasons[i] = 'BOP_EARLY_IN'; early[i] = true;
     } else frac[i] = 0;
   }
   return { frac, reasons, early };
@@ -1363,7 +1367,8 @@ function ndurCoreOverlay(
   bars: SleeveBar[],
   baseFrac: number[],
   baseReasons: (string | null)[],
-  machineReasons: (string | null)[]
+  machineReasons: (string | null)[],
+  overlaysByIdx: (OverlayPoint | null)[] = [], condFrac = false
 ): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
   const n = bars.length;
   const ndur = bars.map((_, i) => {
@@ -1396,10 +1401,10 @@ function ndurCoreOverlay(
       if (ndur[i] > -30 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'NDUR_EARLY_OUT'; continue;
       }
-      frac[i] = 0.65; early[i] = true; continue;
+      frac[i] = new4Frac(overlaysByIdx, i, condFrac); early[i] = true; continue;
     }
     if (buy[i] && !lock[i]) {
-      entryIdx = i; frac[i] = 0.65; reasons[i] = 'NDUR_EARLY_IN'; early[i] = true;
+      entryIdx = i; frac[i] = new4Frac(overlaysByIdx, i, condFrac); reasons[i] = 'NDUR_EARLY_IN'; early[i] = true;
     } else frac[i] = 0;
   }
   return { frac, reasons, early };
@@ -1411,7 +1416,7 @@ function ndurCoreOverlay(
 function ppoCoreOverlay(
   bars: SleeveBar[], baseFrac: number[], baseReasons: (string | null)[],
   machineReasons: (string | null)[], overlaysByIdx: (OverlayPoint | null)[],
-  verdictsByIdx: (PuzzleVerdict | null)[]
+  verdictsByIdx: (PuzzleVerdict | null)[], condFrac = false
 ): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
   const n = bars.length;
   const closes = bars.map(b => b.c);
@@ -1439,9 +1444,9 @@ function ppoCoreOverlay(
       if (ppo[i] > 2 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'PPO_EARLY_OUT'; continue;
       }
-      frac[i] = 0.65; early[i] = true; continue;
+      frac[i] = new4Frac(overlaysByIdx, i, condFrac); early[i] = true; continue;
     }
-    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = 0.65; reasons[i] = 'PPO_EARLY_IN'; early[i] = true; }
+    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = new4Frac(overlaysByIdx, i, condFrac); reasons[i] = 'PPO_EARLY_IN'; early[i] = true; }
     else frac[i] = 0;
   }
   return { frac, reasons, early };
@@ -1710,7 +1715,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean; bopCoreHalf?: boolean; ndurCoreHalf?: boolean; ppoCoreHalf?: boolean; gbCoreProtect?: boolean; guppyCoreHalf?: boolean; updayCoreHalf?: boolean; kratioCoreHalf?: boolean; tGivebackExit?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean; bopCoreHalf?: boolean; ndurCoreHalf?: boolean; ppoCoreHalf?: boolean; gbCoreProtect?: boolean; guppyCoreHalf?: boolean; updayCoreHalf?: boolean; kratioCoreHalf?: boolean; condNew4Frac?: boolean; tGivebackExit?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1840,17 +1845,18 @@ export function runSleeveBacktest(
         skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac,
         skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons,
         machine.reasons,
-        overlaysByIdx
+        overlaysByIdx,
+        opts.condNew4Frac === true
       )
     : null;
   const bopOverlay = opts.bopCoreHalf === true
-    ? bopCoreOverlay(bars, chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons, machine.reasons, overlaysByIdx, verdictsByIdx)
+    ? bopCoreOverlay(bars, chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons, machine.reasons, overlaysByIdx, verdictsByIdx, opts.condNew4Frac === true)
     : null;
   const ndurOverlay = opts.ndurCoreHalf === true
-    ? ndurCoreOverlay(bars, bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons, machine.reasons)
+    ? ndurCoreOverlay(bars, bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons, machine.reasons, overlaysByIdx, opts.condNew4Frac === true)
     : null;
   const ppoOverlay = opts.ppoCoreHalf === true
-    ? ppoCoreOverlay(bars, ndurOverlay ? ndurOverlay.frac : bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, ndurOverlay ? ndurOverlay.reasons : bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons, machine.reasons, overlaysByIdx, verdictsByIdx)
+    ? ppoCoreOverlay(bars, ndurOverlay ? ndurOverlay.frac : bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, ndurOverlay ? ndurOverlay.reasons : bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons, machine.reasons, overlaysByIdx, verdictsByIdx, opts.condNew4Frac === true)
     : null;
   const gbOverlay = opts.gbCoreProtect === true
     ? gbProtectCoreOverlay(bars, ppoOverlay ? ppoOverlay.frac : ndurOverlay ? ndurOverlay.frac : bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, ppoOverlay ? ppoOverlay.reasons : ndurOverlay ? ndurOverlay.reasons : bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons)
