@@ -983,6 +983,91 @@ function uoCoreOverlay(
   return { frac, reasons, early };
 }
 
+// ── Ergodic核心提前半倉（2026-12-04 外部指標提煉入生產，只改90%核心）────────
+// Erg(20,5)=100*EMA5(EMA20(mtm))/EMA5(EMA20(|mtm|))上穿-25，收市>MA200、
+// 收市>M10x0.90、量比>=0.95、唔喺lock，且WT/IDNR/UO後核心仍空倉 -> 0.5。
+// 交返：Erg>25／滿90棒／入lock／核心接管。T方向維持機器。
+function ergCoreOverlay(
+  bars: SleeveBar[],
+  baseFrac: number[],
+  baseReasons: (string | null)[],
+  machineReasons: (string | null)[],
+  m10Values: (number | null)[]
+): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
+  const n = bars.length;
+  const ema = (x: number[], period: number): number[] => {
+    const a = 2 / (period + 1);
+    const out = new Array(n).fill(NaN);
+    let prev = NaN;
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(x[i])) continue;
+      prev = Number.isFinite(prev) ? a * x[i] + (1 - a) * prev : x[i];
+      out[i] = prev;
+    }
+    return out;
+  };
+  const mtm = bars.map((b, i) => i === 0 ? 0 : b.c - bars[i - 1].c);
+  const num = ema(ema(mtm, 20), 5);
+  const den = ema(ema(mtm.map(Math.abs), 20), 5);
+  const erg = bars.map((_, i) => den[i] > 0 ? 100 * num[i] / den[i] : 0);
+  const ma200 = bars.map((_, i) => {
+    if (i < 199) return NaN;
+    let t = 0;
+    for (let j = i - 199; j <= i; j++) t += bars[j].c;
+    return t / 200;
+  });
+  const volRatio20: (number | null)[] = bars.map((b, i) => {
+    if (b.vol == null || i < 10) return null;
+    const vs = bars.slice(Math.max(0, i - 20), i).map(x => x.vol).filter(x => x != null) as number[];
+    if (vs.length < 10) return null;
+    const avg = vs.reduce((a, x) => a + x, 0) / vs.length;
+    return avg > 0 ? b.vol / avg : null;
+  });
+  const buy = erg.map((v, i) => i >= 50 && Number.isFinite(v) && Number.isFinite(erg[i - 1]) &&
+    erg[i - 1] <= -25 && v > -25 &&
+    Number.isFinite(ma200[i]) && bars[i].c > ma200[i] &&
+    m10Values[i] != null && bars[i].c > m10Values[i]! * 0.90 &&
+    (volRatio20[i] == null || volRatio20[i]! >= 0.95));
+  const lock = new Array(n).fill(false);
+  let inLock = false;
+  for (let i = 0; i < n; i++) {
+    if (machineReasons[i] === 'OVERRIDE_SELL') inLock = true;
+    if (typeof machineReasons[i] === 'string' && machineReasons[i]!.startsWith('BUYBACK')) inLock = false;
+    lock[i] = inLock;
+  }
+  const frac = [...baseFrac];
+  const reasons = [...baseReasons];
+  const early = new Array(n).fill(false);
+  let entryIdx = -1;
+  for (let i = 0; i < n; i++) {
+    if (baseFrac[i] > 0) {
+      entryIdx = -1;
+      frac[i] = baseFrac[i];
+      continue;
+    }
+    if (entryIdx >= 0) {
+      if (erg[i] > 25 || i - entryIdx >= 90 || lock[i]) {
+        entryIdx = -1;
+        frac[i] = 0;
+        reasons[i] = 'ERG_EARLY_OUT';
+        continue;
+      }
+      frac[i] = 0.5;
+      early[i] = true;
+      continue;
+    }
+    if (buy[i] && !lock[i]) {
+      entryIdx = i;
+      frac[i] = 0.5;
+      reasons[i] = 'ERG_EARLY_IN';
+      early[i] = true;
+    } else {
+      frac[i] = 0;
+    }
+  }
+  return { frac, reasons, early };
+}
+
 // ── 原因白話 ────────────────────────────────────────────────────────────────
 const REASON_LABELS: Record<string, string> = {
   V2_IN: '核心入場（V2 方向向上：奇點狀態或月均線）',
@@ -1013,7 +1098,9 @@ const REASON_LABELS: Record<string, string> = {
   IDNR_EARLY_IN: '核心提前半倉（ID/NR4窄幅突破＋非S4＋收市>MA50）',
   IDNR_EARLY_OUT: '核心提前半倉交返（跌穿前5日最低／滿90棒／核心接管）',
   UO_EARLY_IN: '核心提前半倉（Ultimate Oscillator超賣轉向＋收市>M10×0.85）',
-  UO_EARLY_OUT: '核心提前半倉交返（UO>70／滿45棒／鎖定／核心接管）'
+  UO_EARLY_OUT: '核心提前半倉交返（UO>70／滿45棒／鎖定／核心接管）',
+  ERG_EARLY_IN: '核心提前半倉（Ergodic上穿-25＋收市>MA200＋近M10）',
+  ERG_EARLY_OUT: '核心提前半倉交返（Erg>25／滿90棒／鎖定／核心接管）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
@@ -1035,7 +1122,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1140,8 +1227,17 @@ export function runSleeveBacktest(
         maVals
       )
     : null;
-  const coreFrac = uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
-  const coreReasons = uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
+  const ergOverlay = opts.ergCoreHalf === true
+    ? ergCoreOverlay(
+        bars,
+        uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac,
+        uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons,
+        machine.reasons,
+        maVals
+      )
+    : null;
+  const coreFrac = ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
+  const coreReasons = ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
   const core = simCoreFrac(bars, coreFrac, coreReasons, coreInit);
   const upArr = machine.frac.map(f => f > 0);
   const bullDipGate = opts.bullDipGate ?? 'off';
@@ -1253,7 +1349,9 @@ export function runSleeveBacktest(
   const confirmActive = extConfirm.active[li];
   const gatePass = gateA[li];
   const coreIn = coreFrac[li] > 0;
-  const coreEarlyLabel = uoOverlay?.early[li]
+  const coreEarlyLabel = ergOverlay?.early[li]
+    ? '提前半倉（Ergodic上穿-25，T方向唔跟）'
+    : uoOverlay?.early[li]
     ? '提前半倉（UO超賣轉向，T方向唔跟）'
     : idnrOverlay?.early[li]
     ? '提前半倉（ID/NR4突破，T方向唔跟）'
