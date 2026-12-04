@@ -194,7 +194,11 @@ function simTSleeveMA(
   confSell2EngineExit = true,
   // GSPT d70 refined oversold leg (2026-12-04): entry after engine/AT/BK,
   // engine/direction exit only after min hold 7 bars, max hold 90 bars.
-  gsptBuy: boolean[] | null = null
+  gsptBuy: boolean[] | null = null,
+  // LowBuy qdB-d48-TP15 refined leg (2026-12-04): after engine/AT/BK/GSPT,
+  // exit TP+15% > sell1 > max60, no engine exit.
+  qdbBuy: boolean[] | null = null,
+  qdbSell: boolean[] | null = null
 ): SleeveSimResult {
   const n = bars.length;
   let cash = initial;
@@ -208,9 +212,10 @@ function simTSleeveMA(
   // Per-leg exit registry: each conf leg declares buy array, signal, own sell array,
   // max hold, and whether engine exits apply. Production: AT sell+max60; BK max90.
   const confLegs = [
-    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, minHold: 0, engineExit: !(confSellMaxHold > 0), sellLabel: 'AT_SELL', maxLabel: 'AT_MAX', enabled: confMode !== 'off' },
-    { buyArr: confBuy2, signal: confSignal2, sellArr: null, maxHold: confSell2MaxHold, minHold: 0, engineExit: confSell2EngineExit, sellLabel: '', maxLabel: 'BK_MAX', enabled: confSignal2 !== '' },
-    { buyArr: gsptBuy, signal: 'CONF_GSPTD70', sellArr: null, maxHold: 90, minHold: 7, engineExit: true, sellLabel: '', maxLabel: 'GSPT_MAX', enabled: gsptBuy != null },
+    { buyArr: confBuy, signal: confSignal, sellArr: confSellArr, maxHold: confSellMaxHold, minHold: 0, engineExit: !(confSellMaxHold > 0), sellLabel: 'AT_SELL', maxLabel: 'AT_MAX', tpPct: 0, tpLabel: '', enabled: confMode !== 'off' },
+    { buyArr: confBuy2, signal: confSignal2, sellArr: null, maxHold: confSell2MaxHold, minHold: 0, engineExit: confSell2EngineExit, sellLabel: '', maxLabel: 'BK_MAX', tpPct: 0, tpLabel: '', enabled: confSignal2 !== '' },
+    { buyArr: gsptBuy, signal: 'CONF_GSPTD70', sellArr: null, maxHold: 90, minHold: 7, engineExit: true, sellLabel: '', maxLabel: 'GSPT_MAX', tpPct: 0, tpLabel: '', enabled: gsptBuy != null },
+    { buyArr: qdbBuy, signal: 'CONF_QDBD48', sellArr: qdbSell, maxHold: 60, minHold: 0, engineExit: false, sellLabel: 'QDB_SELL1', maxLabel: 'QDB_MAX', tpPct: 0.15, tpLabel: 'QDB_TP15', enabled: qdbBuy != null },
   ];
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
   const SELL_SIGNALS_T = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR', 'WEEKLY_BREAK_TRIM']);
@@ -254,7 +259,8 @@ function simTSleeveMA(
           shares = 0; posMode = null; buyIdx = -1; openBuy = null;
           equity[i] = cash;
         };
-        if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellLegNow(close, openLeg.sellLabel); tpHandled = true; }
+        if (openLeg.tpPct > 0 && openBuy != null && close >= openBuy.price * (1 + openLeg.tpPct)) { sellLegNow(close, openLeg.tpLabel); tpHandled = true; }
+        else if (openLeg.sellArr != null && openLeg.sellArr[i]) { sellLegNow(close, openLeg.sellLabel); tpHandled = true; }
         else if (openLeg.maxHold > 0 && i - buyIdx >= openLeg.maxHold) { sellLegNow(close, openLeg.maxLabel + openLeg.maxHold); tpHandled = true; }
       }
       // Engine/direction exit, unless the open leg forbids it or its min hold (GSPT: 7 bars) is not yet met.
@@ -723,6 +729,60 @@ function gsptD70BuyArray(bars: SleeveBar[]): boolean[] {
   });
 }
 
+
+// ── 低吸擒牛提煉 qdB-d48-TP15（2026-12-04 三輪提煉入生產）──────────────────
+// ZLGJ=100*EMA(EMA(MTM,6),6)/EMA(EMA(|MTM|,6),6), MTM=C-REF(C,1)
+// 買1=FILTER(LLV(ZLGJ,2)=LLV(ZLGJ,7) 且近2棒有ZLGJ<0 且ZLGJ上穿MA(ZLGJ,2),5)
+// 入場=買1 且13棒內有>9.9%單日升幅 且引擎dTfdr<=48
+// 賣1=FILTER(HHV(ZLGJ,2)=HHV(ZLGJ,7) 且近2棒有ZLGJ>50 且MA(ZLGJ,2)上穿ZLGJ,1)
+function qdbArrays(bars: SleeveBar[], overlaysByIdx: (OverlayPoint | null)[]): { buy: boolean[]; sell: boolean[] } {
+  const n = bars.length;
+  const ema = (x: number[], period: number): number[] => {
+    const a = 2 / (period + 1);
+    const out = new Array(n).fill(NaN);
+    let prev = NaN;
+    for (let i = 0; i < n; i++) {
+      prev = Number.isFinite(prev) ? a * x[i] + (1 - a) * prev : x[i];
+      out[i] = prev;
+    }
+    return out;
+  };
+  const mtm = bars.map((b, i) => (i === 0 ? 0 : b.c - bars[i - 1].c));
+  const num = ema(ema(mtm, 6), 6);
+  const den = ema(ema(mtm.map(v => Math.abs(v)), 6), 6);
+  const z = num.map((v, i) => (den[i] > 0 ? (100 * v) / den[i] : 0));
+  const zMa2 = z.map((v, i) => (i === 0 ? NaN : (v + z[i - 1]) / 2));
+  const win = (arr: number[], i: number, w: number, fn: (a: number, b: number) => number) => {
+    let v = arr[i];
+    for (let j = Math.max(0, i - w + 1); j <= i; j++) v = fn(v, arr[j]);
+    return v;
+  };
+  const countWin = (cond: (j: number) => boolean, i: number, w: number) => {
+    let c = 0;
+    for (let j = Math.max(0, i - w + 1); j <= i; j++) if (cond(j)) c++;
+    return c;
+  };
+  const crossUp = (a: number[], b: number[], i: number) =>
+    i > 0 && Number.isFinite(a[i]) && Number.isFinite(b[i]) && Number.isFinite(a[i - 1]) && Number.isFinite(b[i - 1]) && a[i] > b[i] && a[i - 1] <= b[i - 1];
+  const filterSig = (sig: boolean[], w: number): boolean[] => {
+    const out = new Array(n).fill(false);
+    let blockUntil = -1;
+    for (let i = 0; i < n; i++) if (sig[i] && i > blockUntil) { out[i] = true; blockUntil = i + w; }
+    return out;
+  };
+  const buyRaw = new Array(n).fill(false);
+  const sellRaw = new Array(n).fill(false);
+  for (let i = 0; i < n; i++) {
+    buyRaw[i] = win(z, i, 2, Math.min) === win(z, i, 7, Math.min) && countWin(j => z[j] < 0, i, 2) >= 1 && crossUp(z, zMa2, i);
+    sellRaw[i] = win(z, i, 2, Math.max) === win(z, i, 7, Math.max) && countWin(j => z[j] > 50, i, 2) >= 1 && crossUp(zMa2, z, i);
+  }
+  const buy1 = filterSig(buyRaw, 5);
+  const sell = filterSig(sellRaw, 1);
+  const bigUp = bars.map((b, i) => i > 0 && b.c / bars[i - 1].c - 1 > 0.099);
+  const buy = buy1.map((v, i) => v && countWin(j => bigUp[j], i, 13) >= 1 && overlaysByIdx[i] != null && overlaysByIdx[i]!.dTfdr <= 48);
+  return { buy, sell };
+}
+
 // ── 原因白話 ────────────────────────────────────────────────────────────────
 const REASON_LABELS: Record<string, string> = {
   V2_IN: '核心入場（V2 方向向上：奇點狀態或月均線）',
@@ -743,7 +803,11 @@ const REASON_LABELS: Record<string, string> = {
   AT_MAX60: 'AT 腿到期沽出（最長60棒）',
   BK_MAX90: 'BK 腿到期沽出（最長90棒）',
   CONF_GSPTD70: 'GSPT腿買入（超賣提煉d70：X4-X5<-70且EDF1<8）',
-  GSPT_MAX90: 'GSPT腿到期沽出（最長90棒）'
+  GSPT_MAX90: 'GSPT腿到期沽出（最長90棒）',
+  CONF_QDBD48: '低吸腿買入（錢袋提煉qdB：買1＋13棒內大升＋dTFDR≤48）',
+  QDB_TP15: '低吸腿止賺沽出（+15%）',
+  QDB_SELL1: '低吸腿沽出（賣1）',
+  QDB_MAX60: '低吸腿到期沽出（最長60棒）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
@@ -765,7 +829,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -913,6 +977,8 @@ export function runSleeveBacktest(
     confSell2MaxHold,
     confSell2EngineExit,
     opts.gsptD70 === true ? gsptD70BuyArray(bars) : null,
+    opts.qdbTp15 === true ? qdbArrays(bars, overlaysByIdx).buy : null,
+    opts.qdbTp15 === true ? qdbArrays(bars, overlaysByIdx).sell : null,
   );
   const comb = bars.map((_, i) => core.equity[i] + tSleeve.equity[i]);
 
@@ -1006,6 +1072,8 @@ export function runSleeveBacktest(
         ? '最長90棒'
         : tSleeve.openBuy.signal === 'CONF_GSPTD70'
         ? 'GSPT腿：最短持有7棒後方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出'
+        : tSleeve.openBuy.signal === 'CONF_QDBD48'
+        ? '低吸腿：止賺+15%／賣1／最長60棒到期沽出（同日收市）'
         : '方向翻轉或引擎沽出訊號，次日開盤全沽'
     } : null,
     maValue: maVals[li],
