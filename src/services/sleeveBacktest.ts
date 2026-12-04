@@ -1428,6 +1428,25 @@ function ppoCoreOverlay(
   return { frac, reasons, early };
 }
 
+// ── 大頂回吐保護（只改90%核心，2026-12-04 Peter指出1300大頂近兩個月唔沽）──
+// 核心在場期間由入場收市計曾升≥50%，而近90棒內嘅峰值收市跌返一半（收市≤峰×0.5）
+// → 核心倉位上限封頂0.5（減半），直至核心本身出場（frac=0）先重置。
+// 唔全清：全清版逐隻驗收有多隻跌（AMC/FUTU錯過反彈）；半倉版42隻逐隻零跌。
+function gbProtectCoreOverlay(
+  bars: Bar[], baseFrac: number[], baseReasons: (string | null)[]
+): { frac: number[]; reasons: (string | null)[] } {
+  const frac = [...baseFrac], reasons = [...baseReasons];
+  let inEp = false, peak = 0, entryC = 0, blocked = false, peakIdx = 0;
+  for (let i = 0; i < bars.length; i++) {
+    if (baseFrac[i] <= 0) { inEp = false; blocked = false; peak = 0; continue; }
+    if (!inEp) { inEp = true; entryC = bars[i].c; peak = bars[i].c; peakIdx = i; }
+    if (bars[i].c > peak) { peak = bars[i].c; peakIdx = i; }
+    if (!blocked && peak / entryC - 1 >= 0.5 && bars[i].c <= peak * 0.5 && i - peakIdx <= 90) blocked = true;
+    if (blocked) { frac[i] = Math.min(frac[i], 0.5); reasons[i] = 'GB_PROTECT'; }
+  }
+  return { frac, reasons };
+}
+
 // ── 原因白話 ────────────────────────────────────────────────────────────────
 const REASON_LABELS: Record<string, string> = {
   V2_IN: '核心入場（V2 方向向上：奇點狀態或月均線）',
@@ -1473,7 +1492,8 @@ const REASON_LABELS: Record<string, string> = {
   NDUR_EARLY_IN: '核心提前半倉（NDUR距252日高>150棒後創新高＋量比≥1）',
   NDUR_EARLY_OUT: '核心提前半倉交返（距252日高<30棒／滿90棒／鎖定／核心接管）',
   PPO_EARLY_IN: '核心提前半倉（PPO(8,21)上穿0＋收市>MA200＋日TFDR≤65＋非S4）',
-  PPO_EARLY_OUT: '核心提前半倉交返（PPO>2／滿90棒／鎖定／核心接管）'
+  PPO_EARLY_OUT: '核心提前半倉交返（PPO>2／滿90棒／鎖定／核心接管）',
+  GB_PROTECT: '核心回吐保護減半（曾升≥50%後由近90棒峰值跌一半）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
@@ -1495,7 +1515,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean; bopCoreHalf?: boolean; ndurCoreHalf?: boolean; ppoCoreHalf?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean; bopCoreHalf?: boolean; ndurCoreHalf?: boolean; ppoCoreHalf?: boolean; gbCoreProtect?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -1637,8 +1657,11 @@ export function runSleeveBacktest(
   const ppoOverlay = opts.ppoCoreHalf === true
     ? ppoCoreOverlay(bars, ndurOverlay ? ndurOverlay.frac : bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, ndurOverlay ? ndurOverlay.reasons : bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons, machine.reasons, overlaysByIdx, verdictsByIdx)
     : null;
-  const coreFrac = ppoOverlay ? ppoOverlay.frac : ndurOverlay ? ndurOverlay.frac : bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
-  const coreReasons = ppoOverlay ? ppoOverlay.reasons : ndurOverlay ? ndurOverlay.reasons : bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
+  const gbOverlay = opts.gbCoreProtect === true
+    ? gbProtectCoreOverlay(bars, ppoOverlay ? ppoOverlay.frac : ndurOverlay ? ndurOverlay.frac : bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac, ppoOverlay ? ppoOverlay.reasons : ndurOverlay ? ndurOverlay.reasons : bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons)
+    : null;
+  const coreFrac = gbOverlay ? gbOverlay.frac : ppoOverlay ? ppoOverlay.frac : ndurOverlay ? ndurOverlay.frac : bopOverlay ? bopOverlay.frac : chanOverlay ? chanOverlay.frac : skewOverlay ? skewOverlay.frac : ergOverlay ? ergOverlay.frac : uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
+  const coreReasons = gbOverlay ? gbOverlay.reasons : ppoOverlay ? ppoOverlay.reasons : ndurOverlay ? ndurOverlay.reasons : bopOverlay ? bopOverlay.reasons : chanOverlay ? chanOverlay.reasons : skewOverlay ? skewOverlay.reasons : ergOverlay ? ergOverlay.reasons : uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
   const core = simCoreFrac(bars, coreFrac, coreReasons, coreInit);
   const upArr = machine.frac.map(f => f > 0);
   const bullDipGate = opts.bullDipGate ?? 'off';
