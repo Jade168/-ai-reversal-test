@@ -909,6 +909,80 @@ function idnrCoreOverlay(
   return { frac, reasons, early };
 }
 
+// ── Ultimate Oscillator核心提前半倉（2026-12-04 外部指標提煉入生產）──────────
+// UO(7,14,28)昨日<25且為局部谷底、今日上升，收市>M10×0.85、唔喺lock，
+// 且WT/IDNR overlay後核心仍空倉 → 核心目標0.5。交返：UO>70／滿45棒
+// （i>entry+45）／入lock／核心接管。T方向維持機器。
+function uoCoreOverlay(
+  bars: SleeveBar[],
+  baseFrac: number[],
+  baseReasons: (string | null)[],
+  machineReasons: (string | null)[],
+  m10Values: (number | null)[]
+): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
+  const n = bars.length;
+  const bp = new Array(n).fill(0);
+  const tr = new Array(n).fill(0);
+  for (let i = 1; i < n; i++) {
+    const pc = bars[i - 1].c;
+    const tl = Math.min(bars[i].l, pc);
+    bp[i] = bars[i].c - tl;
+    tr[i] = Math.max(bars[i].h, pc) - tl;
+  }
+  const sumWin = (x: number[], i: number, w: number) => {
+    let s = 0;
+    for (let j = i - w + 1; j <= i; j++) s += x[j];
+    return s;
+  };
+  const avg = (i: number, w: number) => {
+    const t = sumWin(tr, i, w);
+    return t > 0 ? sumWin(bp, i, w) / t : 0.5;
+  };
+  const uo = bars.map((_, i) => i < 28 ? NaN : (100 * (4 * avg(i, 7) + 2 * avg(i, 14) + avg(i, 28))) / 7);
+  const buy = uo.map((v, i) => i >= 30 && Number.isFinite(v) && Number.isFinite(uo[i - 1]) && Number.isFinite(uo[i - 2]) &&
+    uo[i - 1] < 25 && uo[i - 1] <= uo[i - 2] && v > uo[i - 1] &&
+    m10Values[i] != null && bars[i].c > m10Values[i]! * 0.85);
+  const sell = uo.map(v => Number.isFinite(v) && v > 70);
+  const lock = new Array(n).fill(false);
+  let inLock = false;
+  for (let i = 0; i < n; i++) {
+    if (machineReasons[i] === 'OVERRIDE_SELL') inLock = true;
+    if (typeof machineReasons[i] === 'string' && machineReasons[i]!.startsWith('BUYBACK')) inLock = false;
+    lock[i] = inLock;
+  }
+  const frac = [...baseFrac];
+  const reasons = [...baseReasons];
+  const early = new Array(n).fill(false);
+  let entryIdx = -1;
+  for (let i = 0; i < n; i++) {
+    if (baseFrac[i] > 0) {
+      entryIdx = -1;
+      frac[i] = baseFrac[i];
+      continue;
+    }
+    if (entryIdx >= 0) {
+      if (sell[i] || i > entryIdx + 45 || lock[i]) {
+        entryIdx = -1;
+        frac[i] = 0;
+        reasons[i] = 'UO_EARLY_OUT';
+        continue;
+      }
+      frac[i] = 0.5;
+      early[i] = true;
+      continue;
+    }
+    if (buy[i] && !lock[i]) {
+      entryIdx = i;
+      frac[i] = 0.5;
+      reasons[i] = 'UO_EARLY_IN';
+      early[i] = true;
+    } else {
+      frac[i] = 0;
+    }
+  }
+  return { frac, reasons, early };
+}
+
 // ── 原因白話 ────────────────────────────────────────────────────────────────
 const REASON_LABELS: Record<string, string> = {
   V2_IN: '核心入場（V2 方向向上：奇點狀態或月均線）',
@@ -937,7 +1011,9 @@ const REASON_LABELS: Record<string, string> = {
   WT_EARLY_IN: '核心提前半倉（WaveTrend超賣WT1<-60＋量比≥1＋月TFDR≤60）',
   WT_EARLY_OUT: '核心提前半倉交返（WT1>60／滿90棒／鎖定）',
   IDNR_EARLY_IN: '核心提前半倉（ID/NR4窄幅突破＋非S4＋收市>MA50）',
-  IDNR_EARLY_OUT: '核心提前半倉交返（跌穿前5日最低／滿90棒／核心接管）'
+  IDNR_EARLY_OUT: '核心提前半倉交返（跌穿前5日最低／滿90棒／核心接管）',
+  UO_EARLY_IN: '核心提前半倉（Ultimate Oscillator超賣轉向＋收市>M10×0.85）',
+  UO_EARLY_OUT: '核心提前半倉交返（UO>70／滿45棒／鎖定／核心接管）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
@@ -1055,8 +1131,17 @@ export function runSleeveBacktest(
   const idnrOverlay = opts.idnrCoreHalf === true
     ? idnrCoreOverlay(bars, wtOverlay ? wtOverlay.frac : machine.frac, wtOverlay ? wtOverlay.reasons : machine.reasons, verdictsByIdx)
     : null;
-  const coreFrac = idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
-  const coreReasons = idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
+  const uoOverlay = opts.uoCoreHalf === true
+    ? uoCoreOverlay(
+        bars,
+        idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac,
+        idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons,
+        machine.reasons,
+        maVals
+      )
+    : null;
+  const coreFrac = uoOverlay ? uoOverlay.frac : idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
+  const coreReasons = uoOverlay ? uoOverlay.reasons : idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
   const core = simCoreFrac(bars, coreFrac, coreReasons, coreInit);
   const upArr = machine.frac.map(f => f > 0);
   const bullDipGate = opts.bullDipGate ?? 'off';
@@ -1168,7 +1253,9 @@ export function runSleeveBacktest(
   const confirmActive = extConfirm.active[li];
   const gatePass = gateA[li];
   const coreIn = coreFrac[li] > 0;
-  const coreEarlyLabel = idnrOverlay?.early[li]
+  const coreEarlyLabel = uoOverlay?.early[li]
+    ? '提前半倉（UO超賣轉向，T方向唔跟）'
+    : idnrOverlay?.early[li]
     ? '提前半倉（ID/NR4突破，T方向唔跟）'
     : wtOverlay?.early[li]
     ? '提前半倉（WT超賣，T方向唔跟）'
