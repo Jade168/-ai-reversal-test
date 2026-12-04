@@ -1152,13 +1152,13 @@ function skewCoreOverlay(
         reasons[i] = 'SKEW_EARLY_OUT';
         continue;
       }
-      frac[i] = 0.5;
+      frac[i] = 0.65;
       early[i] = true;
       continue;
     }
     if (buy[i] && !lock[i]) {
       entryIdx = i;
-      frac[i] = 0.5;
+      frac[i] = 0.65;
       reasons[i] = 'SKEW_EARLY_IN';
       early[i] = true;
     } else {
