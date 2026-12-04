@@ -813,7 +813,6 @@ function qdbArrays(bars: SleeveBar[], overlaysByIdx: (OverlayPoint | null)[]): {
 // ── NKURT20 回報超額峰度做T腿（2026-12-04 第6輪提煉入生產）──────────────────
 // 20棒日回報超額峰度>5（warmup25）且dTfdr<=65、非S4、收市>MA200
 function nkurtBuyArray(bars: SleeveBar[], overlaysByIdx: (OverlayPoint | null)[], verdictsByIdx: (PuzzleVerdict | null)[]): boolean[] {
-  const n = bars.length;
   const rets = bars.map((b, i) => (i === 0 ? 0 : b.c / bars[i - 1].c - 1));
   const ma200 = bars.map((_, i) => {
     if (i < 199) return NaN;
@@ -1461,7 +1460,7 @@ function ppoCoreOverlay(
 // clamp(0.60-(1-收市/峰值),0.25,0.5)，跌得越深封得越低；提前棒保持提前frac唔封頂。
 // 逐隻驗收42隻零跌（回吐類鐵律），10%做T逐隻$0。
 function gbProtectCoreOverlay(
-  bars: Bar[], baseFrac: number[], baseReasons: (string | null)[]
+  bars: SleeveBar[], baseFrac: number[], baseReasons: (string | null)[]
 ): { frac: number[]; reasons: (string | null)[] } {
   const frac = [...baseFrac], reasons = [...baseReasons];
   let inEp = false, peak = 0, entryC = 0, blocked = false, peakIdx = 0;
