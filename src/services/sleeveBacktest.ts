@@ -1455,8 +1455,9 @@ function ppoCoreOverlay(
 
 // ── 大頂回吐保護（只改90%核心，2026-12-04 Peter指出1300大頂近兩個月唔沽）──
 // 核心在場期間由入場收市計曾升≥50%，而近90棒內嘅峰值收市跌返一半（收市≤峰×0.5）
-// → 核心倉位上限封頂0.5（減半），直至核心本身出場（frac=0）先重置。
-// 唔全清：全清版逐隻驗收有多隻跌（AMC/FUTU錯過反彈）；半倉版42隻逐隻零跌。
+// → 武裝至核心本身出場（frac=0）先重置。第13輪提煉：滿倉棒封頂改深度形
+// clamp(0.60-(1-收市/峰值),0.25,0.5)，跌得越深封得越低；提前棒保持提前frac唔封頂。
+// 逐隻驗收42隻零跌（回吐類鐵律），10%做T逐隻$0。
 function gbProtectCoreOverlay(
   bars: Bar[], baseFrac: number[], baseReasons: (string | null)[]
 ): { frac: number[]; reasons: (string | null)[] } {
@@ -1467,7 +1468,10 @@ function gbProtectCoreOverlay(
     if (!inEp) { inEp = true; entryC = bars[i].c; peak = bars[i].c; peakIdx = i; }
     if (bars[i].c > peak) { peak = bars[i].c; peakIdx = i; }
     if (!blocked && peak / entryC - 1 >= 0.5 && bars[i].c <= peak * 0.5 && i - peakIdx <= 90) blocked = true;
-    if (blocked) { frac[i] = Math.min(frac[i], 0.5); reasons[i] = 'GB_PROTECT'; }
+    if (blocked && baseFrac[i] >= 0.99) {
+      frac[i] = Math.min(baseFrac[i], Math.max(0.25, Math.min(0.5, 0.60 - (1 - bars[i].c / peak))));
+      reasons[i] = 'GB_PROTECT';
+    }
   }
   return { frac, reasons };
 }
@@ -1688,7 +1692,7 @@ const REASON_LABELS: Record<string, string> = {
   NDUR_EARLY_OUT: '核心提前半倉交返（距252日高<30棒／滿90棒／鎖定／核心接管）',
   PPO_EARLY_IN: '核心提前半倉（PPO(8,21)上穿0＋收市>MA200＋日TFDR≤65＋非S4）',
   PPO_EARLY_OUT: '核心提前半倉交返（PPO>2／滿90棒／鎖定／核心接管）',
-  GB_PROTECT: '核心回吐保護減半（曾升≥50%後由近90棒峰值跌一半）',
+  GB_PROTECT: '核心回吐保護（曾升≥50%後由近90棒峰值跌一半，滿倉按跌深封頂0.25–0.5）',
   GUPPY_EARLY_IN: '核心提前半倉（Guppy MMA spread上穿訊號線＋收市>MA200＋日TFDR≤65）',
   GUPPY_EARLY_OUT: '核心提前半倉交返（Guppy spread>2／滿90棒／鎖定／核心接管）',
   UPDAY_EARLY_IN: '核心提前半倉（升日比例低位轉向＋收市>MA200＋乾量）',
