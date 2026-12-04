@@ -57,8 +57,8 @@ export interface SleeveReadout {
   maUp: boolean;
   singularityUp: boolean;
   coreInMarket: boolean; // 最新一日收市後核心目標狀態
-  coreEarlyHalf: boolean; // 提前半倉生效中（核心方向仍向下、T方向唔跟）
-  coreEarlyLabel: string | null; // 邊個提煉零件觸發提前半倉
+  coreEarlyHalf: boolean; // 提前入場／回吐保護封頂生效中（有標籤顯示，唔係滿倉在場）
+  coreEarlyLabel: string | null; // 邊個提煉零件觸發提前入場，或 GB_PROTECT 封頂
   coreHoldingShares: number; // 核心實際持股（截至最新一日）
   tMode: 'T' | 'REB'; // 10% 袖現行模式（按最新核心狀態）
   tHoldingShares: number;
@@ -2058,6 +2058,14 @@ export function runSleeveBacktest(
   const coreIn = coreFrac[li] > 0;
   const coreEarlyLabel = kernelOverlay?.early[li]
     ? '提前半倉（Kernel偏離上穿+3%，T方向唔跟）'
+    : kratioOverlay?.early[li]
+    ? `提前${Math.round(coreFrac[li] * 100)}%（K-ratio上穿0.5，T方向唔跟）`
+    : updayOverlay?.early[li]
+    ? `提前${Math.round(coreFrac[li] * 100)}%（升日比例低位轉向，T方向唔跟）`
+    : guppyOverlay?.early[li]
+    ? `提前${Math.round(coreFrac[li] * 100)}%（Guppy MMA spread上穿訊號線，T方向唔跟）`
+    : coreReasons[li] === 'GB_PROTECT'
+    ? `回吐保護封頂${Math.round(coreFrac[li] * 100)}%（曾升≥50%後由近90棒峰值跌一半）`
     : ppoOverlay?.early[li]
     ? '提前半倉（PPO上穿0，T方向唔跟）'
     : ndurOverlay?.early[li]
