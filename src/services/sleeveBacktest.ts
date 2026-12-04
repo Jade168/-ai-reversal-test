@@ -1632,9 +1632,9 @@ function kratioCoreOverlay(
       if (kr[i] < 0 || i - entryIdx >= 90 || lock[i]) {
         entryIdx = -1; frac[i] = 0; reasons[i] = 'KRATIO_EARLY_OUT'; continue;
       }
-      frac[i] = 0.5; early[i] = true; continue;
+      frac[i] = 0.65; early[i] = true; continue;
     }
-    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = 0.5; reasons[i] = 'KRATIO_EARLY_IN'; early[i] = true; }
+    if (buy[i] && !lock[i]) { entryIdx = i; frac[i] = 0.65; reasons[i] = 'KRATIO_EARLY_IN'; early[i] = true; }
     else frac[i] = 0;
   }
   return { frac, reasons, early };
