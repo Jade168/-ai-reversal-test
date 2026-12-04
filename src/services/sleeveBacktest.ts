@@ -2128,16 +2128,17 @@ export function runSleeveBacktest(
       reasonLabel: reasonLabel(tSleeve.openBuy.signal),
       entryDate: tSleeve.openBuy.date,
       heldBars: Math.max(0, li - tSleeve.buyIdx),
+      // CONF 腿全部另有回吐出場 GB_T_EXIT 可搶先全沽（引擎腿無）
       exitRule: tSleeve.openBuy.signal === 'CONF_ATRSIBUYA'
-        ? 'AT沽出線或最長60棒'
+        ? 'AT沽出線或最長60棒（同日收市）；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先'
         : tSleeve.openBuy.signal === 'CONF_BK70CROSSNOVCP'
-        ? '最長90棒'
+        ? '最長90棒到期沽出（同日收市，無價格止蝕）；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先'
         : tSleeve.openBuy.signal === 'CONF_GSPTD70'
-        ? 'GSPT腿：最短持有7棒後方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出'
+        ? 'GSPT腿：最短持有7棒後方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先'
         : tSleeve.openBuy.signal === 'CONF_QDBD48'
-        ? '低吸腿：止賺+15%／賣1／最長60棒到期沽出（同日收市）'
+        ? '低吸腿：止賺+15%／賣1／最長60棒到期沽出（同日收市）；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先'
         : tSleeve.openBuy.signal === 'CONF_NKURT20'
-        ? '峰度腿：止賺+18%（同日收市），或方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出'
+        ? '峰度腿：止賺+18%（同日收市），或方向翻轉/引擎沽出（次日開盤），或最長90棒到期沽出；回吐出場（曾升≥50%後由近90棒峰值跌一半，同日收市全沽）可搶先'
         : '方向翻轉或引擎沽出訊號，次日開盤全沽'
     } : null,
     maValue: maVals[li],
