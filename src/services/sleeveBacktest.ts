@@ -1119,7 +1119,8 @@ function ergCoreOverlay(
 
 // ── Skewness核心提前半倉（2026-12-04 第5輪統計零件提煉，只改90%核心）──────
 // 15棒日回報偏度 m3/m2^1.5 < -1，收市>MA200、日TFDR<=65、非S4、唔喺lock，
-// 且WT/IDNR/UO/Erg後核心仍空倉 -> 0.5。交返：偏度>1／滿90棒／入lock／核心接管。
+// 且WT/IDNR/UO/Erg後核心仍空倉 -> 提前倉（第13輪條件frac：日TFDR<=60嗰棒0.75、否則0.65）。
+// 交返：偏度>1／滿90棒／入lock／核心接管。
 function skewCoreOverlay(
   bars: SleeveBar[],
   baseFrac: number[],
@@ -1172,13 +1173,13 @@ function skewCoreOverlay(
         reasons[i] = 'SKEW_EARLY_OUT';
         continue;
       }
-      frac[i] = 0.65;
+      frac[i] = (overlaysByIdx[i]?.dTfdr ?? 999) <= 60 ? 0.75 : 0.65;
       early[i] = true;
       continue;
     }
     if (buy[i] && !lock[i]) {
       entryIdx = i;
-      frac[i] = 0.65;
+      frac[i] = (overlaysByIdx[i]?.dTfdr ?? 999) <= 60 ? 0.75 : 0.65;
       reasons[i] = 'SKEW_EARLY_IN';
       early[i] = true;
     } else {
