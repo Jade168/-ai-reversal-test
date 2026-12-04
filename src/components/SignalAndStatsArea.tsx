@@ -121,7 +121,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
               <span className="text-slate-400 text-[10.5px]">{sleeveReadout.date} 收市後狀態</span>
             </div>
             <div>
-              90%長期核心：方向{sleeveReadout.directionUp ? '🟢向上' : '🔴向下'}｜目標{sleeveReadout.coreEarlyHalf ? '提前半倉（WT超賣，T方向唔跟）' : sleeveReadout.coreInMarket ? '在場' : '空倉'}｜實際持股 {sleeveReadout.coreHoldingShares.toLocaleString()} 股
+              90%長期核心：方向{sleeveReadout.directionUp ? '🟢向上' : '🔴向下'}｜目標{sleeveReadout.coreEarlyHalf ? sleeveReadout.coreEarlyLabel : sleeveReadout.coreInMarket ? '在場' : '空倉'}｜實際持股 {sleeveReadout.coreHoldingShares.toLocaleString()} 股
               {sleeveReadout.coreInMarket && sleeveReadout.coreHoldingShares === 0
                 ? '（待次日開盤買入）'
                 : !sleeveReadout.coreInMarket && sleeveReadout.coreHoldingShares > 0

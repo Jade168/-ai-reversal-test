@@ -57,7 +57,8 @@ export interface SleeveReadout {
   maUp: boolean;
   singularityUp: boolean;
   coreInMarket: boolean; // 最新一日收市後核心目標狀態
-  coreEarlyHalf: boolean; // WT超賣提前半倉生效中（核心方向仍向下、T方向唔跟）
+  coreEarlyHalf: boolean; // 提前半倉生效中（核心方向仍向下、T方向唔跟）
+  coreEarlyLabel: string | null; // 邊個提煉零件觸發提前半倉
   coreHoldingShares: number; // 核心實際持股（截至最新一日）
   tMode: 'T' | 'REB'; // 10% 袖現行模式（按最新核心狀態）
   tHoldingShares: number;
@@ -852,6 +853,62 @@ function wtCoreOverlay(
   return { frac, reasons, early };
 }
 
+// ── ID/NR4核心提前半倉（2026-12-04 外部價格結構提煉入生產）──────────────────
+// 昨日inside bar且波幅係最近4日最窄、今日收市突破昨日高位、非S4、收市>MA50，
+// 且WT overlay後核心仍空倉 → 核心目標0.5。交返：核心接管／收市跌穿前5日最低
+// （最短7棒）／滿90棒。T方向維持機器。
+function idnrCoreOverlay(
+  bars: SleeveBar[],
+  baseFrac: number[],
+  baseReasons: (string | null)[],
+  verdictsByIdx: (PuzzleVerdict | null)[]
+): { frac: number[]; reasons: (string | null)[]; early: boolean[] } {
+  const n = bars.length;
+  const ranges = bars.map(b => b.h - b.l);
+  const ma50 = bars.map((_, i) => {
+    if (i < 49) return NaN;
+    let s = 0;
+    for (let j = i - 49; j <= i; j++) s += bars[j].c;
+    return s / 50;
+  });
+  const buy = bars.map((_, i) => i >= 30 &&
+    bars[i - 1].h <= bars[i - 2].h && bars[i - 1].l >= bars[i - 2].l &&
+    ranges[i - 1] < Math.min(ranges[i - 4], ranges[i - 3], ranges[i - 2]) &&
+    bars[i].c > bars[i - 1].h &&
+    verdictsByIdx[i]?.marketState !== 'S4' &&
+    Number.isFinite(ma50[i]) && bars[i].c > ma50[i]);
+  const sell = bars.map((_, i) => i >= 30 &&
+    bars[i].c < Math.min(bars[i - 5].l, bars[i - 4].l, bars[i - 3].l, bars[i - 2].l, bars[i - 1].l));
+  const frac = [...baseFrac];
+  const reasons = [...baseReasons];
+  const early = new Array(n).fill(false);
+  let entryIdx = -1;
+  for (let i = 0; i < n; i++) {
+    if (baseFrac[i] > 0) {
+      entryIdx = -1;
+      frac[i] = baseFrac[i];
+    } else if (entryIdx >= 0) {
+      if ((sell[i] && i - entryIdx >= 7) || i - entryIdx >= 90) {
+        entryIdx = -1;
+        frac[i] = 0;
+        reasons[i] = 'IDNR_EARLY_OUT';
+      } else {
+        frac[i] = 0.5;
+        reasons[i] = 'IDNR_EARLY_IN';
+        early[i] = true;
+      }
+    } else if (buy[i]) {
+      entryIdx = i;
+      frac[i] = 0.5;
+      reasons[i] = 'IDNR_EARLY_IN';
+      early[i] = true;
+    } else {
+      frac[i] = 0;
+    }
+  }
+  return { frac, reasons, early };
+}
+
 // ── 原因白話 ────────────────────────────────────────────────────────────────
 const REASON_LABELS: Record<string, string> = {
   V2_IN: '核心入場（V2 方向向上：奇點狀態或月均線）',
@@ -878,7 +935,9 @@ const REASON_LABELS: Record<string, string> = {
   QDB_SELL1: '低吸腿沽出（賣1）',
   QDB_MAX60: '低吸腿到期沽出（最長60棒）',
   WT_EARLY_IN: '核心提前半倉（WaveTrend超賣WT1<-60＋量比≥1＋月TFDR≤60）',
-  WT_EARLY_OUT: '核心提前半倉交返（WT1>60／滿90棒／鎖定）'
+  WT_EARLY_OUT: '核心提前半倉交返（WT1>60／滿90棒／鎖定）',
+  IDNR_EARLY_IN: '核心提前半倉（ID/NR4窄幅突破＋非S4＋收市>MA50）',
+  IDNR_EARLY_OUT: '核心提前半倉交返（跌穿前5日最低／滿90棒／核心接管）'
 };
 function reasonLabel(code: string | null): string {
   if (!code) return '—';
@@ -900,7 +959,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -993,7 +1052,12 @@ export function runSleeveBacktest(
 
   // 90% core simulation (optional WT early-half overlay; T direction stays machine), then 10% T sleeve.
   const wtOverlay = opts.wtCoreHalf === true ? wtCoreOverlay(bars, machine.frac, machine.reasons, overlaysByIdx) : null;
-  const core = simCoreFrac(bars, wtOverlay ? wtOverlay.frac : machine.frac, wtOverlay ? wtOverlay.reasons : machine.reasons, coreInit);
+  const idnrOverlay = opts.idnrCoreHalf === true
+    ? idnrCoreOverlay(bars, wtOverlay ? wtOverlay.frac : machine.frac, wtOverlay ? wtOverlay.reasons : machine.reasons, verdictsByIdx)
+    : null;
+  const coreFrac = idnrOverlay ? idnrOverlay.frac : wtOverlay ? wtOverlay.frac : machine.frac;
+  const coreReasons = idnrOverlay ? idnrOverlay.reasons : wtOverlay ? wtOverlay.reasons : machine.reasons;
+  const core = simCoreFrac(bars, coreFrac, coreReasons, coreInit);
   const upArr = machine.frac.map(f => f > 0);
   const bullDipGate = opts.bullDipGate ?? 'off';
   let bullDipAllow: boolean[] | null = null;
@@ -1103,7 +1167,12 @@ export function runSleeveBacktest(
   const lp = pillars[li];
   const confirmActive = extConfirm.active[li];
   const gatePass = gateA[li];
-  const coreIn = (wtOverlay ? wtOverlay.frac[li] : machine.frac[li]) > 0;
+  const coreIn = coreFrac[li] > 0;
+  const coreEarlyLabel = idnrOverlay?.early[li]
+    ? '提前半倉（ID/NR4突破，T方向唔跟）'
+    : wtOverlay?.early[li]
+    ? '提前半倉（WT超賣，T方向唔跟）'
+    : null;
   const readout: SleeveReadout = {
     date: bars[li].date,
     pillars: {
@@ -1118,7 +1187,8 @@ export function runSleeveBacktest(
     maUp: maUp[li],
     singularityUp: sing.up[li],
     coreInMarket: coreIn,
-    coreEarlyHalf: wtOverlay ? wtOverlay.early[li] : false,
+    coreEarlyHalf: coreEarlyLabel != null,
+    coreEarlyLabel,
     coreHoldingShares: core.finalShares,
     tMode: upArr[li] ? 'T' : 'REB',
     tHoldingShares: tSleeve.finalShares,
