@@ -62,7 +62,8 @@ export interface SleeveReadout {
   coreHoldingShares: number; // 核心實際持股（截至最新一日）
   tMode: 'T' | 'REB'; // 10% 袖現行模式（按最新核心狀態）
   tHoldingShares: number;
-  corePending: { side: 'BUY' | 'SELL'; reasonLabel: string } | null;
+  // side 按目標 frac 對比現持倉 frac 判（滿倉降至 0.5 係沽出減倉，唔係買入）
+  corePending: { side: 'BUY' | 'SELL' | 'ADJUST'; reasonLabel: string } | null;
   coreLockout: { active: boolean; buybackDecisionInBars: number | null };
   tPending: { side: 'BUY' | 'SELL'; reasonLabel: string } | null;
   tOpenLeg: { reasonLabel: string; entryDate: string; heldBars: number; exitRule: string } | null;
@@ -2102,7 +2103,14 @@ export function runSleeveBacktest(
       gateAPass: gatePass,
       status: !coreIn ? 'FLAT' : confirmActive ? (gatePass ? 'CONFIRMED_READY' : 'CONFIRMED_GATED') : 'IDLE'
     },
-    corePending: core.pendingFrac == null ? null : { side: core.pendingFrac > 0 ? 'BUY' : 'SELL', reasonLabel: reasonLabel(core.pendingReason) },
+    corePending: core.pendingFrac == null ? null : {
+      side: (() => {
+        const curFrac = core.finalEquity > 0 ? (core.finalShares * closes[li]) / core.finalEquity : 0;
+        const diff = core.pendingFrac - curFrac;
+        return diff > 0.01 ? 'BUY' as const : diff < -0.01 ? 'SELL' as const : 'ADJUST' as const;
+      })(),
+      reasonLabel: reasonLabel(core.pendingReason)
+    },
     coreLockout: {
       active: machine.mode === 'L',
       buybackDecisionInBars: machine.mode === 'L' ? Math.max(0, 14 - (li - machine.sellExecIdx)) : null

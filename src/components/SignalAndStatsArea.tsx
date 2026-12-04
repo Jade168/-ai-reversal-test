@@ -142,7 +142,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                 : '｜未開倉'}
             </div>
             <div>
-              待執行：核心{sleeveReadout.corePending ? `次日開盤${sleeveReadout.corePending.side === 'BUY' ? '買入' : '沽出'}（${sleeveReadout.corePending.reasonLabel}）` : '無'}
+              待執行：核心{sleeveReadout.corePending ? `次日開盤${sleeveReadout.corePending.side === 'BUY' ? '買入' : sleeveReadout.corePending.side === 'SELL' ? '沽出' : '調整（目標與現倉相若）'}（${sleeveReadout.corePending.reasonLabel}）` : '無'}
               ｜做T{sleeveReadout.tPending ? `次日開盤${sleeveReadout.tPending.side === 'BUY' ? '買入' : '沽出'}（${sleeveReadout.tPending.reasonLabel}）` : '無'}
               {sleeveReadout.coreLockout.active
                 ? `｜核心沽出層鎖定期：方向維持向上時，約${sleeveReadout.coreLockout.buybackDecisionInBars}棒後作定時買回決定`
