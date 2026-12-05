@@ -622,7 +622,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
   }, [displayBars, timeframe]);
 
   // 【趨勢軌道色帶・顯示專用】EMA13／EMA34 適中帶直接疊加主圖（唔另開副圖）：
-  // 紫升綠跌、帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），
+  // 紫升黃跌、帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉黃沽），
   // 唔入 90% 核心／10% 做 T 任何計算。只喺日線圖畫。
   const trendBand = useMemo(
     () => (timeframe === 'daily' || timeframe === '1d' ? computeTrendTrack(displayBars) : []),
@@ -1079,9 +1079,9 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
         }
         for (let i = to; i >= from; i--) ctx.lineTo(getX(i), getY(trendBand[startIdx + i].lower));
         ctx.closePath();
-        ctx.fillStyle = up ? 'rgba(168,85,247,0.38)' : 'rgba(34,197,94,0.34)';
+        ctx.fillStyle = up ? 'rgba(168,85,247,0.38)' : 'rgba(234,179,8,0.36)';
         ctx.fill();
-        ctx.strokeStyle = up ? 'rgba(216,180,254,0.9)' : 'rgba(134,239,172,0.9)';
+        ctx.strokeStyle = up ? 'rgba(216,180,254,0.9)' : 'rgba(253,224,71,0.95)';
         ctx.lineWidth = 1.2;
         ctx.stroke();
       };
@@ -1147,7 +1147,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       // TFDR 動態展開奇點軌道：
       // - 安全中區 (20 < score < 80)：極簡雙邊界線（僅頂部 TFDR 85 邊界線 + 底部 包絡下軌 −3.1ATR線；係 TFDR 包絡線，唔係平均線／支持位）
       // - 衝入 >= 80 紅色高危區：動態展開頂部 3 條紅軌 (85 / 90 / 95) + 紅帶陰影，底部維持單線
-      // - 跌入 <= 20 綠色奇點區：動態展開底部 3 條綠軌 (20/25 / 15 / 10) + 綠帶陰影，頂部維持單線
+      // - 跌入 <= 20 綠色奇點區：動態展開底部 3 條綠軌 (20/25 / 15 / 10) + 黃帶陰影，頂部維持單線
       ctx.save();
 
       if (expandTopBands) {
@@ -2433,7 +2433,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
               <span className="text-slate-400">QQP純顯示・唔入交易</span>
             </>
           )}
-          <span className="flex items-center gap-1 text-purple-300" title="EMA13／EMA34適中帶疊加主圖：紫升綠跌，帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），唔入90%核心／10%做T">
+          <span className="flex items-center gap-1 text-purple-300" title="EMA13／EMA34適中帶疊加主圖：紫升黃跌，帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉黃沽），唔入90%核心／10%做T">
             <span className="w-3 h-2 inline-block bg-purple-600/60 border border-purple-400"></span> 趨勢色帶（試驗，唔入交易）
           </span>
           {chartMode === 'CLASSIC' ? (

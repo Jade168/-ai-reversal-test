@@ -18,8 +18,8 @@ export interface TrendTrackPoint {
   atr: number;
   z: number;
   composite: number; // 0..100 歸一主線（平滑後）
-  crossUp: boolean; // 綠轉紫
-  crossDown: boolean; // 紫轉綠
+  crossUp: boolean; // 黃轉紫
+  crossDown: boolean; // 紫轉黃
 }
 
 const clip100 = (v: number) => Math.max(0, Math.min(100, v));
