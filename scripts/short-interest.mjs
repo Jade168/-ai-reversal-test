@@ -3,7 +3,7 @@
  * 美股沽空顯示數據（display-only，唔入 90% 核心 / 10% 做T訊號）。
  *
  * 口徑：
- * - 候選池：Yahoo screener 按 shortpercentoffloat 排序攞頭 100 隻，
+ * - 候選池：Yahoo screener 按 short_percentage_of_float.value 排序攞頭 100 隻，
  *   篩選美國上市、3 個月平均成交量 >= 100,000、市值 >= US$50m。
  * - 沽空股數 / 回補日數 / 較上期增減：FINRA consolidated short interest
  *   最新結算日官方數（每月兩次，第七個工作天公布，唔係每日真數）。
@@ -33,12 +33,29 @@ const num = (x) => {
 };
 
 async function fetchJson(url, options = {}, label = url) {
-  const resp = await fetch(url, {
-    ...options,
-    headers: { 'User-Agent': UA, Accept: 'application/json', ...(options.headers || {}) },
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!resp.ok) throw new Error(`${label} HTTP ${resp.status}`);
+  let resp;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      resp = await fetch(url, {
+        ...options,
+        headers: { 'User-Agent': UA, Accept: 'application/json', ...(options.headers || {}) },
+        signal: AbortSignal.timeout(30000),
+      });
+      break;
+    } catch (err) {
+      if (attempt >= 2) throw err;
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+    }
+  }
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => '');
+    let detail = '';
+    try {
+      const j = JSON.parse(text);
+      detail = j?.finance?.error?.description || j?.quoteSummary?.error?.description || '';
+    } catch { /* 非 JSON 回應唔加詳情 */ }
+    throw new Error(`${label} HTTP ${resp.status}${detail ? `：${detail}` : ''}`);
+  }
   return resp.json();
 }
 
@@ -63,7 +80,7 @@ async function yahooCandidates(session) {
   const body = {
     size: 100,
     offset: 0,
-    sortField: 'shortpercentoffloat',
+    sortField: 'short_percentage_of_float.value',
     sortType: 'desc',
     quoteType: 'equity',
     query: {
@@ -98,17 +115,30 @@ async function yahooCandidates(session) {
 
 async function yahooFloats(session, symbols) {
   const out = new Map();
-  for (let i = 0; i < symbols.length; i += 20) {
-    const batch = symbols.slice(i, i + 20);
+  // 個別壞代號會令成批 quoteSummary 回 400；失敗就拆半重試，
+  // 單一隻都失敗就跳過（之後會因冇流通股分母被剔除並計數）。
+  async function fetchBatch(batch) {
     const url =
       `https://query1.finance.yahoo.com/v11/finance/quoteSummary/?symbols=${encodeURIComponent(batch.join(','))}` +
       `&modules=defaultKeyStatistics,price&crumb=${encodeURIComponent(session.crumb)}`;
-    const json = await fetchJson(
-      url,
-      { headers: session.cookie ? { Cookie: session.cookie } : {} },
-      'Yahoo quoteSummary',
-    );
-    const results = json?.quoteSummary?.result || [];
+    try {
+      const json = await fetchJson(
+        url,
+        { headers: session.cookie ? { Cookie: session.cookie } : {} },
+        'Yahoo quoteSummary',
+      );
+      return json?.quoteSummary?.result || [];
+    } catch (err) {
+      if (batch.length <= 1) return [];
+      const mid = Math.ceil(batch.length / 2);
+      const left = await fetchBatch(batch.slice(0, mid));
+      const right = await fetchBatch(batch.slice(mid));
+      return [...left, ...right];
+    }
+  }
+  for (let i = 0; i < symbols.length; i += 20) {
+    const batch = symbols.slice(i, i + 20);
+    const results = await fetchBatch(batch);
     for (const r of results) {
       const symbol = String(r?.price?.symbol || '').toUpperCase();
       if (!symbol) continue;
@@ -246,7 +276,7 @@ export async function bakeShortInterest() {
     displayOnly: true,
     updatedAt: new Date().toISOString(),
     finraSettlementDate: finra.settlementDate,
-    candidatePool: 'Yahoo screener 按 shortpercentoffloat 頭100隻（美國上市、3個月平均成交量>=100,000、市值>=US$50m），再用 FINRA 沽空股數 ÷ Yahoo 流通股重新計百分比',
+    candidatePool: 'Yahoo screener 按 short_percentage_of_float.value 頭100隻（美國上市、3個月平均成交量>=100,000、市值>=US$50m），再用 FINRA 沽空股數 ÷ Yahoo 流通股重新計百分比',
     balancedMethod: `唔同頭三名重複；佔流通股>=${ranked.balancedThreshold}% 候選池 ${ranked.balancedPoolSize} 隻；綜合分 = 佔流通股%百分位排名×50% + 最新成交額百分位排名×50%`,
     balancedThreshold: ranked.balancedThreshold,
     excludedCount: candidates.filter((c) => c.excludedReason).length,
