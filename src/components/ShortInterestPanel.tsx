@@ -24,7 +24,7 @@ interface ShortPayload {
   candidatePool?: string;
   balancedMethod?: string;
   excludedCount?: number;
-  topByFloat?: ShortRow[];
+  topByOutstanding?: ShortRow[];
   balanced?: ShortRow[];
   sources?: Record<string, string>;
 }
@@ -44,7 +44,7 @@ const Row: React.FC<{ row: ShortRow; rank: number; showScore?: boolean }> = ({ r
   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1 border-b border-white/5 last:border-b-0 text-[11px]">
     <span className="font-bold text-amber-300">{rank}. {row.symbol}</span>
     <span className="text-gray-400 truncate max-w-[180px]">{row.name}</span>
-    <span className="text-white font-semibold">佔流通股 {fmtPct(row.shortPercentFloat)}</span>
+    <span className="text-white font-semibold">佔已發行股數 {fmtPct(row.shortPercentOutstanding)}</span>
     <span className="text-gray-300">沽空 {fmtShares(row.sharesShort)} 股</span>
     <span className="text-gray-300">回補 {row.daysToCover?.toFixed(1) ?? '—'} 日</span>
     <span className="text-gray-300">較上期 {fmtSignedPct(row.changePercent)}</span>
@@ -76,7 +76,7 @@ export const ShortInterestPanel: React.FC<{ onQuickLook: (symbol: string) => voi
     return () => { alive = false; };
   }, []);
 
-  const ready = data?.status === 'ok' && (data.topByFloat?.length || 0) >= 3 && (data.balanced?.length || 0) >= 2;
+  const ready = data?.status === 'ok' && (data.topByOutstanding?.length || 0) >= 3 && (data.balanced?.length || 0) >= 2;
 
   return (
     <div className="bg-[#0a0a0a] p-2 rounded-md border border-[#262626]">
@@ -93,8 +93,8 @@ export const ShortInterestPanel: React.FC<{ onQuickLook: (symbol: string) => voi
             FINRA結算日 {data.finraSettlementDate}（每月兩次、第七個工作天公布，唔係每日真數）；
             更新 {data.updatedAt?.slice(0, 10)}；剔除分母可疑 {data.excludedCount ?? 0} 隻。
           </div>
-          <div className="text-[11px] font-bold text-white mt-1.5">頭三名：沽空佔流通股最高</div>
-          {data.topByFloat!.map((row, i) => (
+          <div className="text-[11px] font-bold text-white mt-1.5">頭三名：沽空佔已發行股數最高</div>
+          {data.topByOutstanding!.map((row, i) => (
             <button key={row.symbol} onClick={() => onQuickLook(row.symbol)} className="block w-full text-left hover:bg-white/5 rounded px-1">
               <Row row={row} rank={i + 1} />
             </button>
@@ -107,8 +107,8 @@ export const ShortInterestPanel: React.FC<{ onQuickLook: (symbol: string) => voi
           ))}
           <div className="text-[10px] text-gray-500 mt-1 leading-relaxed">
             候選池：{data.candidatePool}。平衡組：{data.balancedMethod}。
-            沽空股數／回補日數／增減嚟自FINRA；流通股同最新成交量嚟自Yahoo Finance。
-            流通股定義各資料商唔同，百分比只作同口徑比較。
+            沽空股數／回補日數／增減嚟自FINRA；已發行股數同最新成交量嚟自Yahoo Finance。
+            結算後拆股會調整股數口徑，分母不一致個案會剔除；唔用定義各異嘅流通股排名。
           </div>
         </>
       )}
