@@ -1,15 +1,15 @@
-// 趨勢軌道分層（原圖視覺還原試驗，display-only）：
-// EMA13／EMA34 平滑適中帶：帶闊＝ATR34 包絡＋兩線距離，短周期轉角快啲，收窄（收集區形態）
-// 同擴張自然呈現，唔係兩線之間嗰條窄縫；快線喺慢線之上紫色、之下綠色，成段變色。
-// 帶心按趨勢方向偏移（升市帶沉喺價格下方、跌市帶浮喺價格上方），還原原圖價格喺帶邊運行。
-// 全部只用當棒及之前數據，無 BACKSET／未來函數；唔入 90% 核心／10% 做 T 訊號。
+// 趨勢彩帶提煉（display-only，唔抄原圖）：EMA13／EMA55 平移13棒雲帶。
+// 平移令升市帶沉喺價格下方、跌市帶浮喺價格上方；兩線距離自然收窄（收集）／擴張。
+// 三區：價格升穿帶頂＝走強（唔好太早沽）；帶內＝橫行／未定向；跌穿帶底＝非常虛弱。
+// 全部只用當棒及之前數據（平移用13棒前數值），無 BACKSET／未來函數；唔入 90% 核心／10% 做 T。
 import { RawKline } from '../types/quant';
 
 export interface TrendTrackPoint {
   date: string;
   close: number;
-  fast: number; // EMA13 典型價
-  slow: number; // EMA34 典型價
+  fast: number; // EMA13 典型價（平移13棒後）
+  slow: number; // EMA55 典型價（平移13棒後）
+  zone: 'strong' | 'inside' | 'weak'; // 帶頂之上走強／帶內橫行／帶底之下非常虛弱
   mid: number; // 帶中線
   upper: number;
   lower: number;
@@ -20,6 +20,8 @@ export interface TrendTrackPoint {
   composite: number; // 0..100 歸一主線（平滑後）
   crossUp: boolean; // 黃轉紫
   crossDown: boolean; // 紫轉黃
+  rawFast: number; // 未平移 EMA13（供平移雲帶）
+  rawSlow: number; // 未平移 EMA55
 }
 
 const clip100 = (v: number) => Math.max(0, Math.min(100, v));
@@ -29,7 +31,7 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
   const out: TrendTrackPoint[] = [];
   if (n === 0) return out;
   const closes = bars.map(b => b.c);
-  const kFast = 2 / (13 + 1), kSlow = 2 / (34 + 1);
+  const kFast = 2 / (13 + 1), kSlow = 2 / (55 + 1);
   let emaFast = (bars[0].h + bars[0].l + bars[0].c) / 3;
   let emaSlow = emaFast;
   const trs: number[] = bars.map((b, i) => i === 0 ? b.h - b.l
@@ -38,8 +40,6 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
   let avgGain = 0, avgLoss = 0;
   let kVal = 50, dVal = 50;
   let compSmooth = 50;
-  let halfSmooth = 0; // 帶半闊（平滑後）
-  let offsetSmooth = 0; // 帶心偏移（平滑後，轉色時漸變唔跳）
   for (let i = 0; i < n; i++) {
     const b = bars[i];
     const tp = (b.h + b.l + b.c) / 3;
@@ -71,17 +71,18 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
     const macdNorm = atr > 0 ? clip100(50 + (hist / atr) * 25) : 50;
     const compositeRaw = (macdNorm + clip100(kVal) + clip100(rsi) + clip100(50 + cci / 4)) / 4;
     compSmooth = i === 0 ? compositeRaw : (2 / 6) * compositeRaw + (1 - 2 / 6) * compSmooth;
-    const up = emaFast >= emaSlow;
-    // 適中帶：半闊＝ATR34×0.6＋兩線距離×0.6（平滑），帶闊中位約佔價 4–8%，
-    // 明顯寬過一條線但唔遮燭線標籤；收集收窄時兩線收攏＋波幅縮，帶自然變窄。
-    const rawHalf = atr * 0.6 + Math.abs(emaFast - emaSlow) * 0.6;
-    halfSmooth = i === 0 ? rawHalf : (2 / 8) * rawHalf + (1 - 2 / 8) * halfSmooth;
-    const offsetTarget = (up ? -0.72 : 0.72) * halfSmooth;
-    offsetSmooth = i === 0 ? offsetTarget : (2 / 10) * offsetTarget + (1 - 2 / 10) * offsetSmooth;
-    const bandMid = (emaFast + emaSlow) / 2 + offsetSmooth;
+    // 平移雲帶：用13棒前 EMA13／EMA55，帶頂＝兩者高者、帶底＝低者
+    const disp = out[i - 13];
+    const dFast = disp ? disp.rawFast : tp;
+    const dSlow = disp ? disp.rawSlow : tp;
+    const up = dFast >= dSlow;
+    const bandMid = (dFast + dSlow) / 2;
+    const halfSmooth = Math.abs(dFast - dSlow) / 2;
+    const zone: TrendTrackPoint['zone'] = b.c > Math.max(dFast, dSlow) ? 'strong'
+      : b.c < Math.min(dFast, dSlow) ? 'weak' : 'inside';
     const prev = out[i - 1];
     out.push({
-      date: b.date, close: b.c, fast: emaFast, slow: emaSlow,
+      date: b.date, close: b.c, fast: dFast, slow: dSlow, zone,
       mid: bandMid,
       upper: bandMid + halfSmooth, lower: bandMid - halfSmooth,
       widthPct: b.c > 0 ? (2 * halfSmooth) / b.c * 100 : 0,
@@ -89,6 +90,7 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
       composite: compSmooth,
       crossUp: !!prev && !prev.up && up,
       crossDown: !!prev && prev.up && !up,
+      rawFast: emaFast, rawSlow: emaSlow,
     });
   }
   return out;

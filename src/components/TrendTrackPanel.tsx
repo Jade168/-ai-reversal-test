@@ -39,7 +39,7 @@ export const TrendTrackPanel: React.FC<{ symbol: string; dailyKlines: RawKline[]
     <div className="bg-zinc-950 border border-white/10 rounded p-2">
       <div className="text-[12px] font-bold text-amber-300">
         🛤️ 趨勢軌道分層（還原試驗顯示，唔入90%核心／10%做T訊號）
-        <span className="text-gray-300 font-normal"> {symbol} EMA13／EMA34適中帶，紫升黃跌＋MACD/KDJ/RSI/CCI歸一主線，無未來函數</span>
+        <span className="text-gray-300 font-normal"> {symbol} EMA13／EMA55平移13棒雲帶，紫升黃跌＋MACD/KDJ/RSI/CCI歸一主線，無未來函數</span>
       </div>
       <div className="text-[11px] text-gray-300">
         {last.date} 收市 {last.close.toFixed(2)}｜{state}｜{pricePos}｜帶闊 {last.widthPct.toFixed(1)}%（{widthState}）｜歸一主線 {last.composite.toFixed(1)}
@@ -58,7 +58,7 @@ export const TrendTrackPanel: React.FC<{ symbol: string; dailyKlines: RawKline[]
         {segLine(p => p.composite, y2, (p, prev) => p.composite >= prev.composite ? '#f87171' : '#4ade80', 1.6)}
         <text x={pad} y={H + 12} fill="#a1a1aa" fontSize="10">歸一主線 0–100（50中線，紅升綠跌）</text>
       </svg>
-      <div className="text-[10px] text-gray-500">紫帶＝EMA13喺EMA34之上（上升段）、黃帶＝之下（下跌段），圓點＝成段轉色位，按趨勢跟隨理解：低位沽咗冇貨，轉紫向上要追貨買入；揸貨轉黃向下要沽，唔好死揸；帶闊收窄＝兩線收攏（收集區形態），擴張＝趨勢拉開。變色係滯後確認：開始變色時價格可能已升／跌好多，唔係即時買賣位。原站含BACKSET未來函數，本版唔用，轉色只會喺收市後出現。</div>
+      <div className="text-[10px] text-gray-500">紫帶＝上升段、黃帶＝下跌段；升穿帶頂走強唔好太早沽、帶內橫行未定向、跌穿帶底非常虛弱，圓點＝成段轉色位，按趨勢跟隨理解：低位沽咗冇貨，轉紫向上要追貨買入；揸貨轉黃向下要沽，唔好死揸；帶闊收窄＝兩線收攏（收集區形態），擴張＝趨勢拉開。變色係滯後確認：開始變色時價格可能已升／跌好多，唔係即時買賣位。原站含BACKSET未來函數，本版唔用，轉色只會喺收市後出現。</div>
     </div>
   );
 };

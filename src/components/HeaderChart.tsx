@@ -621,8 +621,8 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
     return { label: null, values: [], title: '' };
   }, [displayBars, timeframe]);
 
-  // 【趨勢軌道色帶・顯示專用】EMA13／EMA34 適中帶直接疊加主圖（唔另開副圖）：
-  // 紫升黃跌、帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉黃沽），
+  // 【趨勢彩帶・顯示專用】EMA13／EMA55 平移13棒雲帶疊加主圖（唔另開副圖）：
+  // 紫升黃跌、收窄＝收集；三區：升穿帶頂走強（唔好太早沽）、帶內橫行未定向、跌穿帶底非常虛弱，
   // 唔入 90% 核心／10% 做 T 任何計算。只喺日線圖畫。
   const trendBand = useMemo(
     () => (timeframe === 'daily' || timeframe === '1d' ? computeTrendTrack(displayBars) : []),
@@ -2433,8 +2433,8 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
               <span className="text-slate-400">QQP純顯示・唔入交易</span>
             </>
           )}
-          <span className="flex items-center gap-1 text-purple-300" title="EMA13／EMA34適中帶疊加主圖：紫升黃跌，帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉黃沽），唔入90%核心／10%做T">
-            <span className="w-3 h-2 inline-block bg-purple-600/60 border border-purple-400"></span> 趨勢色帶（試驗，唔入交易）
+          <span className="flex items-center gap-1 text-purple-300" title="EMA13／EMA55平移13棒雲帶：紫升黃跌，收窄＝收集；升穿帶頂走強唔好太早沽、帶內橫行未定向、跌穿帶底非常虛弱；唔入90%核心／10%做T">
+            <span className="w-3 h-2 inline-block bg-purple-600/60 border border-purple-400"></span> 趨勢彩帶三區（試驗，唔入交易）
           </span>
           {chartMode === 'CLASSIC' ? (
             <>
