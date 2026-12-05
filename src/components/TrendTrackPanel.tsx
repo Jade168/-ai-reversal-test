@@ -58,7 +58,7 @@ export const TrendTrackPanel: React.FC<{ symbol: string; dailyKlines: RawKline[]
         {segLine(p => p.composite, y2, (p, prev) => p.composite >= prev.composite ? '#f87171' : '#4ade80', 1.6)}
         <text x={pad} y={H + 12} fill="#a1a1aa" fontSize="10">歸一主線 0–100（50中線，紅升綠跌）</text>
       </svg>
-      <div className="text-[10px] text-gray-500">紫帶＝EMA34喺EMA89之上（上升段）、綠帶＝之下（下跌段），圓點＝成段轉色位；帶闊收窄＝兩線收攏（收集區形態），擴張＝趨勢拉開。變色係長周期滯後確認：開始變色時價格可能已升／跌好多，唔係即時買賣位，跟住買沽會錯失。原站含BACKSET未來函數，本版唔用，轉色只會喺收市後出現。</div>
+      <div className="text-[10px] text-gray-500">紫帶＝EMA34喺EMA89之上（上升段）、綠帶＝之下（下跌段），圓點＝成段轉色位，係止錯／反手訊號唔係追入：低位沽咗之後轉紫向上要平倉，揸貨轉綠向下要沽，唔好死揸；帶闊收窄＝兩線收攏（收集區形態），擴張＝趨勢拉開。變色係長周期滯後確認：開始變色時價格可能已升／跌好多，唔係即時買賣位。原站含BACKSET未來函數，本版唔用，轉色只會喺收市後出現。</div>
     </div>
   );
 };
