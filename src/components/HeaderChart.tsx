@@ -623,9 +623,10 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
 
   // 【趨勢彩帶・顯示專用】EMA13／EMA55 平移13棒雲帶疊加主圖（唔另開副圖）：
   // 紫升黃跌、收窄＝收集；三區：升穿帶頂走強（唔好太早沽）、帶內橫行未定向、跌穿帶底非常虛弱，
-  // 唔入 90% 核心／10% 做 T 任何計算。只喺日線圖畫。
+  // 唔入 90% 核心／10% 做 T 任何計算。日線／週線／月線圖都畫。
   const trendBand = useMemo(
-    () => (timeframe === 'daily' || timeframe === '1d' ? computeTrendTrack(displayBars) : []),
+    () => (timeframe === 'daily' || timeframe === '1d' || timeframe === 'weekly' || timeframe === 'monthly'
+      ? computeTrendTrack(displayBars) : []),
     [displayBars, timeframe]
   );
 
