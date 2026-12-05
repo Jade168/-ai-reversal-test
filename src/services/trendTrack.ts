@@ -1,5 +1,5 @@
 // 趨勢軌道分層（原圖視覺還原試驗，display-only）：
-// EMA21／EMA55 平滑寬帶：帶闊＝ATR55 包絡＋兩線距離放大，收窄（收集區形態）
+// EMA13／EMA34 平滑適中帶：帶闊＝ATR34 包絡＋兩線距離，短周期轉角快啲，收窄（收集區形態）
 // 同擴張自然呈現，唔係兩線之間嗰條窄縫；快線喺慢線之上紫色、之下綠色，成段變色。
 // 帶心按趨勢方向偏移（升市帶沉喺價格下方、跌市帶浮喺價格上方），還原原圖價格喺帶邊運行。
 // 全部只用當棒及之前數據，無 BACKSET／未來函數；唔入 90% 核心／10% 做 T 訊號。
@@ -8,8 +8,8 @@ import { RawKline } from '../types/quant';
 export interface TrendTrackPoint {
   date: string;
   close: number;
-  fast: number; // EMA21 典型價
-  slow: number; // EMA55 典型價
+  fast: number; // EMA13 典型價
+  slow: number; // EMA34 典型價
   mid: number; // 帶中線
   upper: number;
   lower: number;
@@ -29,7 +29,7 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
   const out: TrendTrackPoint[] = [];
   if (n === 0) return out;
   const closes = bars.map(b => b.c);
-  const kFast = 2 / (21 + 1), kSlow = 2 / (55 + 1);
+  const kFast = 2 / (13 + 1), kSlow = 2 / (34 + 1);
   let emaFast = (bars[0].h + bars[0].l + bars[0].c) / 3;
   let emaSlow = emaFast;
   const trs: number[] = bars.map((b, i) => i === 0 ? b.h - b.l
@@ -45,7 +45,7 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
     const tp = (b.h + b.l + b.c) / 3;
     emaFast = i === 0 ? tp : kFast * tp + (1 - kFast) * emaFast;
     emaSlow = i === 0 ? tp : kSlow * tp + (1 - kSlow) * emaSlow;
-    const atrWin = trs.slice(Math.max(0, i - 54), i + 1);
+    const atrWin = trs.slice(Math.max(0, i - 33), i + 1);
     const atr = atrWin.reduce((a, x) => a + x, 0) / atrWin.length;
     ema12 = i === 0 ? closes[0] : (2 / 13) * closes[i] + (1 - 2 / 13) * ema12;
     ema26 = i === 0 ? closes[0] : (2 / 27) * closes[i] + (1 - 2 / 27) * ema26;
@@ -72,12 +72,12 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
     const compositeRaw = (macdNorm + clip100(kVal) + clip100(rsi) + clip100(50 + cci / 4)) / 4;
     compSmooth = i === 0 ? compositeRaw : (2 / 6) * compositeRaw + (1 - 2 / 6) * compSmooth;
     const up = emaFast >= emaSlow;
-    // 寬帶：半闊＝ATR55×1.6＋兩線距離×2.2（平滑），帶闊中位約佔價 14–22%，
-    // 收集收窄時兩線收攏＋波幅縮，帶自然變窄；趨勢拉開就擴張。
-    const rawHalf = atr * 1.6 + Math.abs(emaFast - emaSlow) * 2.2;
-    halfSmooth = i === 0 ? rawHalf : (2 / 11) * rawHalf + (1 - 2 / 11) * halfSmooth;
+    // 適中帶：半闊＝ATR34×0.6＋兩線距離×0.6（平滑），帶闊中位約佔價 4–8%，
+    // 明顯寬過一條線但唔遮燭線標籤；收集收窄時兩線收攏＋波幅縮，帶自然變窄。
+    const rawHalf = atr * 0.6 + Math.abs(emaFast - emaSlow) * 0.6;
+    halfSmooth = i === 0 ? rawHalf : (2 / 8) * rawHalf + (1 - 2 / 8) * halfSmooth;
     const offsetTarget = (up ? -0.72 : 0.72) * halfSmooth;
-    offsetSmooth = i === 0 ? offsetTarget : (2 / 16) * offsetTarget + (1 - 2 / 16) * offsetSmooth;
+    offsetSmooth = i === 0 ? offsetTarget : (2 / 10) * offsetTarget + (1 - 2 / 10) * offsetSmooth;
     const bandMid = (emaFast + emaSlow) / 2 + offsetSmooth;
     const prev = out[i - 1];
     out.push({

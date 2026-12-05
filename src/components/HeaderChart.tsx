@@ -621,7 +621,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
     return { label: null, values: [], title: '' };
   }, [displayBars, timeframe]);
 
-  // 【趨勢軌道色帶・顯示專用】EMA21／EMA55 長周期寬帶直接疊加主圖（唔另開副圖）：
+  // 【趨勢軌道色帶・顯示專用】EMA13／EMA34 適中帶直接疊加主圖（唔另開副圖）：
   // 紫升綠跌、帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），
   // 唔入 90% 核心／10% 做 T 任何計算。只喺日線圖畫。
   const trendBand = useMemo(
@@ -1079,7 +1079,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
         }
         for (let i = to; i >= from; i--) ctx.lineTo(getX(i), getY(trendBand[startIdx + i].lower));
         ctx.closePath();
-        ctx.fillStyle = up ? 'rgba(168,85,247,0.55)' : 'rgba(34,197,94,0.50)';
+        ctx.fillStyle = up ? 'rgba(168,85,247,0.38)' : 'rgba(34,197,94,0.34)';
         ctx.fill();
         ctx.strokeStyle = up ? 'rgba(216,180,254,0.9)' : 'rgba(134,239,172,0.9)';
         ctx.lineWidth = 1.2;
@@ -2433,7 +2433,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
               <span className="text-slate-400">QQP純顯示・唔入交易</span>
             </>
           )}
-          <span className="flex items-center gap-1 text-purple-300" title="EMA21／EMA55長周期寬帶疊加主圖：紫升綠跌，帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），唔入90%核心／10%做T">
+          <span className="flex items-center gap-1 text-purple-300" title="EMA13／EMA34適中帶疊加主圖：紫升綠跌，帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），唔入90%核心／10%做T">
             <span className="w-3 h-2 inline-block bg-purple-600/60 border border-purple-400"></span> 趨勢色帶（試驗，唔入交易）
           </span>
           {chartMode === 'CLASSIC' ? (
