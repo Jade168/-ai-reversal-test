@@ -56,7 +56,6 @@ import { SignalAndStatsArea } from './components/SignalAndStatsArea';
 import { FourierPanel } from './components/FourierPanel';
 import { HotNewsAndTickers } from './components/HotNewsAndTickers';
 import { ShortInterestPanel } from './components/ShortInterestPanel';
-import { TrendTrackPanel } from './components/TrendTrackPanel';
 
 export const App: React.FC = () => {
   // Input parameters
@@ -654,7 +653,6 @@ export const App: React.FC = () => {
       />
       {analyzedDataSource === 'free' && <div className="px-2 py-1 text-sm font-bold text-amber-300">⚠️ 合成示範數據（假數），唔係真行情，唔好用嚟做交易決定</div>}
       {dataMetaLabel && <div className="px-2 py-1 text-xs text-zinc-300">{dataMetaLabel}</div>}
-      <TrendTrackPanel symbol={symbol} dailyKlines={dailyKlines} />
       {analyzedInputKey && analyzedInputKey !== [symbol.trim().toUpperCase(), assetType, fund, buyPrice, coreInt, dataSource].join('|') && <div className="px-2 py-1 text-xs font-bold text-amber-300">⚠️ 輸入已更改，下面仍係上次分析結果，待重新分析</div>}
 
       {/* 2. API Config & Data Switcher Card */}

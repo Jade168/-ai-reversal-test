@@ -12,6 +12,7 @@ import {
 import { computeEnginePeriodSingularityLabels } from '../services/enginePeriodLabels';
 import { computeQqpModelLayer, QqpModelLayer, QqpLeg, aggregateMonthlyBars, computeMonthlyLeg } from '../services/qqpModelSignals';
 import { movingAverage, priorMovingAverage, displayEndIdx, clickBarIndex, sliderRangeEndDate } from '../services/chartMath';
+import { computeTrendTrack } from '../services/trendTrack';
 import { ZoomIn, ZoomOut, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 
 // L1 季線白/淺藍半透明箱體 + 50% 虛線 ｜ L2 月線黑 K 棒 + 50% 橫槓 ｜ L3 週線綠 K 棒 + 50% 橫槓 ｜ L4 日線黃色 HA K 棒 + 拼圖交叉標記
@@ -620,6 +621,14 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
     return { label: null, values: [], title: '' };
   }, [displayBars, timeframe]);
 
+  // 【趨勢軌道色帶・顯示專用】EMA34／EMA89 長周期寬帶直接疊加主圖（唔另開副圖）：
+  // 紫升綠跌、帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），
+  // 唔入 90% 核心／10% 做 T 任何計算。只喺日線圖畫。
+  const trendBand = useMemo(
+    () => (timeframe === 'daily' || timeframe === '1d' ? computeTrendTrack(displayBars) : []),
+    [displayBars, timeframe]
+  );
+
   // 引擎對齊數據（純讀取引擎輸出，唔改任何數據管線）：以原始 OHLC 跑一次 buildFullPuzzleTimeline，取得
   // (1) 每日單層 HA 開/收（主圖 HA 燭身，與 PiP L4 層同一來源）、(2) 引擎奇點武裝點、扣扳機參考線區間、
   // 實際觸發日。主圖奇點標籤改讀呢份引擎狀態，同系統實際買賣 100% 同步，唔再用 tfdrIndicator 另一套公式。
@@ -977,6 +986,12 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       });
     }
 
+    // 色帶要完整入鏡：價格範圍包埋可見段帶頂／帶底
+    for (let i = startIdx; i <= endIdx && i < trendBand.length; i++) {
+      if (trendBand[i].upper > maxPrice) maxPrice = trendBand[i].upper;
+      if (trendBand[i].lower < minPrice) minPrice = trendBand[i].lower;
+    }
+
     const lastTfdr = tfdrSeries.length > 0 ? tfdrSeries[tfdrSeries.length - 1] : null;
     const isLatestInView = endIdx >= activeData.length - 1;
     const activeTfdrScore =
@@ -1047,6 +1062,34 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       ctx.font = '10px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(priceVal.toFixed(2), width - margin.right + 6, y + 3);
+    }
+
+    // 趨勢軌道紫／綠寬帶（疊加主圖、燭底層）：成段變色，收窄擴張保留原形態
+    if (trendBand.length > 0) {
+      let runStart = 0;
+      const drawRun = (from: number, to: number, up: boolean) => {
+        if (to <= from) return;
+        ctx.beginPath();
+        for (let i = from; i <= to; i++) {
+          const pt = trendBand[startIdx + i];
+          if (!pt) return;
+          const px = getX(i), py = getY(pt.upper);
+          if (i === from) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = to; i >= from; i--) ctx.lineTo(getX(i), getY(trendBand[startIdx + i].lower));
+        ctx.closePath();
+        ctx.fillStyle = up ? 'rgba(147,51,234,0.42)' : 'rgba(22,163,74,0.38)';
+        ctx.fill();
+      };
+      for (let i = 1; i < visibleBars.length; i++) {
+        const cur = trendBand[startIdx + i], prev = trendBand[startIdx + i - 1];
+        if (cur && prev && cur.up !== prev.up) {
+          drawRun(runStart, i, prev.up);
+          runStart = i - 1;
+        }
+      }
+      const lastPt = trendBand[startIdx + visibleBars.length - 1];
+      if (lastPt) drawRun(runStart, visibleBars.length - 1, lastPt.up);
     }
 
     // 2~4. 圖層切換：CLASSIC 渲染傳統均線/支撐阻力；TFDR 隱藏繁雜均線改畫雙軌通道
@@ -1877,6 +1920,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
     displayBars,
     liveBar,
     maLine,
+    trendBand,
     viewRange,
     boxMarkers,
     hologramLine,
@@ -2384,6 +2428,9 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
               <span className="text-slate-400">QQP純顯示・唔入交易</span>
             </>
           )}
+          <span className="flex items-center gap-1 text-purple-300" title="EMA34／EMA89長周期寬帶疊加主圖：紫升綠跌，帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），唔入90%核心／10%做T">
+            <span className="w-3 h-2 inline-block bg-purple-600/60 border border-purple-400"></span> 趨勢色帶（試驗，唔入交易）
+          </span>
           {chartMode === 'CLASSIC' ? (
             <>
               <span className="flex items-center gap-1 text-[#8b5cf6] font-bold">
