@@ -14,6 +14,7 @@ interface QuantControlPanelProps {
   coreInt: number;
   setCoreInt: (c: number) => void;
   onRunAnalysis: () => void;
+  onSelectIndex: (code: string) => void;
   onStartReplay: () => void;
   isReplaying: boolean;
   onRunBatchScan: (symbols: string) => void;
@@ -35,6 +36,7 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
   coreInt,
   setCoreInt,
   onRunAnalysis,
+  onSelectIndex,
   onStartReplay,
   isReplaying,
   onRunBatchScan,
@@ -94,12 +96,39 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
         </button>
       </div>
 
+      {/* 指數快選（顯示為主，唔入交易引擎）：一按即載入該指數圖 */}
+      <div className="flex items-center gap-1 mb-2 pb-1.5 border-b border-[#1f2937]/60 overflow-x-auto text-[11px]">
+        <span className="text-gray-400 shrink-0 text-[10px] font-mono mr-1">指數:</span>
+        {[
+          ['HSI', '恒生指數'],
+          ['HSTECH', '恒生科技'],
+          ['DJI', '道瓊斯'],
+          ['GSPC', '標普500'],
+          ['IXIC', '納斯達克'],
+          ['NIKKEI', '日經225'],
+        ].map(([code, label]) => (
+          <button
+            key={code}
+            type="button"
+            onClick={() => onSelectIndex(code)}
+            className={`px-2 py-0.5 rounded text-[11px] font-medium transition cursor-pointer shrink-0 ${
+              symbol === code && assetType === 'index'
+                ? 'bg-[#f59e0b] text-black shadow-xs font-bold'
+                : 'bg-[#1e1e24] text-gray-300 hover:bg-[#2a2a34]'
+            }`}
+            title={`${label}（${code}）指數圖，顯示為主，唔入交易引擎`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* Parameter Row 1 */}
       <div className="flex flex-wrap items-center gap-1 mb-1.5">
         <input
           value={symbol}
           onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-          placeholder="代碼：TSLA/00700/^GSPC"
+          placeholder="代碼：TSLA/00700/HSI指數"
           className="flex-1 min-w-[110px] h-8 px-2 text-xs bg-[#030712] border border-[#374151] rounded text-white outline-hidden focus:border-[#6366f1]"
           list="symbolList"
         />
@@ -115,7 +144,12 @@ export const QuantControlPanel: React.FC<QuantControlPanelProps> = ({
           <option value="EURUSD" />
           <option value="BTCUSD" />
           <option value="^GSPC" />
-          <option value="^HSI" />
+          <option value="HSI" />
+          <option value="HSTECH" />
+          <option value="DJI" />
+          <option value="GSPC" />
+          <option value="IXIC" />
+          <option value="NIKKEI" />
         </datalist>
 
         <select

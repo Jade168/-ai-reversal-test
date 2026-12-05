@@ -1062,42 +1062,6 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       ctx.fillText(priceVal.toFixed(2), width - margin.right + 6, y + 3);
     }
 
-    // 趨勢軌道紫／綠寬帶（疊加主圖、燭底層）：鮮明成段變色，收窄擴張保留原形態
-    if (trendBand.length > 0) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(margin.left, margin.top, plotW, plotH);
-      ctx.clip();
-      let runStart = 0;
-      const drawRun = (from: number, to: number, up: boolean) => {
-        if (to <= from) return;
-        ctx.beginPath();
-        for (let i = from; i <= to; i++) {
-          const pt = trendBand[startIdx + i];
-          if (!pt) return;
-          const px = getX(i), py = getY(pt.upper);
-          if (i === from) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        for (let i = to; i >= from; i--) ctx.lineTo(getX(i), getY(trendBand[startIdx + i].lower));
-        ctx.closePath();
-        ctx.fillStyle = up ? 'rgba(168,85,247,0.38)' : 'rgba(234,179,8,0.36)';
-        ctx.fill();
-        ctx.strokeStyle = up ? 'rgba(216,180,254,0.9)' : 'rgba(253,224,71,0.95)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      };
-      for (let i = 1; i < visibleBars.length; i++) {
-        const cur = trendBand[startIdx + i], prev = trendBand[startIdx + i - 1];
-        if (cur && prev && cur.up !== prev.up) {
-          drawRun(runStart, i, prev.up);
-          runStart = i - 1;
-        }
-      }
-      const lastPt = trendBand[startIdx + visibleBars.length - 1];
-      if (lastPt) drawRun(runStart, visibleBars.length - 1, lastPt.up);
-      ctx.restore();
-    }
-
     // 2~4. 圖層切換：CLASSIC 渲染傳統均線/支撐阻力；TFDR 隱藏繁雜均線改畫雙軌通道
     if (chartMode === 'CLASSIC') {
       // 1836.15 Scaled Core Gravity Line
@@ -1319,6 +1283,43 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
         ctx.fillText(dateLabel, x, height - 8);
       }
     });
+
+    // 趨勢彩帶紫／黃寬帶（疊加主圖、燭線之上半透明）：跟當前週期 displayBars 燭線一齊畫，日／週／月同一路徑；之前畫燭底層，週／月密集燭身遮住填充睇唔到
+    if (trendBand.length > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(margin.left, margin.top, plotW, plotH);
+      ctx.clip();
+      let runStart = 0;
+      const drawRun = (from: number, to: number, up: boolean) => {
+        if (to <= from) return;
+        ctx.beginPath();
+        for (let i = from; i <= to; i++) {
+          const pt = trendBand[startIdx + i];
+          if (!pt) return;
+          const px = getX(i), py = getY(pt.upper);
+          if (i === from) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = to; i >= from; i--) ctx.lineTo(getX(i), getY(trendBand[startIdx + i].lower));
+        ctx.closePath();
+        ctx.fillStyle = up ? 'rgba(168,85,247,0.30)' : 'rgba(234,179,8,0.28)';
+        ctx.fill();
+        ctx.strokeStyle = up ? 'rgba(216,180,254,0.9)' : 'rgba(253,224,71,0.95)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      };
+      for (let i = 1; i < visibleBars.length; i++) {
+        const cur = trendBand[startIdx + i], prev = trendBand[startIdx + i - 1];
+        if (cur && prev && cur.up !== prev.up) {
+          drawRun(runStart, i, prev.up);
+          runStart = i - 1;
+        }
+      }
+      const lastPt = trendBand[startIdx + visibleBars.length - 1];
+      if (lastPt) drawRun(runStart, visibleBars.length - 1, lastPt.up);
+      ctx.restore();
+    }
+
 
     // 6 & 7. 信號與高低點標記（依 chartMode 分流，且加入水平防重疊間距）
     if (chartMode === 'CLASSIC') {

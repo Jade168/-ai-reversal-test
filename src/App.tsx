@@ -223,7 +223,8 @@ export const App: React.FC = () => {
   };
 
   // Run Quant Analysis
-  const runQuantAnalysis = async (targetSymbol?: string) => {
+  const runQuantAnalysis = async (targetSymbol?: string, targetAssetType?: string) => {
+    const asset = targetAssetType || assetType;
     const sym = (targetSymbol || symbol).trim().toUpperCase();
     if (!sym) {
       addChatMessage('error', '請輸入代碼！');
@@ -253,11 +254,11 @@ export const App: React.FC = () => {
     setIsLoading(true);
     setDataMetaLabel('');
     setAnalyzedDataSource(dataSource);
-    setAnalyzedInputKey([sym, assetType, fund, buyPrice, coreInt, dataSource].join('|'));
+    setAnalyzedInputKey([sym, asset, fund, buyPrice, coreInt, dataSource].join('|'));
     setLoadingMessage(`🔄 正在抓取 ${sym} 行情數據...`);
 
     try {
-      const dataResult = await fetchMarketDataWithMeta(sym, assetType, period, dataSource);
+      const dataResult = await fetchMarketDataWithMeta(sym, asset, period, dataSource);
       const klines = dataResult.bars;
       if (isCurrentAnalysis()) {
         const ageDays = dataResult.lastBarDate ? Math.floor((Date.now() - Date.parse(`${dataResult.lastBarDate}T00:00:00`)) / 86400000) : NaN;
@@ -277,8 +278,8 @@ export const App: React.FC = () => {
       // 唔通／未開市就靜靜冇咗支棒）；只限日線圖＋非 free 模式；批量掃描唔攞。
       const liveReqId = ++liveTodayReqRef.current;
       setLiveTodayBar(null);
-      if (period === 'daily' && dataSource !== 'free') {
-        fetchLiveTodayBar(sym, assetType, dataSource)
+      if (period === 'daily' && dataSource !== 'free' && asset !== 'index') {
+        fetchLiveTodayBar(sym, asset, dataSource)
           .then(bar => {
             if (liveReqId === liveTodayReqRef.current) setLiveTodayBar(bar);
           })
@@ -288,7 +289,7 @@ export const App: React.FC = () => {
       }
 
       setLoadingMessage(`📰 抓取相關財經新聞並分析情緒...`);
-      const news = await fetchSymbolNews(sym, assetType);
+      const news = await fetchSymbolNews(sym, asset);
       if (!isCurrentAnalysis()) return;
       const newsSent = await analyzeNewsSentiment(news, sym);
       if (!isCurrentAnalysis()) return;
@@ -298,7 +299,7 @@ export const App: React.FC = () => {
       let computedModel = calculateModel(klines, coreInt, newsSent, period);
 
       // Cosmic Reversal signals calculation
-      const cosmicSignals = calculateCosmicReversalSignal(klines, period, sym, assetType);
+      const cosmicSignals = calculateCosmicReversalSignal(klines, period, sym, asset);
       const cosmicByDate = new Map(cosmicSignals.map(sig => [String(sig.date || '').slice(0, 10), sig]));
       computedModel = computedModel.map((bar) => {
         const cSig = cosmicByDate.get(String(bar.date || '').slice(0, 10)) || { signal: 'HOLD' as const, support: null, resistance: null, anchor: null };
@@ -317,7 +318,7 @@ export const App: React.FC = () => {
       // Fetch daily series first when viewing weekly/monthly/5min so backtest & TFDR matrix both align across daily/weekly/monthly
       let dailyKlinesForTfdr = klines;
       if (period !== 'daily') {
-        const fetchedDaily = await fetchMarketData(sym, assetType, 'daily', dataSource);
+        const fetchedDaily = await fetchMarketData(sym, asset, 'daily', dataSource);
         if (!isCurrentAnalysis()) return;
         if (fetchedDaily.length === 0) throw new Error('攞唔到日線，唔會用週／月／5分鐘棒冒充日線做回測');
         dailyKlinesForTfdr = fetchedDaily;
@@ -697,6 +698,7 @@ export const App: React.FC = () => {
             coreInt={coreInt}
             setCoreInt={setCoreInt}
             onRunAnalysis={() => runQuantAnalysis()}
+            onSelectIndex={(code: string) => { setSymbol(code); setAssetType('index'); runQuantAnalysis(code, 'index'); }}
             onStartReplay={handleStartReplay}
             isReplaying={isReplaying}
             onRunBatchScan={handleRunBatchScan}

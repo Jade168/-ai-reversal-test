@@ -181,7 +181,9 @@ export async function fetchMarketDataWithMeta(
   const klt = mapPeriod(normCycle);
 
   // 1. 用家主動切換為免費數據源模式（合成數據，行為保留；唔再做 eastmoney 失敗嘅靜默後備）
-  if (source !== 'free' && _assetType !== 'stock') {
+  // 指數（恒生／恒生科技／道瓊斯等）：只行 Yahoo 烘焙檔（data-symbols.json 已包），
+  // 唔跌返東方財富股票 secid；烘焙檔讀唔到就明確報錯。顯示為主，唔入交易引擎改動。
+  if (source !== 'free' && _assetType !== 'stock' && _assetType !== 'index') {
     throw new Error(`暫唔支援${_assetType}真數據路由，唔會用股票代碼亂估 secid`);
   }
   if (source === 'free') {
@@ -193,6 +195,7 @@ export async function fetchMarketDataWithMeta(
   if (klt === 101) {
     const baked = await fetchBakedDailyKlines(cleanSym);
     if (baked && baked.bars.length > 0) return baked;
+    if (_assetType === 'index') throw new Error(`指數 ${cleanSym} 烘焙檔未更新／讀唔到，唔會用股票數據冒充`);
   } else if (klt === 102 || klt === 103) {
     // 1c. 週/月線改由實際用緊嘅日線系列聚合（審計 A(i)），唔再獨立攞冇守衛嘅 EM 週/月線
     try {

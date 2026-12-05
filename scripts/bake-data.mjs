@@ -102,6 +102,30 @@ if (attempt < 2) await sleep(2000 * (attempt + 1));
 throw lastErr;
 }
 
+
+// 恒生科技指數：Yahoo HSTECH.HK 只有即日一棒，改用東方財富 124.HSTECH 全史（指數唔使復權）。
+async function fetchEastMoneyHstech() {
+const url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=124.HSTECH&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=0&end=20500101&lmt=5000';
+let lastErr = null;
+for (let attempt = 0; attempt <= 4; attempt++) {
+try {
+const resp = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://quote.eastmoney.com/' }, signal: AbortSignal.timeout(25000) });
+if (!resp.ok) throw new Error(`EastMoney HTTP ${resp.status}`);
+const json = await resp.json();
+const klines = json?.data?.klines;
+if (!Array.isArray(klines) || klines.length === 0) throw new Error('EastMoney HSTECH 冇 klines');
+const bars = klines.map((line) => {
+const [date, o, c, h, l, vol] = String(line).split(',');
+return { timestamp: Date.parse(`${date}T00:00:00+08:00`), date, o: Number(o), h: Number(h), l: Number(l), c: Number(c), vol: Number(vol) || 0 };
+}).filter((b) => [b.o, b.h, b.l, b.c].every((x) => Number.isFinite(x) && x > 0));
+bars.sort((a, b) => a.date.localeCompare(b.date));
+if (bars.length === 0) throw new Error('EastMoney HSTECH 0 支有效棒');
+return bars;
+} catch (err) { lastErr = err; if (attempt < 4) await sleep(3000); }
+}
+throw lastErr;
+}
+
 function readExisting(file) {
 try {
 if (!existsSync(file)) return null;
@@ -173,7 +197,7 @@ typeof entry === 'object' && entry?.yahoo? String(entry.yahoo).trim(): toYahooSy
 const file = join(OUT_DIR, `${code}.json`);
 const existing = readExisting(file);
 try {
-const bars = await fetchYahooDaily(yahooSymbol);
+const bars = code === 'HSTECH' ? await fetchEastMoneyHstech() : await fetchYahooDaily(yahooSymbol);
 const { reject, shortHistory } = validateNewBars(bars, existing);
 if (reject) {
 keptCount++;
