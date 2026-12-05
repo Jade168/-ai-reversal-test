@@ -50,10 +50,7 @@ const Row: React.FC<{ row: ShortRow; rank: number; showScore?: boolean }> = ({ r
     <span className="text-gray-300">較上期 {fmtSignedPct(row.changePercent)}</span>
     {showScore && (
       <>
-        <span className="text-gray-300">
-          最新成交 {fmtShares(row.latestVolume)} 股（{row.latestVolumeDate || '—'}）
-        </span>
-        <span className="text-gray-300">成交額 ${fmtShares(row.dollarVolume)}</span>
+        <span className="text-gray-300">最新成交額 ${fmtShares(row.dollarVolume)}（{row.latestVolumeDate || '—'}）</span>
         <span className="text-sky-300">綜合分 {row.balancedScore?.toFixed(1) ?? '—'}</span>
       </>
     )}
@@ -99,7 +96,7 @@ export const ShortInterestPanel: React.FC<{ onQuickLook: (symbol: string) => voi
               <Row row={row} rank={i + 1} />
             </button>
           ))}
-          <div className="text-[11px] font-bold text-white mt-1.5">另外兩隻：成交量同沽空率平衡（唔同頭三名重複）</div>
+          <div className="text-[11px] font-bold text-white mt-1.5">另外兩隻：成交額同沽空率平衡（成交額計美元金額，唔用成交股數排名；唔同頭三名重複）</div>
           {data.balanced!.map((row, i) => (
             <button key={row.symbol} onClick={() => onQuickLook(row.symbol)} className="block w-full text-left hover:bg-white/5 rounded px-1">
               <Row row={row} rank={i + 1} showScore />
@@ -107,7 +104,7 @@ export const ShortInterestPanel: React.FC<{ onQuickLook: (symbol: string) => voi
           ))}
           <div className="text-[10px] text-gray-500 mt-1 leading-relaxed">
             候選池：{data.candidatePool}。平衡組：{data.balancedMethod}。
-            沽空股數／回補日數／增減嚟自FINRA；已發行股數同最新成交量嚟自Yahoo Finance。
+            沽空股數／回補日數／增減嚟自FINRA；已發行股數、最新價同成交股數嚟自Yahoo Finance，成交額＝最新價×最新成交股數，平衡排名只用成交額金額，唔用成交股數。
             結算後拆股會調整股數口徑，分母不一致個案會剔除；唔用定義各異嘅流通股排名。
           </div>
         </>
