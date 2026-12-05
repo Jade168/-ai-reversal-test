@@ -1,19 +1,24 @@
-// 趨勢軌道分層（還原碼提煉，display-only 試驗）：EMA9 典型價中軸、
-// ATR10×1.5 上下軌、MACD/KDJ/RSI/CCI 歸一主線。全部只用當棒及之前數據，
-// 無 BACKSET／未來函數；唔入 90% 核心／10% 做 T 可執行訊號。
+// 趨勢軌道分層（原圖視覺還原試驗，display-only）：
+// EMA34／EMA89 長周期平滑寬帶，兩線距離自然收窄（收集區形態）同擴張；
+// 快線喺慢線之上紫色、之下綠色，成段變色。副圖 MACD/KDJ/RSI/CCI 歸一主線。
+// 全部只用當棒及之前數據，無 BACKSET／未來函數；唔入 90% 核心／10% 做 T 訊號。
 import { RawKline } from '../types/quant';
 
 export interface TrendTrackPoint {
   date: string;
   close: number;
-  mid: number;
+  fast: number; // EMA34 典型價
+  slow: number; // EMA89 典型價
+  mid: number; // 帶中線
   upper: number;
   lower: number;
+  widthPct: number; // 帶闊佔收市 %
+  up: boolean; // 快線 >= 慢線（紫）
   atr: number;
-  z: number; // (close-mid)/ATR
-  composite: number; // 0..100 歸一主線
-  crossUp: boolean; // 收市上穿中軸（限流後）
-  crossDown: boolean;
+  z: number;
+  composite: number; // 0..100 歸一主線（平滑後）
+  crossUp: boolean; // 綠轉紫
+  crossDown: boolean; // 紫轉綠
 }
 
 const clip100 = (v: number) => Math.max(0, Math.min(100, v));
@@ -23,24 +28,21 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
   const out: TrendTrackPoint[] = [];
   if (n === 0) return out;
   const closes = bars.map(b => b.c);
-  // EMA9 of typical price
-  const kE = 2 / (9 + 1);
-  let ema = (bars[0].h + bars[0].l + bars[0].c) / 3;
-  // ATR10 SMA of TR (as in restored code)
+  const kFast = 2 / (34 + 1), kSlow = 2 / (89 + 1);
+  let emaFast = (bars[0].h + bars[0].l + bars[0].c) / 3;
+  let emaSlow = emaFast;
   const trs: number[] = bars.map((b, i) => i === 0 ? b.h - b.l
     : Math.max(b.h - b.l, Math.abs(b.h - bars[i - 1].c), Math.abs(b.l - bars[i - 1].c)));
-  // MACD 12/26/9
   let ema12 = closes[0], ema26 = closes[0], dea = 0;
-  // RSI14 Wilder
   let avgGain = 0, avgLoss = 0;
-  // KDJ 9,3,3
   let kVal = 50, dVal = 50;
-  let lastCrossIdx = -999;
+  let compSmooth = 50;
   for (let i = 0; i < n; i++) {
     const b = bars[i];
     const tp = (b.h + b.l + b.c) / 3;
-    ema = i === 0 ? tp : kE * tp + (1 - kE) * ema;
-    const atrWin = trs.slice(Math.max(0, i - 9), i + 1);
+    emaFast = i === 0 ? tp : kFast * tp + (1 - kFast) * emaFast;
+    emaSlow = i === 0 ? tp : kSlow * tp + (1 - kSlow) * emaSlow;
+    const atrWin = trs.slice(Math.max(0, i - 54), i + 1);
     const atr = atrWin.reduce((a, x) => a + x, 0) / atrWin.length;
     ema12 = i === 0 ? closes[0] : (2 / 13) * closes[i] + (1 - 2 / 13) * ema12;
     ema26 = i === 0 ? closes[0] : (2 / 27) * closes[i] + (1 - 2 / 27) * ema26;
@@ -59,24 +61,24 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
     const rsv = hh > ll ? ((b.c - ll) / (hh - ll)) * 100 : 50;
     kVal = (2 / 3) * kVal + (1 / 3) * rsv;
     dVal = (2 / 3) * dVal + (1 / 3) * kVal;
-    // CCI20 on typical price
     const w20 = bars.slice(Math.max(0, i - 19), i + 1).map(x => (x.h + x.l + x.c) / 3);
     const maTp = w20.reduce((a, x) => a + x, 0) / w20.length;
     const md = w20.reduce((a, x) => a + Math.abs(x - maTp), 0) / w20.length;
     const cci = md > 0 ? (tp - maTp) / (0.015 * md) : 0;
     const macdNorm = atr > 0 ? clip100(50 + (hist / atr) * 25) : 50;
-    const composite = (macdNorm + clip100(kVal) + clip100(rsi) + clip100(50 + cci / 4)) / 4;
+    const compositeRaw = (macdNorm + clip100(kVal) + clip100(rsi) + clip100(50 + cci / 4)) / 4;
+    compSmooth = i === 0 ? compositeRaw : (2 / 6) * compositeRaw + (1 - 2 / 6) * compSmooth;
+    const up = emaFast >= emaSlow;
     const prev = out[i - 1];
-    let crossUp = false, crossDown = false;
-    if (prev && i - lastCrossIdx >= 5) {
-      if (prev.close <= prev.mid && b.c > ema) { crossUp = true; lastCrossIdx = i; }
-      else if (prev.close >= prev.mid && b.c < ema) { crossDown = true; lastCrossIdx = i; }
-    }
     out.push({
-      date: b.date, close: b.c, mid: ema,
-      upper: ema + atr * 1.5, lower: ema - atr * 1.5,
-      atr, z: atr > 0 ? (b.c - ema) / atr : 0,
-      composite, crossUp, crossDown,
+      date: b.date, close: b.c, fast: emaFast, slow: emaSlow,
+      mid: (emaFast + emaSlow) / 2,
+      upper: Math.max(emaFast, emaSlow), lower: Math.min(emaFast, emaSlow),
+      widthPct: b.c > 0 ? Math.abs(emaFast - emaSlow) / b.c * 100 : 0,
+      up, atr, z: atr > 0 ? (b.c - emaSlow) / atr : 0,
+      composite: compSmooth,
+      crossUp: !!prev && !prev.up && up,
+      crossDown: !!prev && prev.up && !up,
     });
   }
   return out;
