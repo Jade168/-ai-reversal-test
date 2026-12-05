@@ -55,6 +55,7 @@ import { QuantControlPanel } from './components/QuantControlPanel';
 import { SignalAndStatsArea } from './components/SignalAndStatsArea';
 import { FourierPanel } from './components/FourierPanel';
 import { HotNewsAndTickers } from './components/HotNewsAndTickers';
+import { ShortInterestPanel } from './components/ShortInterestPanel';
 
 export const App: React.FC = () => {
   // Input parameters
@@ -739,6 +740,9 @@ export const App: React.FC = () => {
             onAnalyzeNews={handleAnalyzeNews}
             onQuickLook={handleQuickLook}
           />
+
+          {/* US short interest (display-only) */}
+          <ShortInterestPanel onQuickLook={handleQuickLook} />
         </div>
       </div>
     </div>

@@ -21,6 +21,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync} from 'node:fs';
 import { dirname, join, resolve} from 'node:path';
 import { fileURLToPath} from 'node:url';
+import { bakeShortInterest } from './short-interest.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIST_FILE = join(ROOT, 'data-symbols.json');
@@ -211,6 +212,12 @@ if (idx < symbols.length - 1) await sleep(1200);
 
 if (failCount + rejectCount > 0) console.warn(`::warning title=Bake failures::${failCount} fetch failures + ${rejectCount} validation rejects / ${symbols.length} symbols; old files retained for those`);
 console.log(`[烘焙] 完成：更新 ${okCount} 隻／保留舊檔 ${keptCount} 隻（其中抓取失敗 ${failCount} 隻、驗證拒收 ${rejectCount} 隻）／共 ${symbols.length} 隻`);
+// 美股沽空顯示數據（display-only）：失敗只警告、保留舊檔，唔拖累價格烘焙。
+try {
+await bakeShortInterest();
+} catch (err) {
+console.warn(`::warning title=Short interest bake failed::${err?.message || err}; old short-interest.json retained`);
+}
 if (okCount === 0 && keptCount === symbols.length && failCount === symbols.length) {
 console.error('[烘焙] 全部股票抓取失敗，exit 1');
 process.exit(1);
