@@ -16,9 +16,11 @@
  *   例：CAN 2026-11-13 FINRA 68.25M，12-04 1拆25後 Yahoo 調整為 2.73M，
  *   唔調整就會假報 248.8%。
  * - 頭三名：沽空佔已發行股數% 最高。
- * - 另外兩隻：唔同頭三名重複；先要求佔已發行股數 >=20%（唔夠兩隻先逐級
- *   降到 15% / 10%，實際門檻寫入輸出），再以候選池內
- *   「佔已發行股數% 百分位排名 50% + 最新成交額百分位排名 50%」綜合分排名。
+ * - 另外組：只喺美股市值頭50大入面揀，唔同頭三名重複。大價股沽空平均
+ *   只係約2–3%，重點係突然大增：FINRA今期沽空股數較上期增幅 >=25%，
+ *   而且沽空佔已發行股數上升 >=0.5個百分點，先算突增；冇符合就顯示冇，
+ *   唔硬湊兩隻。符合者最多兩隻，以市值頭50大池內「最新成交額百分位50%
+ *   + 沽空增幅百分位25% + 沽空佔已發行股數%百分位25%」綜合分排名。
  *   最新成交額 = 最新價 × 最新成交量，日期寫入輸出。
  * - 任何來源失敗 → throw，呼叫方保留舊檔，唔寫假數。
  */
@@ -80,9 +82,9 @@ async function yahooSession() {
   return { cookie, crumb };
 }
 
-async function yahooCandidates(session, sortField) {
+async function yahooCandidates(session, sortField, size = 100, minMarketCap = 50000000) {
   const body = {
-    size: 100,
+    size,
     offset: 0,
     sortField,
     sortType: 'desc',
@@ -92,7 +94,7 @@ async function yahooCandidates(session, sortField) {
       operands: [
         { operator: 'eq', operands: ['region', 'us'] },
         { operator: 'gt', operands: ['avgdailyvol3m', 100000] },
-        { operator: 'gt', operands: ['intradaymarketcap', 50000000] },
+        { operator: 'gt', operands: ['intradaymarketcap', minMarketCap] },
       ],
     },
     userId: '',
@@ -111,7 +113,7 @@ async function yahooCandidates(session, sortField) {
     'Yahoo screener',
   );
   const quotes = json?.finance?.result?.[0]?.quotes;
-  if (!Array.isArray(quotes) || quotes.length < 10) {
+  if (!Array.isArray(quotes) || quotes.length < Math.min(10, size)) {
     throw new Error(`Yahoo screener 候選不足：${Array.isArray(quotes) ? quotes.length : '冇 quotes'}`);
   }
   return quotes;
@@ -198,51 +200,67 @@ async function finraLatest() {
   return { settlementDate, rows };
 }
 
-export function rankShortInterest(candidates) {
+export const LARGE_CAP_SURGE = { minChangePercent: 25, minPercentagePointIncrease: 0.5 };
+
+export function rankShortInterest(candidates, largeCapCandidates = []) {
   const valid = candidates.filter((c) => !c.excludedReason);
   const topByOutstanding = [...valid].sort((a, b) => b.shortPercentOutstanding - a.shortPercentOutstanding).slice(0, 3);
   const topSymbols = new Set(topByOutstanding.map((c) => c.symbol));
-  let threshold = 20;
-  let pool = [];
-  for (const t of [20, 15, 10]) {
-    threshold = t;
-    pool = valid.filter((c) => !topSymbols.has(c.symbol) && c.shortPercentOutstanding >= t && c.dollarVolume > 0);
-    if (pool.length >= 2) break;
-  }
+  const largeValid = largeCapCandidates.filter((c) => !c.excludedReason && !topSymbols.has(c.symbol) && c.dollarVolume > 0);
+  const pool = largeValid.filter((c) => c.changePercent >= LARGE_CAP_SURGE.minChangePercent
+    && c.shortPercentPointIncrease >= LARGE_CAP_SURGE.minPercentagePointIncrease);
   const pctRank = (arr, v) => (arr.length <= 1 ? 1 : arr.filter((x) => x < v).length / (arr.length - 1));
-  const pcts = pool.map((c) => c.shortPercentOutstanding);
-  const dollars = pool.map((c) => c.dollarVolume);
+  // 百分位以成個市值頭50大有效池計，唔係只同符合者比，成交額先有大價股尺度。
+  const pcts = largeValid.map((c) => c.shortPercentOutstanding);
+  const dollars = largeValid.map((c) => c.dollarVolume);
+  const changes = largeValid.map((c) => c.changePercent);
   const balanced = pool
     .map((c) => ({
       ...c,
-      balancedScore: Math.round((0.5 * pctRank(pcts, c.shortPercentOutstanding) + 0.5 * pctRank(dollars, c.dollarVolume)) * 1000) / 10,
+      balancedScore: Math.round((0.5 * pctRank(dollars, c.dollarVolume)
+        + 0.25 * pctRank(changes, c.changePercent)
+        + 0.25 * pctRank(pcts, c.shortPercentOutstanding)) * 1000) / 10,
     }))
     .sort((a, b) => b.balancedScore - a.balancedScore || b.dollarVolume - a.dollarVolume)
     .slice(0, 2);
-  return { topByOutstanding, balanced, balancedThreshold: threshold, balancedPoolSize: pool.length };
+  return {
+    topByOutstanding,
+    balanced,
+    balancedThreshold: LARGE_CAP_SURGE,
+    balancedPoolSize: pool.length,
+    largeCapValidCount: largeValid.length,
+  };
 }
 
 export async function bakeShortInterest() {
   const session = await yahooSession();
-  const [byFloat, byOutstanding] = await Promise.all([
+  const [byFloat, byOutstanding, byMarketCapRaw] = await Promise.all([
     yahooCandidates(session, 'short_percentage_of_float.value'),
     yahooCandidates(session, 'short_percentage_of_shares_outstanding.value'),
+    yahooCandidates(session, 'intradaymarketcap', 80, 0),
   ]);
+  // 市值頭50大只計美國交易所上市普通股/ADR，剔OTC同優先股（市值欄位亦常缺失）。
+  const byMarketCap = byMarketCapRaw
+    .filter((q) => ['NMS', 'NYQ', 'ASE', 'NGM', 'NCM'].includes(q.exchange)
+      && num(q.marketCap) > 0 && !/-P[A-Z]?$/.test(String(q.symbol || '')))
+    .slice(0, 50);
+  const marketCapRankBySymbol = new Map(byMarketCap.map((q, i) => [String(q.symbol || '').toUpperCase(), i + 1]));
   const quoteBySymbol = new Map();
   for (const q of [...byFloat, ...byOutstanding]) {
     const symbol = String(q.symbol || '').toUpperCase();
     if (symbol && !quoteBySymbol.has(symbol)) quoteBySymbol.set(symbol, q);
   }
   const quotes = [...quoteBySymbol.values()];
-  const symbols = [...quoteBySymbol.keys()];
+  const symbols = [...new Set([...quoteBySymbol.keys(), ...marketCapRankBySymbol.keys()])];
   const [floats, finra] = await Promise.all([yahooFloats(session, symbols), finraLatest()]);
   const finraBySymbol = new Map(finra.rows.map((r) => [String(r.symbolCode || '').toUpperCase(), r]));
 
-  const candidates = [];
-  for (const q of quotes) {
+  const buildCandidates = (list, strictYahoo = true) => {
+  const out = [];
+  for (const q of list) {
     const symbol = String(q.symbol || '').toUpperCase();
     const f = floats.get(symbol);
-    const s = finraBySymbol.get(symbol);
+    const s = finraBySymbol.get(symbol) || finraBySymbol.get(symbol.replace('-', '/')) || finraBySymbol.get(symbol.replace('-', ''));
     const price = num(q.regularMarketPrice);
     const latestVolume = num(q.regularMarketVolume);
     const marketCap = num(q.marketCap);
@@ -265,6 +283,9 @@ export async function bakeShortInterest() {
     }
     const basisOk = shareBasisRatio !== null
       && Math.abs(shareBasisRatio / expectedRatio - 1) <= 0.02;
+    // 大價股組：結算後冇拆股就直接用FINRA原數，唔因Yahoo sharesShort
+    // 個別錯誤（如BAC寫423股）剔除；有拆股先必須同Yahoo調整數吻合。
+    const effectiveRatio = splitAction && basisOk ? shareBasisRatio : 1;
     const denominator = num(q.impliedSharesOutstanding) ?? f?.impliedSharesOutstanding ?? null;
     const base = {
       symbol,
@@ -275,16 +296,19 @@ export async function bakeShortInterest() {
       latestVolumeDate: q.regularMarketTime ? new Date(q.regularMarketTime * 1000).toISOString().slice(0, 10) : null,
       dollarVolume: price && latestVolume ? price * latestVolume : null,
       marketCap,
+      marketCapRank: marketCapRankBySymbol.get(symbol) ?? null,
       // sharesShort 係同分母同口徑嘅調整後股數；FINRA 原數另存審計。
-      sharesShort: basisOk ? yahooSharesShort : finraSharesShort,
+      sharesShort: splitAction && basisOk ? yahooSharesShort : finraSharesShort,
       finraSharesShort,
-      previousSharesShort: num(s?.previousShortPositionQuantity) && shareBasisRatio
-        ? Math.round(num(s.previousShortPositionQuantity) / shareBasisRatio)
-        : num(s?.previousShortPositionQuantity),
+      yahooSharesShort,
+      yahooShortDate: yahooDate,
+      previousSharesShort: num(s?.previousShortPositionQuantity)
+        ? Math.round(num(s.previousShortPositionQuantity) / effectiveRatio)
+        : null,
       changePercent: num(s?.changePercent),
-      averageDailyVolume: num(s?.averageDailyVolumeQuantity) && shareBasisRatio
-        ? Math.round(num(s.averageDailyVolumeQuantity) / shareBasisRatio)
-        : num(s?.averageDailyVolumeQuantity),
+      averageDailyVolume: num(s?.averageDailyVolumeQuantity)
+        ? Math.round(num(s.averageDailyVolumeQuantity) / effectiveRatio)
+        : null,
       daysToCover: num(s?.daysToCoverQuantity),
       floatShares: f?.floatShares ?? null,
       sharesOutstanding: denominator,
@@ -297,13 +321,13 @@ export async function bakeShortInterest() {
     if (!s) base.excludedReason = 'FINRA 最新結算冇呢隻';
     else if (!base.sharesOutstanding || base.sharesOutstanding <= 0) base.excludedReason = '冇已發行股數分母';
     else if (!finraSharesShort || finraSharesShort <= 0) base.excludedReason = 'FINRA 沽空股數異常';
-    else if (!yahooSharesShort || yahooDate !== finra.settlementDate) base.excludedReason = 'Yahoo 沽空股數日期同 FINRA 結算日唔同';
-    else if (!basisOk) base.excludedReason = '沽空股數拆股／ADR 口徑不一致';
+    else if (strictYahoo && (!yahooSharesShort || yahooDate !== finra.settlementDate)) base.excludedReason = 'Yahoo 沽空股數日期同 FINRA 結算日唔同';
+    else if ((strictYahoo || splitAction) && !basisOk) base.excludedReason = '沽空股數拆股／ADR 口徑不一致';
     else if (price && marketCap && Math.abs(marketCap / (price * base.sharesOutstanding) - 1) > 0.1) {
       base.excludedReason = '已發行股數同市值口徑不一致';
-    } else if (base.floatShares && base.floatShares > base.sharesOutstanding * 1.05) {
+    } else if (strictYahoo && base.floatShares && base.floatShares > base.sharesOutstanding * 1.05) {
       base.excludedReason = '流通股大過已發行股數，疑似分母錯誤';
-    } else if (num(s?.averageDailyVolumeQuantity) !== null && num(s.averageDailyVolumeQuantity) / shareBasisRatio < 100000) {
+    } else if (num(s?.averageDailyVolumeQuantity) !== null && num(s.averageDailyVolumeQuantity) / effectiveRatio < 100000) {
       base.excludedReason = '平均成交量 <100,000';
     }
     base.shortPercentFloat = base.sharesShort && base.floatShares
@@ -312,15 +336,28 @@ export async function bakeShortInterest() {
     base.shortPercentOutstanding = base.sharesShort && base.sharesOutstanding
       ? Math.round((base.sharesShort / base.sharesOutstanding) * 10000) / 100
       : null;
+    base.previousShortPercentOutstanding = base.previousSharesShort && base.sharesOutstanding
+      ? Math.round((base.previousSharesShort / base.sharesOutstanding) * 10000) / 100
+      : null;
+    base.shortPercentPointIncrease = base.shortPercentOutstanding !== null && base.previousShortPercentOutstanding !== null
+      ? Math.round((base.shortPercentOutstanding - base.previousShortPercentOutstanding) * 100) / 100
+      : null;
     if (!base.excludedReason && base.shortPercentOutstanding > 100) {
       base.excludedReason = '沽空佔已發行股數 >100%，疑似分母不一致';
     }
-    candidates.push(base);
+    out.push(base);
   }
+  return out;
+  };
+  const candidates = buildCandidates(quotes);
+  const largeCapCandidates = buildCandidates(byMarketCap, false);
 
-  const ranked = rankShortInterest(candidates);
-  if (ranked.topByOutstanding.length < 3 || ranked.balanced.length < 2) {
-    throw new Error(`合格候選不足：top=${ranked.topByOutstanding.length} balanced=${ranked.balanced.length}`);
+  const ranked = rankShortInterest(candidates, largeCapCandidates);
+  if (ranked.topByOutstanding.length < 3) {
+    throw new Error(`合格候選不足：top=${ranked.topByOutstanding.length}`);
+  }
+  if (byMarketCap.length < 50 || ranked.largeCapValidCount < 25) {
+    throw new Error(`市值頭50大有效候選不足：quotes=${byMarketCap.length} valid=${ranked.largeCapValidCount}`);
   }
   const payload = {
     status: 'ok',
@@ -328,8 +365,12 @@ export async function bakeShortInterest() {
     updatedAt: new Date().toISOString(),
     finraSettlementDate: finra.settlementDate,
     candidatePool: `Yahoo screener 按沽空佔流通股同佔已發行股數各頭100隻合併 ${quotes.length} 隻（美國上市、3個月平均成交股數>=100,000只作流動性門檻、市值>=US$50m），用拆股調整後沽空股數 ÷ 已發行股數重新計百分比`,
-    balancedMethod: `唔同頭三名重複；佔已發行股數>=${ranked.balancedThreshold}% 候選池 ${ranked.balancedPoolSize} 隻；綜合分 = 佔已發行股數%百分位排名×50% + 最新成交額（美元金額，唔係成交股數）百分位排名×50%`,
+    balancedMethod: `市值頭50大之中（有效 ${ranked.largeCapValidCount} 隻，唔同頭三名重複）；突增門檻：FINRA今期沽空股數較上期增幅>=${LARGE_CAP_SURGE.minChangePercent}% 而且沽空佔已發行股數上升>=${LARGE_CAP_SURGE.minPercentagePointIncrease}個百分點，符合 ${ranked.balancedPoolSize} 隻，冇符合就唔硬湊；綜合分 = 最新成交額（美元金額，唔係成交股數）百分位排名×50% + 沽空增幅百分位排名×25% + 沽空佔已發行股數%百分位排名×25%（百分位以市值頭50大有效池計）`,
     balancedThreshold: ranked.balancedThreshold,
+    balancedPoolSize: ranked.balancedPoolSize,
+    largeCapCandidateCount: byMarketCap.length,
+    largeCapValidCount: ranked.largeCapValidCount,
+    largeCapExcluded: largeCapCandidates.filter((c) => c.excludedReason).map((c) => ({ symbol: c.symbol, marketCapRank: c.marketCapRank, reason: c.excludedReason, finraSharesShort: c.finraSharesShort, yahooSharesShort: c.yahooSharesShort, yahooShortDate: c.yahooShortDate, floatShares: c.floatShares, sharesOutstanding: c.sharesOutstanding })),
     candidateCount: candidates.length,
     excludedCount: candidates.filter((c) => c.excludedReason).length,
     excluded: candidates.filter((c) => c.excludedReason).map((c) => ({ symbol: c.symbol, reason: c.excludedReason })),
@@ -345,7 +386,7 @@ export async function bakeShortInterest() {
   const tmp = `${OUT_FILE}.tmp`;
   writeFileSync(tmp, JSON.stringify(payload, null, 1));
   renameSync(tmp, OUT_FILE);
-  console.log(`[沽空] FINRA 結算 ${finra.settlementDate}；頭三 ${ranked.topByOutstanding.map((c) => `${c.symbol} ${c.shortPercentOutstanding}%`).join('、')}；平衡兩隻 ${ranked.balanced.map((c) => `${c.symbol} ${c.shortPercentOutstanding}%`).join('、')}；剔除 ${payload.excludedCount} 隻`);
+  console.log(`[沽空] FINRA 結算 ${finra.settlementDate}；頭三 ${ranked.topByOutstanding.map((c) => `${c.symbol} ${c.shortPercentOutstanding}%`).join('、')}；市值頭50大突增 ${ranked.balanced.length ? ranked.balanced.map((c) => `#${c.marketCapRank} ${c.symbol} 沽空${c.shortPercentOutstanding}% 較上期${c.changePercent}% 成交額$${Math.round(c.dollarVolume)}`).join('、') : '冇符合'}；剔除 ${payload.excludedCount} 隻`);
   return payload;
 }
 
