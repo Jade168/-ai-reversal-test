@@ -621,7 +621,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
     return { label: null, values: [], title: '' };
   }, [displayBars, timeframe]);
 
-  // 【趨勢軌道色帶・顯示專用】EMA34／EMA89 長周期寬帶直接疊加主圖（唔另開副圖）：
+  // 【趨勢軌道色帶・顯示專用】EMA21／EMA55 長周期寬帶直接疊加主圖（唔另開副圖）：
   // 紫升綠跌、帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），
   // 唔入 90% 核心／10% 做 T 任何計算。只喺日線圖畫。
   const trendBand = useMemo(
@@ -986,11 +986,8 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       });
     }
 
-    // 色帶要完整入鏡：價格範圍包埋可見段帶頂／帶底
-    for (let i = startIdx; i <= endIdx && i < trendBand.length; i++) {
-      if (trendBand[i].upper > maxPrice) maxPrice = trendBand[i].upper;
-      if (trendBand[i].lower < minPrice) minPrice = trendBand[i].lower;
-    }
+    // 色帶唔撐大價格範圍（寬帶入鏡會壓扁燭線）；超出繪圖區部分繪製時裁剪，
+    // 同原圖一樣價格喺帶邊／帶外運行。
 
     const lastTfdr = tfdrSeries.length > 0 ? tfdrSeries[tfdrSeries.length - 1] : null;
     const isLatestInView = endIdx >= activeData.length - 1;
@@ -1064,8 +1061,12 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       ctx.fillText(priceVal.toFixed(2), width - margin.right + 6, y + 3);
     }
 
-    // 趨勢軌道紫／綠寬帶（疊加主圖、燭底層）：成段變色，收窄擴張保留原形態
+    // 趨勢軌道紫／綠寬帶（疊加主圖、燭底層）：鮮明成段變色，收窄擴張保留原形態
     if (trendBand.length > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(margin.left, margin.top, plotW, plotH);
+      ctx.clip();
       let runStart = 0;
       const drawRun = (from: number, to: number, up: boolean) => {
         if (to <= from) return;
@@ -1078,8 +1079,11 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
         }
         for (let i = to; i >= from; i--) ctx.lineTo(getX(i), getY(trendBand[startIdx + i].lower));
         ctx.closePath();
-        ctx.fillStyle = up ? 'rgba(147,51,234,0.42)' : 'rgba(22,163,74,0.38)';
+        ctx.fillStyle = up ? 'rgba(168,85,247,0.55)' : 'rgba(34,197,94,0.50)';
         ctx.fill();
+        ctx.strokeStyle = up ? 'rgba(216,180,254,0.9)' : 'rgba(134,239,172,0.9)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
       };
       for (let i = 1; i < visibleBars.length; i++) {
         const cur = trendBand[startIdx + i], prev = trendBand[startIdx + i - 1];
@@ -1090,6 +1094,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
       }
       const lastPt = trendBand[startIdx + visibleBars.length - 1];
       if (lastPt) drawRun(runStart, visibleBars.length - 1, lastPt.up);
+      ctx.restore();
     }
 
     // 2~4. 圖層切換：CLASSIC 渲染傳統均線/支撐阻力；TFDR 隱藏繁雜均線改畫雙軌通道
@@ -2428,7 +2433,7 @@ export const HeaderChart: React.FC<HeaderChartProps> = ({
               <span className="text-slate-400">QQP純顯示・唔入交易</span>
             </>
           )}
-          <span className="flex items-center gap-1 text-purple-300" title="EMA34／EMA89長周期寬帶疊加主圖：紫升綠跌，帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），唔入90%核心／10%做T">
+          <span className="flex items-center gap-1 text-purple-300" title="EMA21／EMA55長周期寬帶疊加主圖：紫升綠跌，帶闊收窄＝收集區形態；轉色係滯後趨勢跟隨確認（轉紫追貨、轉綠沽），唔入90%核心／10%做T">
             <span className="w-3 h-2 inline-block bg-purple-600/60 border border-purple-400"></span> 趨勢色帶（試驗，唔入交易）
           </span>
           {chartMode === 'CLASSIC' ? (

@@ -1,14 +1,15 @@
 // 趨勢軌道分層（原圖視覺還原試驗，display-only）：
-// EMA34／EMA89 長周期平滑寬帶，兩線距離自然收窄（收集區形態）同擴張；
-// 快線喺慢線之上紫色、之下綠色，成段變色。副圖 MACD/KDJ/RSI/CCI 歸一主線。
+// EMA21／EMA55 平滑寬帶：帶闊＝ATR55 包絡＋兩線距離放大，收窄（收集區形態）
+// 同擴張自然呈現，唔係兩線之間嗰條窄縫；快線喺慢線之上紫色、之下綠色，成段變色。
+// 帶心按趨勢方向偏移（升市帶沉喺價格下方、跌市帶浮喺價格上方），還原原圖價格喺帶邊運行。
 // 全部只用當棒及之前數據，無 BACKSET／未來函數；唔入 90% 核心／10% 做 T 訊號。
 import { RawKline } from '../types/quant';
 
 export interface TrendTrackPoint {
   date: string;
   close: number;
-  fast: number; // EMA34 典型價
-  slow: number; // EMA89 典型價
+  fast: number; // EMA21 典型價
+  slow: number; // EMA55 典型價
   mid: number; // 帶中線
   upper: number;
   lower: number;
@@ -28,7 +29,7 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
   const out: TrendTrackPoint[] = [];
   if (n === 0) return out;
   const closes = bars.map(b => b.c);
-  const kFast = 2 / (34 + 1), kSlow = 2 / (89 + 1);
+  const kFast = 2 / (21 + 1), kSlow = 2 / (55 + 1);
   let emaFast = (bars[0].h + bars[0].l + bars[0].c) / 3;
   let emaSlow = emaFast;
   const trs: number[] = bars.map((b, i) => i === 0 ? b.h - b.l
@@ -37,6 +38,8 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
   let avgGain = 0, avgLoss = 0;
   let kVal = 50, dVal = 50;
   let compSmooth = 50;
+  let halfSmooth = 0; // 帶半闊（平滑後）
+  let offsetSmooth = 0; // 帶心偏移（平滑後，轉色時漸變唔跳）
   for (let i = 0; i < n; i++) {
     const b = bars[i];
     const tp = (b.h + b.l + b.c) / 3;
@@ -69,13 +72,20 @@ export function computeTrendTrack(bars: RawKline[]): TrendTrackPoint[] {
     const compositeRaw = (macdNorm + clip100(kVal) + clip100(rsi) + clip100(50 + cci / 4)) / 4;
     compSmooth = i === 0 ? compositeRaw : (2 / 6) * compositeRaw + (1 - 2 / 6) * compSmooth;
     const up = emaFast >= emaSlow;
+    // 寬帶：半闊＝ATR55×1.6＋兩線距離×2.2（平滑），帶闊中位約佔價 14–22%，
+    // 收集收窄時兩線收攏＋波幅縮，帶自然變窄；趨勢拉開就擴張。
+    const rawHalf = atr * 1.6 + Math.abs(emaFast - emaSlow) * 2.2;
+    halfSmooth = i === 0 ? rawHalf : (2 / 11) * rawHalf + (1 - 2 / 11) * halfSmooth;
+    const offsetTarget = (up ? -0.72 : 0.72) * halfSmooth;
+    offsetSmooth = i === 0 ? offsetTarget : (2 / 16) * offsetTarget + (1 - 2 / 16) * offsetSmooth;
+    const bandMid = (emaFast + emaSlow) / 2 + offsetSmooth;
     const prev = out[i - 1];
     out.push({
       date: b.date, close: b.c, fast: emaFast, slow: emaSlow,
-      mid: (emaFast + emaSlow) / 2,
-      upper: Math.max(emaFast, emaSlow), lower: Math.min(emaFast, emaSlow),
-      widthPct: b.c > 0 ? Math.abs(emaFast - emaSlow) / b.c * 100 : 0,
-      up, atr, z: atr > 0 ? (b.c - emaSlow) / atr : 0,
+      mid: bandMid,
+      upper: bandMid + halfSmooth, lower: bandMid - halfSmooth,
+      widthPct: b.c > 0 ? (2 * halfSmooth) / b.c * 100 : 0,
+      up, atr, z: atr > 0 ? (b.c - bandMid) / atr : 0,
       composite: compSmooth,
       crossUp: !!prev && !prev.up && up,
       crossDown: !!prev && prev.up && !up,
