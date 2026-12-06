@@ -52,6 +52,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
   const rollingStats = showRolling ? rollingResult!.stats : null;
   const sleeveStats = showSleeve ? sleeveResult!.stats : null;
   const fmtShares = (v: number) => Math.round(v).toLocaleString();
+  const fmtRollingShares = (v: number) => Math.abs(v) > 0 && Math.abs(v) < 1 ? v.toFixed(2) : fmtShares(v);
   // 統一交易員信號永遠讀 90/10 實際執行狀態，唔受回測顯示模式切換影響。
   const sleeveReadout = sleeveResult?.readout ?? null;
 
@@ -290,8 +291,8 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
             <div className="text-xs font-bold text-[#ffd700]">{rollingStats.sellCount}</div>
           </div>
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
-            <div className="text-[9px] text-[#888] mb-0.5">實際持股</div>
-            <div className="text-xs font-bold text-gray-200">{rollingStats.holdingShares.toLocaleString()} 股</div>
+            <div className="text-[9px] text-[#888] mb-0.5">實際持股／市值</div>
+            <div className="text-xs font-bold text-gray-200">{fmtRollingShares(rollingStats.holdingShares)} 股・${Math.round(rollingStats.holdingValue).toLocaleString()}</div>
           </div>
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
             <div className="text-[9px] text-[#888] mb-0.5">現金池</div>
@@ -577,13 +578,13 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                       <span className="text-slate-400 font-mono text-[10.5px]">[決策 {log.signalDate} ➔ 成交 {log.date}]</span>
-                      <span className={`font-bold ${log.side === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>{log.actionLabel} 總持股 {fmtShares(log.holdingAfter)}股</span>
+                      <span className={`font-bold ${log.side === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>{log.actionLabel} 總持股 {fmtRollingShares(log.holdingAfter)}股</span>
                     </div>
                     <div className="font-mono text-[11px] shrink-0"><span className="text-slate-200">@ ${log.price.toFixed(2)}</span></div>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
                     <span className="truncate">觸發依據：{log.reasonLabel}</span>
-                    <span className="shrink-0">今次成交：{fmtShares(log.shares)} 股｜操作後總持股：{fmtShares(log.holdingAfter)} 股</span>
+                    <span className="shrink-0">今次成交：{fmtRollingShares(log.shares)} 股｜操作後總持股：{fmtRollingShares(log.holdingAfter)} 股</span>
                   </div>
                 </div>
               ))

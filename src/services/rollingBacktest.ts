@@ -28,6 +28,7 @@ export interface RollingBacktestResult {
     buyCount: number;
     sellCount: number;
     holdingShares: number;
+    holdingValue: number;
     cash: number;
     reserve: number;
     tradingDays: number;
@@ -104,10 +105,30 @@ export function runRollingBacktest(barsIn: RawKline[], fund = 1_000_000): Rollin
  const ind = indicators(bars);
  const sc=ind.scores(p.rsiLow,p.rsiHigh,p.pctLow,p.pctHigh);
  let cash=INIT,shares=0,reserve=0,contribExternal=0,contribExternalFV=0,contribCount=0;const finalDate=new Date(bars[bars.length-1].date+'T00:00:00Z');
- let lockCost=0,lockShares=0,costBasis=0,lastTrade=-999,lastBuyPrice=0,sells=0,buys=0,reinvestBuys=0;
+ let lockCost=0,lockShares=0,costBasis=0,lastTrade=-999,lastBuyPrice=0,reinvestBuys=0;
  let firstSell=false,pending:any=null,peak=0,lastSellPrice=0;const sellBars:number[]=[];
  const logs:RollingLog[]=[]; let peakEquity=INIT,maxDrawdown=0;
- const addLog=(signalDate:string,date:string,side:'BUY'|'SELL',actionLabel:string,qty:number,price:number,reasonLabel:string)=>{ if(qty>=1) logs.push({signalDate,date,side,actionLabel,shares:qty,price,reasonLabel,holdingAfter:shares}); };
+ // 少過1股嘅碎股交易照原邏輯執行；顯示上聚合入帳，令帳本總持股連貫到摘要，
+ // 唔再出現尾段持股突然消失，亦唔會逐筆顯示0股。
+ type DustLog=RollingLog&{firstDate:string;count:number;weightedPrice:number};
+ let dustLog:DustLog|null=null;
+ const flushDustLog=()=>{
+   if(!dustLog)return;
+   const {firstDate,count,weightedPrice,...log}=dustLog;
+   logs.push({...log,price:log.shares>0?weightedPrice/log.shares:log.price,
+     reasonLabel:`${firstDate}至${log.date}多次少過1股碎股${log.side==='SELL'?'沽出':'買入'}聚合入帳（共${count}次）`});
+   dustLog=null;
+ };
+ const addLog=(signalDate:string,date:string,side:'BUY'|'SELL',actionLabel:string,qty:number,price:number,reasonLabel:string)=>{
+   if(qty>=1){flushDustLog();logs.push({signalDate,date,side,actionLabel,shares:qty,price,reasonLabel,holdingAfter:shares});return;}
+   if(qty<=0)return;
+   if(dustLog&&dustLog.side!==side)flushDustLog();
+   if(!dustLog)dustLog={signalDate,date,firstDate:date,side,
+     actionLabel:side==='SELL'?'塵埃沽出（聚合）':'塵埃買入（聚合）',
+     shares:0,price,reasonLabel:'',holdingAfter:shares,count:0,weightedPrice:0};
+   dustLog.date=date;dustLog.shares+=qty;dustLog.weightedPrice+=qty*price;
+   dustLog.holdingAfter=shares;dustLog.count++;
+ };
  const lockEnd=new Date(bars[0].date+'T00:00:00Z');lockEnd.setUTCFullYear(lockEnd.getUTCFullYear()+p.lockMonths/12);
  const lockEndStr=lockEnd.toISOString().slice(0,10);
  const buy=(amt:number,price:number,fromReserve=false)=>{
@@ -115,7 +136,7 @@ export function runRollingBacktest(barsIn: RawKline[], fund = 1_000_000): Rollin
    const qty=spend/(price*(1+FEE));if(qty<=0)return 0;
    const cost=qty*price*(1+FEE);
    if(fromReserve)reserve-=cost;else cash-=cost;
-   costBasis=(costBasis*shares+qty*price)/(shares+qty);shares+=qty;buys++;lastBuyPrice=price;
+   costBasis=(costBasis*shares+qty*price)/(shares+qty);shares+=qty;lastBuyPrice=price;
    return qty;
  };
  if(p.initFrac>0&&p.initStageMonths===0){
@@ -151,8 +172,8 @@ export function runRollingBacktest(barsIn: RawKline[], fund = 1_000_000): Rollin
       shares-=qty;lastTrade=i;firstSell=true;lastSellPrice=b.o;sellBars.push(i);
       reserve+=proceeds*p.reservePct;cash+=proceeds*(1-p.reservePct);
       if(shares<=1e-12){shares=0;costBasis=0;}
-      // 碎股塵埃沽出照研究口徑執行，但唔入帳本，避免0股沽出記錄；sellCount只計入帳本嘅沽出
-      if(qty>=1){sells++;addLog(pending.signalDate??b.date,b.date,'SELL','分段沽出',qty,b.o,pending.reason??'分段沽出');}
+      // 碎股塵埃沽出照研究口徑執行，顯示上由addLog聚合入帳。
+      if(qty>0)addLog(pending.signalDate??b.date,b.date,'SELL','分段沽出',qty,b.o,pending.reason??'分段沽出');
     }else if(pending.type==='REINVEST'&&reserve>0){
       {const qty=buy(reserve*pending.frac,b.o,true);if(qty>0){reinvestBuys++;lastTrade=i;addLog(pending.signalDate??b.date,b.date,'BUY','再投入買入',qty,b.o,pending.reason??'再投入買入');}}
     }else if(pending.type==='BUY'&&cash>0){
@@ -211,6 +232,10 @@ export function runRollingBacktest(barsIn: RawKline[], fund = 1_000_000): Rollin
     pending={type:'BUY',amt:Math.min(cash,eq*.35*p.rebuyBoost),signalDate:b.date,reason:'低過參考均價分注買入'};
   }
  }
- const finalFund=cash+reserve+shares*bars[bars.length-1].c;
- return {stats:{totalReturn:(finalFund/INIT-1)*100,finalFund,maxDrawdown,tradeCount:buys+sells,buyCount:buys,sellCount:sells,holdingShares:Math.round(shares),cash,reserve,tradingDays:bars.length,startDate:bars[0].date,endDate:bars[bars.length-1].date},logs};
+ flushDustLog();
+ const holdingValue=shares*bars[bars.length-1].c;
+ const finalFund=cash+reserve+holdingValue;
+ const buyCount=logs.filter(log=>log.side==='BUY').length;
+ const sellCount=logs.filter(log=>log.side==='SELL').length;
+ return {stats:{totalReturn:(finalFund/INIT-1)*100,finalFund,maxDrawdown,tradeCount:logs.length,buyCount,sellCount,holdingShares:shares,holdingValue,cash,reserve,tradingDays:bars.length,startDate:bars[0].date,endDate:bars[bars.length-1].date},logs};
 }
