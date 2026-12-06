@@ -344,17 +344,12 @@ export const App: React.FC = () => {
       // 本地回測 T 袖總利潤 $5,021,310 → $54,475,359（+985%），逐隻 8/8 全贏原版，核心袖不變。
       // 舊版還原：將下面 opts 改返 {} 即可。
       try {
-        setSleeveResult(runSleeveBacktest(dailyKlinesForTfdr, fund, { sameDayCloseBuy: true, bullDipGate: 'vol085', confMode: 'atRsiBuy-A+bkNoVCP', bkExit: 'max90', gsptD70: true, qdbTp15: true, wtCoreHalf: true, idnrCoreHalf: true, uoCoreHalf: true, ergCoreHalf: true, skewCoreHalf: true, nkurtT: true, chanCoreHalf: true, bopCoreHalf: true, ndurCoreHalf: true, ppoCoreHalf: true, gbCoreProtect: true, guppyCoreHalf: true, updayCoreHalf: true, kratioCoreHalf: true, kernelCoreHalf: true, condNew4Frac: true, tGivebackExit: true }));
+        const sleeve = runSleeveBacktest(dailyKlinesForTfdr, fund, { sameDayCloseBuy: true, bullDipGate: 'vol085', confMode: 'atRsiBuy-A+bkNoVCP', bkExit: 'max90', gsptD70: true, qdbTp15: true, wtCoreHalf: true, idnrCoreHalf: true, uoCoreHalf: true, ergCoreHalf: true, skewCoreHalf: true, nkurtT: true, chanCoreHalf: true, bopCoreHalf: true, ndurCoreHalf: true, ppoCoreHalf: true, gbCoreProtect: true, guppyCoreHalf: true, updayCoreHalf: true, kratioCoreHalf: true, kernelCoreHalf: true, condNew4Frac: true, tGivebackExit: true });
+        setSleeveResult(sleeve);
+        try { setRollingResult(runRollingBacktest(dailyKlinesForTfdr, fund, sleeve)); } catch (rollingErr) { console.warn('Rolling backtest error:', rollingErr); setRollingResult(null); }
       } catch (sleeveErr) {
         console.warn('Sleeve backtest error:', sleeveErr);
         setSleeveResult(null);
-      }
-      // 滾動式獨立回測模式：唔改預設 90/10 執行，出錯只會冇咗滾動版
-      try {
-        setRollingResult(runRollingBacktest(dailyKlinesForTfdr, fund));
-      } catch (rollingErr) {
-        console.warn('Rolling backtest error:', rollingErr);
-        setRollingResult(null);
       }
 
       // Last bar info

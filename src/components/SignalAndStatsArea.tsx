@@ -271,11 +271,11 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
         {showRolling && rollingStats ? (
         <div className="grid grid-cols-3 gap-1">
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
-            <div className="text-[9px] text-[#888] mb-0.5">總收益率（滾動版）</div>
+            <div className="text-[9px] text-[#888] mb-0.5">總收益率（滾動版・扣供款FV）</div>
             <div className={`text-xs font-bold ${rollingStats.totalReturn >= 0 ? 'text-[#10b981]' : 'text-[#ef4444]'}`}>{rollingStats.totalReturn.toFixed(2)}%</div>
           </div>
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
-            <div className="text-[9px] text-[#888] mb-0.5">期末淨值</div>
+            <div className="text-[9px] text-[#888] mb-0.5">期末淨值（扣供款FV）</div>
             <div className="text-xs font-bold text-gray-200">${Math.round(rollingStats.finalFund).toLocaleString()}</div>
           </div>
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
@@ -401,7 +401,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
 
         {showRolling ? (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
-          滾動版（獨立模式，唔改預設90/10執行）｜網站最後5000棒口徑｜起步買10%＋每月池內供款1.5%（100萬計15,000）頭36個月鎖定分注、解鎖後續供12個月，跌勢／高區間／高過均價停供｜解鎖後四指標（RSI／MACD／彩帶／保力加）高位合一兼賣價高過平均成本先分段沽，低位再投入｜三走勢目標倉位：橫行50%／向下20%（按波幅縮放），向上唔追買｜訊號次日開市・單邊0.25%・碎股・派息隱含喺調整價（冇逐次現金派息，高息港股誤差可以好大）｜交易欄股數係成交後總持股，今次成交股數另列</div>
+          滾動版第27輪預覽（獨立模式，唔改預設90/10執行）｜90%供款滾動＋10%現有短期T｜每月外部供款1.5%（100萬計15,000）一路供下去，今次買35%、高區間延遲，每筆供款各自鎖五年逐筆解鎖，沽出只沽已解鎖股｜期末扣供款3%機會成本FV，唔用續供扮收益｜收益未過兩組同正門檻（橫行／長跌22隻細價去頭三約-80萬、大價約-145萬），Peter要求先推嚟睇，之後再提煉｜訊號次日開市・單邊0.25%・碎股・派息隱含喺調整價（冇逐次現金派息，高息港股誤差可以好大）｜交易欄股數係滾動＋做T成交後總持股，今次成交股數另列</div>
         ) : showSleeve ? (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
           雙袖90/10版｜90%核心跟 V2 大方向（奇點狀態 OR 月線 10 個月均線＋兩日確認）定目標 frac（唔再係全入/全出：方向向下時提煉零件可提前入場 50–83.75%，滿倉曾升≥50%後回吐一半封頂 25–50%）・沽出層：頂確認（背馳路／月線 MACD 路）＋奇點沽出觸發＋趨勢閘 A → 次日全出・定時 15 個交易日買回（期間方向轉下就唔入）・10% T 袖全注單腿（入場優先：引擎＞AT＞BK＞GSPT＞低吸＞峰度；同日收市價成交假設，訊號用全日數據，唔保證實盤可複製；vol085 回踩閘；BK入場閘：上次盈利BK沽價×1.11以內先准再入）・除AT沽出線同BK REB underwater出場（REB買入、持有≥38棒、蝕≥19%、峰值升幅≤5.5%、非S4，同日收市全沽）外無價格止蝕（AT最長60棒、BK／GSPT／峰度最長90棒、低吸賣1／止賺+15%／最長60棒，CONF腿另有回吐出場全沽）・T沽出全沽唔跟經典45%・單邊 0.25%・兩袖各自複利、唔互相撥款・四合一面板參考總分唔揸開關（方向由均線／奇點兩柱定）
