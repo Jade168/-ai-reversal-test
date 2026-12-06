@@ -51,6 +51,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
   const showRolling = backtestMode === 'rolling' && !!rollingResult;
   const rollingStats = showRolling ? rollingResult!.stats : null;
   const sleeveStats = showSleeve ? sleeveResult!.stats : null;
+  const fmtShares = (v: number) => Math.round(v).toLocaleString();
   // 統一交易員信號永遠讀 90/10 實際執行狀態，唔受回測顯示模式切換影響。
   const sleeveReadout = sleeveResult?.readout ?? null;
 
@@ -399,8 +400,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
 
         {showRolling ? (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
-          滾動版（獨立模式，唔改預設90/10執行）｜起步買20%＋每月池內供款1.5%（100萬計15,000）共36個月鎖定分注，跌勢／高區間／高過均價停供｜解鎖後四指標（RSI／MACD／彩帶／保力加）高位合一兼賣價高過平均成本先分段沽，低位再投入｜三走勢目標倉位：橫行60%／向下20%（按波幅縮放），向上唔追買｜訊號次日開市・單邊0.25%・碎股・派息隱含喺調整價（冇逐次現金派息，高息港股誤差可以好大）
-        </div>
+          滾動版（獨立模式，唔改預設90/10執行）｜網站最後5000棒口徑｜起步買10%＋每月池內供款1.5%（100萬計15,000）頭36個月鎖定分注、解鎖後續供12個月，跌勢／高區間／高過均價停供｜解鎖後四指標（RSI／MACD／彩帶／保力加）高位合一兼賣價高過平均成本先分段沽，低位再投入｜三走勢目標倉位：橫行50%／向下20%（按波幅縮放），向上唔追買｜訊號次日開市・單邊0.25%・碎股・派息隱含喺調整價（冇逐次現金派息，高息港股誤差可以好大）｜交易欄股數係成交後總持股，今次成交股數另列</div>
         ) : showSleeve ? (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
           雙袖90/10版｜90%核心跟 V2 大方向（奇點狀態 OR 月線 10 個月均線＋兩日確認）定目標 frac（唔再係全入/全出：方向向下時提煉零件可提前入場 50–83.75%，滿倉曾升≥50%後回吐一半封頂 25–50%）・沽出層：頂確認（背馳路／月線 MACD 路）＋奇點沽出觸發＋趨勢閘 A → 次日全出・定時 15 個交易日買回（期間方向轉下就唔入）・10% T 袖全注單腿（入場優先：引擎＞AT＞BK＞GSPT＞低吸＞峰度；同日收市價成交假設，訊號用全日數據，唔保證實盤可複製；vol085 回踩閘；BK入場閘：上次盈利BK沽價×1.11以內先准再入）・除AT沽出線同BK REB underwater出場（REB買入、持有≥38棒、蝕≥19%、峰值升幅≤5.5%、非S4，同日收市全沽）外無價格止蝕（AT最長60棒、BK／GSPT／峰度最長90棒、低吸賣1／止賺+15%／最長60棒，CONF腿另有回吐出場全沽）・T沽出全沽唔跟經典45%・單邊 0.25%・兩袖各自複利、唔互相撥款・四合一面板參考總分唔揸開關（方向由均線／奇點兩柱定）
@@ -451,7 +451,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                           [預警 {log.signalDate || log.date} ➔ 成交 {log.execDate || log.date}]
                         </span>
                         <span className={`font-bold ${actionColor}`}>
-                          {log.action} {log.shares.toLocaleString()}股
+                          {log.action} 總持股 {fmtShares(log.totalHolding)}股
                         </span>
                         {log.complianceTag && (
                           <span
@@ -487,15 +487,15 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                       <span className="truncate">觸發依據：{log.source}</span>
                       {log.holdingType === 'SHORT' ? (
                         <span className="shrink-0 text-purple-400 font-medium">
-                          操作後空單持倉：{log.totalHolding.toLocaleString()} 股
+                          今次成交：{fmtShares(log.shares)} 股｜操作後空單總持股：{fmtShares(log.totalHolding)} 股
                         </span>
                       ) : log.holdingType === 'LONG' ? (
                         <span className="shrink-0 text-emerald-400 font-medium">
-                          操作後多單持倉：{log.totalHolding.toLocaleString()} 股
+                          今次成交：{fmtShares(log.shares)} 股｜操作後多單總持股：{fmtShares(log.totalHolding)} 股
                         </span>
                       ) : (
                         <span className="shrink-0 text-slate-400">
-                          操作後總持倉：0 股 (空倉)
+                          今次成交：{fmtShares(log.shares)} 股｜操作後總持股：0 股 (空倉)
                         </span>
                       )}
                     </div>
@@ -540,7 +540,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                           [決策 {log.signalDate} ➔ 成交 {log.date} {log.execKind === 'same-close' ? '同日收市' : '次日開盤'}]
                         </span>
                         <span className={`font-bold ${actionColor}`}>
-                          {log.sleeveLabel} {log.actionLabel} {log.shares.toLocaleString()}股
+                          {log.sleeveLabel} {log.actionLabel} 總持股 {fmtShares(log.totalHoldingAfter)}股
                         </span>
                       </div>
                       <div className="font-mono text-[11px] shrink-0">
@@ -550,7 +550,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                     <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
                       <span className="truncate">觸發依據：{log.reasonLabel}</span>
                       <span className="shrink-0 text-slate-400">
-                        操作後{log.sleeveLabel}持倉：{log.holdingAfter.toLocaleString()} 股
+                        今次成交：{fmtShares(log.shares)} 股｜{log.sleeveLabel}持股：{fmtShares(log.holdingAfter)} 股
                       </span>
                     </div>
                   </div>
@@ -577,13 +577,13 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                       <span className="text-slate-400 font-mono text-[10.5px]">[決策 {log.signalDate} ➔ 成交 {log.date}]</span>
-                      <span className={`font-bold ${log.side === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>{log.actionLabel} {log.shares.toLocaleString()}股</span>
+                      <span className={`font-bold ${log.side === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>{log.actionLabel} 總持股 {fmtShares(log.holdingAfter)}股</span>
                     </div>
                     <div className="font-mono text-[11px] shrink-0"><span className="text-slate-200">@ ${log.price.toFixed(2)}</span></div>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
                     <span className="truncate">觸發依據：{log.reasonLabel}</span>
-                    <span className="shrink-0">操作後持倉：{log.holdingAfter.toLocaleString()} 股</span>
+                    <span className="shrink-0">今次成交：{fmtShares(log.shares)} 股｜操作後總持股：{fmtShares(log.holdingAfter)} 股</span>
                   </div>
                 </div>
               ))

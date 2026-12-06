@@ -24,6 +24,7 @@ export interface SleeveTradeLog {
   reason: string; // 機器代碼（V2_IN／OVERRIDE_SELL／BUYBACK_T15／GOLDEN_BUY…）
   reasonLabel: string; // 中文白話
   holdingAfter: number; // 該袖成交後持股
+  totalHoldingAfter: number; // 核心＋做T成交後總持股
 }
 
 export interface SleeveBacktestStats {
@@ -2083,7 +2084,8 @@ export function runSleeveBacktest(
       shares: exec.shares,
       reason: exec.signal ?? '',
       reasonLabel: reasonLabel(exec.signal),
-      holdingAfter: isCore ? coreHolding : tHolding
+      holdingAfter: isCore ? coreHolding : tHolding,
+      totalHoldingAfter: coreHolding + tHolding
     };
   });
 
