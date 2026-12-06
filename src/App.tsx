@@ -46,6 +46,7 @@ import {
   evaluateLocalExpertSummary
 } from './services/localQuantAnalyst';
 import { runSleeveBacktest, SleeveBacktestResult } from './services/sleeveBacktest';
+import { runRollingBacktest, RollingBacktestResult } from './services/rollingBacktest';
 import { appendChatMessage } from './services/chatLog';
 
 import { HeaderChart, getLiveDisplayBar } from './components/HeaderChart';
@@ -92,6 +93,7 @@ export const App: React.FC = () => {
   const [latestTfdrPoint, setLatestTfdrPoint] = useState<TFDRPoint | null>(null);
   const [expertSummary, setExpertSummary] = useState<LocalExpertSummary | null>(null);
   const [sleeveResult, setSleeveResult] = useState<SleeveBacktestResult | null>(null);
+  const [rollingResult, setRollingResult] = useState<RollingBacktestResult | null>(null);
 
   // UI Status
   const [isLoading, setIsLoading] = useState(false);
@@ -346,6 +348,13 @@ export const App: React.FC = () => {
       } catch (sleeveErr) {
         console.warn('Sleeve backtest error:', sleeveErr);
         setSleeveResult(null);
+      }
+      // 滾動式獨立回測模式：唔改預設 90/10 執行，出錯只會冇咗滾動版
+      try {
+        setRollingResult(runRollingBacktest(dailyKlinesForTfdr, fund));
+      } catch (rollingErr) {
+        console.warn('Rolling backtest error:', rollingErr);
+        setRollingResult(null);
       }
 
       // Last bar info
@@ -720,6 +729,7 @@ export const App: React.FC = () => {
             expertSummary={expertSummary}
             tradeLogs={tradeLogs}
             sleeveResult={sleeveResult}
+            rollingResult={rollingResult}
           />
 
           {/* Fourier Z-Axis Component */}

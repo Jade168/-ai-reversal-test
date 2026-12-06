@@ -4,6 +4,7 @@ import { resolveDisplayQuote } from '../services/marketData';
 import { MultiTimeframeTFDR, TFDRPoint } from '../services/tfdrIndicator';
 import { LocalExpertSummary } from '../services/localQuantAnalyst';
 import { SleeveBacktestResult } from '../services/sleeveBacktest';
+import { RollingBacktestResult } from '../services/rollingBacktest';
 
 interface SignalAndStatsAreaProps {
   lastBar: ModelBar | null;
@@ -19,6 +20,7 @@ interface SignalAndStatsAreaProps {
   expertSummary?: LocalExpertSummary | null;
   tradeLogs?: TradeLog[];
   sleeveResult?: SleeveBacktestResult | null;
+  rollingResult?: RollingBacktestResult | null;
 }
 
 export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
@@ -33,10 +35,11 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
   latestTfdrPoint,
   expertSummary,
   tradeLogs = [],
-  sleeveResult = null
+  sleeveResult = null,
+  rollingResult = null
 }) => {
   const [resonanceExpanded, setResonanceExpanded] = useState(false);
-  const [backtestMode, setBacktestMode] = useState<'sleeve' | 'current'>('sleeve');
+  const [backtestMode, setBacktestMode] = useState<'sleeve' | 'current' | 'rolling'>('sleeve');
   if (!lastBar || !symbolInfo || !stats) return null;
 
   // 【即日價・顯示專用】當前日期／價錢顯示值：有即日棒就用即日日期＋收市價＋「即日」標記，
@@ -45,6 +48,8 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
   const quote = resolveDisplayQuote(lastBar, displayLiveBar);
 
   const showSleeve = backtestMode === 'sleeve' && !!sleeveResult;
+  const showRolling = backtestMode === 'rolling' && !!rollingResult;
+  const rollingStats = showRolling ? rollingResult!.stats : null;
   const sleeveStats = showSleeve ? sleeveResult!.stats : null;
   // 統一交易員信號永遠讀 90/10 實際執行狀態，唔受回測顯示模式切換影響。
   const sleeveReadout = sleeveResult?.readout ?? null;
@@ -202,8 +207,18 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           >
             經典版（非90/10）
           </button>
+          <button
+            type="button"
+            onClick={() => setBacktestMode('rolling')}
+            className={`px-2 py-0.5 text-[11px] font-bold rounded ${backtestMode === 'rolling' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}`}
+          >
+            滾動版
+          </button>
           {backtestMode === 'sleeve' && !sleeveResult && (
             <span className="text-[10px] text-amber-400">雙袖版未有結果，暫顯示經典版</span>
+          )}
+          {backtestMode === 'rolling' && !rollingResult && (
+            <span className="text-[10px] text-amber-400">滾動版未有結果，暫顯示經典版</span>
           )}
         </div>
 
@@ -251,7 +266,46 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
           </div>
         )}
 
-        {showSleeve && sleeveStats ? (
+        {showRolling && rollingStats ? (
+        <div className="grid grid-cols-3 gap-1">
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">總收益率（滾動版）</div>
+            <div className={`text-xs font-bold ${rollingStats.totalReturn >= 0 ? 'text-[#10b981]' : 'text-[#ef4444]'}`}>{rollingStats.totalReturn.toFixed(2)}%</div>
+          </div>
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">期末淨值</div>
+            <div className="text-xs font-bold text-gray-200">${Math.round(rollingStats.finalFund).toLocaleString()}</div>
+          </div>
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">最大回撤</div>
+            <div className="text-xs font-bold text-[#ef4444]">{rollingStats.maxDrawdown.toFixed(2)}%</div>
+          </div>
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">買入成交</div>
+            <div className="text-xs font-bold text-[#ffd700]">{rollingStats.buyCount}</div>
+          </div>
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">沽出成交</div>
+            <div className="text-xs font-bold text-[#ffd700]">{rollingStats.sellCount}</div>
+          </div>
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">實際持股</div>
+            <div className="text-xs font-bold text-gray-200">{rollingStats.holdingShares.toLocaleString()} 股</div>
+          </div>
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">現金池</div>
+            <div className="text-xs font-bold text-gray-200">${Math.round(rollingStats.cash).toLocaleString()}</div>
+          </div>
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">沽出保留池</div>
+            <div className="text-xs font-bold text-gray-200">${Math.round(rollingStats.reserve).toLocaleString()}</div>
+          </div>
+          <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
+            <div className="text-[9px] text-[#888] mb-0.5">回測區間</div>
+            <div className="text-[10px] font-bold text-gray-200">{rollingStats.startDate.slice(2)} ~ {rollingStats.endDate.slice(2)}</div>
+          </div>
+        </div>
+        ) : showSleeve && sleeveStats ? (
         <div className="grid grid-cols-3 gap-1">
           <div className="bg-black/45 p-1.5 rounded-sm text-center border border-slate-800">
             <div className="text-[9px] text-[#888] mb-0.5">總收益率（雙袖）</div>
@@ -343,7 +397,11 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
         </>
         )}
 
-        {showSleeve ? (
+        {showRolling ? (
+        <div className="text-[10px] text-center text-gray-500 mt-1.5">
+          滾動版（獨立模式，唔改預設90/10執行）｜起步買20%＋每月池內供款1.5%（100萬計15,000）共36個月鎖定分注，跌勢／高區間／高過均價停供｜解鎖後四指標（RSI／MACD／彩帶／保力加）高位合一兼賣價高過平均成本先分段沽，低位再投入｜三走勢目標倉位：橫行60%／向下20%（按波幅縮放），向上唔追買｜訊號次日開市・單邊0.25%・碎股・派息隱含喺調整價（冇逐次現金派息，高息港股誤差可以好大）
+        </div>
+        ) : showSleeve ? (
         <div className="text-[10px] text-center text-gray-500 mt-1.5">
           雙袖90/10版｜90%核心跟 V2 大方向（奇點狀態 OR 月線 10 個月均線＋兩日確認）定目標 frac（唔再係全入/全出：方向向下時提煉零件可提前入場 50–83.75%，滿倉曾升≥50%後回吐一半封頂 25–50%）・沽出層：頂確認（背馳路／月線 MACD 路）＋奇點沽出觸發＋趨勢閘 A → 次日全出・定時 15 個交易日買回（期間方向轉下就唔入）・10% T 袖全注單腿（入場優先：引擎＞AT＞BK＞GSPT＞低吸＞峰度；同日收市價成交假設，訊號用全日數據，唔保證實盤可複製；vol085 回踩閘；BK入場閘：上次盈利BK沽價×1.11以內先准再入）・除AT沽出線同BK REB underwater出場（REB買入、持有≥38棒、蝕≥19%、峰值升幅≤5.5%、非S4，同日收市全沽）外無價格止蝕（AT最長60棒、BK／GSPT／峰度最長90棒、低吸賣1／止賺+15%／最長60棒，CONF腿另有回吐出場全沽）・T沽出全沽唔跟經典45%・單邊 0.25%・兩袖各自複利、唔互相撥款・四合一面板參考總分唔揸開關（方向由均線／奇點兩柱定）
         </div>
@@ -353,7 +411,7 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
         </div>
         )}
 
-        {!showSleeve && (<>
+        {!showSleeve && !showRolling && (<>
         {/* 整合於決策中樞底部的雙核回測交易紀錄 */}
         <div className="mt-3 pt-2.5 border-t border-slate-800">
           <div className="flex items-center justify-between mb-1.5">
@@ -502,6 +560,35 @@ export const SignalAndStatsArea: React.FC<SignalAndStatsAreaProps> = ({
               <div className="text-slate-500 text-center py-4 text-xs">
                 雙袖版未有成交紀錄...
               </div>
+            )}
+          </div>
+        </div>
+        )}
+        {showRolling && rollingResult && (
+        <div className="mt-3 pt-2.5 border-t border-slate-800">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-xs font-bold text-amber-400">📜 滾動版帳本（獨立模式・上下滑動檢視）</span>
+            <span className="text-[11px] text-slate-400">共 {rollingResult.logs.length} 筆滾動版成交</span>
+          </div>
+          <div className="max-h-[520px] min-h-[450px] overflow-y-auto pr-1 space-y-1.5 overscroll-contain">
+            {rollingResult.logs.length > 0 ? (
+              [...rollingResult.logs].reverse().map((log, idx) => (
+                <div key={idx} className="text-xs p-2 rounded bg-slate-800/80 border border-slate-700/60 flex flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center flex-wrap gap-1.5 min-w-0">
+                      <span className="text-slate-400 font-mono text-[10.5px]">[決策 {log.signalDate} ➔ 成交 {log.date}]</span>
+                      <span className={`font-bold ${log.side === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>{log.actionLabel} {log.shares.toLocaleString()}股</span>
+                    </div>
+                    <div className="font-mono text-[11px] shrink-0"><span className="text-slate-200">@ ${log.price.toFixed(2)}</span></div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                    <span className="truncate">觸發依據：{log.reasonLabel}</span>
+                    <span className="shrink-0">操作後持倉：{log.holdingAfter.toLocaleString()} 股</span>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-slate-500 text-center py-4 text-xs">滾動版未有成交紀錄...</div>
             )}
           </div>
         </div>
