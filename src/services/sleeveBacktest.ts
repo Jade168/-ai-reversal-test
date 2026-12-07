@@ -7,6 +7,7 @@
 import { buildFullPuzzleTimeline, OverlayPoint, PuzzleVerdict } from './puzzleDecisionEngine';
 import { RawKline } from '../types/quant';
 import { computeConfluenceSeries } from './confluence';
+import { computeTwoLayerV2 } from './twoLayerV2'; // v18 落地：E4-solo 訊號源
 
 const FEE = 0.0025;
 
@@ -177,6 +178,15 @@ function simCoreFrac(
 }
 
 // ── 做 T／反彈袖（照 sell-gate-test S1）───────────────────────────────────────
+// v18 落地移植（工作區引擎 E4SoloCfg 最小版）：只支援 A_D／S-R7 需要嘅 exit／frac／block。
+// block 經 e4solo.block 傳入（cold5＋X2＋S1 範圍＋R7，全部由 e4Gate.ts 函數計出）。
+interface E4SoloCfg {
+  exit: 'tp05' | 'tpDecay' | 'tpDecayF' | 'tpDecayL' | 'tpDecayH';
+  frac: number;
+  sConfirm?: number;
+  lConfirm?: number;
+  block?: boolean[];
+}
 function simTSleeveMA(
   bars: SleeveBar[],
   verdictsByIdx: (PuzzleVerdict | null)[],
@@ -209,11 +219,20 @@ function simTSleeveMA(
   // T-leg giveback exit (2026-12-04 round8, only 10% T): conf legs gain>=50%
   // then close falls >=50% from peak within 90 bars -> sell all same close,
   // same leg cannot rebuy for 90 bars.
-  tGivebackExit = false
+  tGivebackExit = false,
+  // v18 落地：E4-solo 平行細倉（default-off；null 即原版行為一字不差）
+  e4solo: E4SoloCfg | null = null,
+  e4soloBuy: boolean[] | null = null,
+  // _e4soloAtr 由 computeTwoLayerV2 傳入（per-entry ATR 止賺變體用），A_D／S-R7 唔用，留低做接口。
+  _e4soloAtr: (number | null)[] | null = null
 ): SleeveSimResult {
   const n = bars.length;
   let cash = initial;
   let shares = 0;
+  // v18 落地：E4-solo 平行倉（動態共享現金；買入嗰刻用剩餘現金嘅 frac；主倉優先）
+  const e4soloOn = e4solo != null && e4soloBuy != null;
+  const e4tp = e4solo == null ? 0 : e4solo.exit === 'tp05' || e4solo.exit === 'tpDecay' || e4solo.exit === 'tpDecayF' || e4solo.exit === 'tpDecayL' || e4solo.exit === 'tpDecayH' ? 0.05 : 0;
+  let e4Shares = 0, e4Entry = 0, e4BuyIdx = -1;
   let posMode: 'T' | 'REB' | null = null;
   let buyIdx = -1;
   let pending: { side: 'BUY' | 'SELL'; signal: string; mode: 'T' | 'REB'; signalIdx: number } | null = null;
@@ -241,6 +260,17 @@ function simTSleeveMA(
   const BUY_SIGNALS = new Set(['GOLDEN_BUY', 'BULL_DIP_BUY']);
   const SELL_SIGNALS_T = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR', 'WEEKLY_BREAK_TRIM']);
   const SELL_SIGNALS_REB = new Set(['PARTIAL_PROFIT', 'FULL_CLEAR']);
+  // v18 落地：E4 買入（block 閘經 e4solo.block 傳入；主倉買賣之後先處理，主倉優先攞現金）
+  const tryE4Buy = (i: number, close: number): void => {
+    if (!e4soloOn || e4Shares !== 0 || e4soloBuy == null || !e4soloBuy[i]) return;
+    if (e4solo?.block != null && e4solo.block[i] === true) return;
+    const sh = Math.floor((e4solo!.frac * cash) / (close * (1 + FEE)));
+    if (sh > 0) {
+      cash -= sh * close * (1 + FEE);
+      e4Shares = sh; e4Entry = close; e4BuyIdx = i;
+      trades.push({ idx: i, signalIdx: i, execKind: 'same-close', date: bars[i].date, side: 'BUY', price: close, shares: sh, signal: 'V2_E4SOLO', mode: 'T' });
+    }
+  };
   for (let i = 0; i < n; i++) {
     const o = bars[i].o;
     if (pending !== null) {
@@ -369,6 +399,32 @@ function simTSleeveMA(
           if (!fillBuyNow(leg.signal, mode)) pending = { side: 'BUY', signal: leg.signal, mode, signalIdx: i };
         }
       }
+    }
+    // v18 落地：E4-solo 只行自己出口（TP／tpDecay），唔行任何引擎出口；沽出資金返去共享現金池。
+    if (e4soloOn) {
+      if (e4Shares > 0 && i > e4BuyIdx) {
+        const holdBars = i - e4BuyIdx;
+        // tpDecay（照抄工作區 v16）：60/180/360 棒 → 3%/1.5%/0.5%；
+        // F 40/120/240 棒、L 2%/1%/0.5%、H 4%/2%/1%；閾值永遠 >0，唔會蝕住沽。
+        const tpNow = e4solo!.exit === 'tpDecay'
+          ? holdBars < 60 ? 0.05 : holdBars < 180 ? 0.03 : holdBars < 360 ? 0.015 : 0.005
+          : e4solo!.exit === 'tpDecayF'
+            ? holdBars < 40 ? 0.05 : holdBars < 120 ? 0.03 : holdBars < 240 ? 0.015 : 0.005
+            : e4solo!.exit === 'tpDecayL'
+              ? holdBars < 60 ? 0.05 : holdBars < 180 ? 0.02 : holdBars < 360 ? 0.01 : 0.005
+              : e4solo!.exit === 'tpDecayH'
+                ? holdBars < 60 ? 0.05 : holdBars < 180 ? 0.04 : holdBars < 360 ? 0.02 : 0.01
+                : e4tp;
+        let why: string | null = null;
+        if (tpNow > 0 && close >= e4Entry * (1 + tpNow)) why = tpNow === 0.05 ? 'V2_E4SOLO_TP05' : 'V2_E4SOLO_TP';
+        if (why) {
+          cash += e4Shares * close * (1 - FEE);
+          trades.push({ idx: i, signalIdx: i, execKind: 'same-close', date: bars[i].date, side: 'SELL', price: close, shares: e4Shares, signal: why, mode: 'T' });
+          e4Shares = 0; e4Entry = 0; e4BuyIdx = -1;
+        }
+      }
+      tryE4Buy(i, close);
+      equity[i] = cash + shares * close + e4Shares * close;
     }
   }
   return { equity, trades, finalEquity: equity[n - 1], finalShares: shares, pending: pending ? { side: pending.side, signal: pending.signal } : null, openBuy, buyIdx };
@@ -1820,7 +1876,7 @@ export function runSleeveBacktest(
   klines: RawKline[],
   initialCapital = 1_000_000,
   // Production opts: sameDayCloseBuy + bullDipGate vol085 + confMode atRsiBuy-A+bkNoVCP + bkExit max90.
-  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean; bopCoreHalf?: boolean; ndurCoreHalf?: boolean; ppoCoreHalf?: boolean; gbCoreProtect?: boolean; guppyCoreHalf?: boolean; updayCoreHalf?: boolean; kratioCoreHalf?: boolean; kernelCoreHalf?: boolean; condNew4Frac?: boolean; tGivebackExit?: boolean } = {}
+  opts: { sameDayCloseBuy?: boolean; bullDipGate?: 'off' | 'vol085'; confMode?: 'off' | 'atRsiBuy-A+bkNoVCP'; bkExit?: 'off' | 'max90'; gsptD70?: boolean; qdbTp15?: boolean; wtCoreHalf?: boolean; idnrCoreHalf?: boolean; uoCoreHalf?: boolean; ergCoreHalf?: boolean; skewCoreHalf?: boolean; nkurtT?: boolean; chanCoreHalf?: boolean; bopCoreHalf?: boolean; ndurCoreHalf?: boolean; ppoCoreHalf?: boolean; gbCoreProtect?: boolean; guppyCoreHalf?: boolean; updayCoreHalf?: boolean; kratioCoreHalf?: boolean; kernelCoreHalf?: boolean; condNew4Frac?: boolean; tGivebackExit?: boolean; e4solo?: { exit: 'tp05' | 'tpDecay' | 'tpDecayF' | 'tpDecayL' | 'tpDecayH'; frac: number; sConfirm?: number; lConfirm?: number; block?: boolean[] } } = {}
 ): SleeveBacktestResult {
   // 正規化：日期截到 YYYY-MM-DD、剔走無效棒、按日期升序（同研究管線輸入一致）
   const bars: SleeveBar[] = (klines ?? [])
@@ -2019,6 +2075,8 @@ export function runSleeveBacktest(
     confMaxHold = 60;
     if (opts.bkExit === 'max90') { confSell2MaxHold = 90; confSell2EngineExit = false; }
   }
+  // v18 落地：E4-solo 訊號（就算主倉唔開任何 v2 腿都要計 e4Buy／atr）
+  const e4soloRaw = opts.e4solo != null ? computeTwoLayerV2(bars as any, closes, { sConfirm: opts.e4solo!.sConfirm, lConfirm: opts.e4solo!.lConfirm }) : null;
   const tSleeve = simTSleeveMA(
     bars,
     verdictsByIdx,
@@ -2040,7 +2098,10 @@ export function runSleeveBacktest(
     opts.qdbTp15 === true ? qdbArrays(bars, overlaysByIdx).buy : null,
     opts.qdbTp15 === true ? qdbArrays(bars, overlaysByIdx).sell : null,
     opts.nkurtT === true ? nkurtBuyArray(bars, overlaysByIdx, verdictsByIdx) : null,
-    opts.tGivebackExit === true
+    opts.tGivebackExit === true,
+    opts.e4solo ?? null,
+    e4soloRaw != null ? e4soloRaw.e4Buy : null,
+    e4soloRaw != null ? e4soloRaw.atr : null
   );
   const comb = bars.map((_, i) => core.equity[i] + tSleeve.equity[i]);
 

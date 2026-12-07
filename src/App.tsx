@@ -45,7 +45,8 @@ import {
   buildLocalAnalysisInput,
   evaluateLocalExpertSummary
 } from './services/localQuantAnalyst';
-import { runSleeveBacktest, SleeveBacktestResult } from './services/sleeveBacktest';
+import { SleeveBacktestResult } from './services/sleeveBacktest';
+import { runSleeveWithE4 } from './services/e4Deploy';
 import { runRollingBacktest, RollingBacktestResult } from './services/rollingBacktest';
 import { appendChatMessage } from './services/chatLog';
 
@@ -340,11 +341,11 @@ export const App: React.FC = () => {
       setTradeLogs(logs);
 
       // 雙袖版回測（2026-11-22 最終方案）：同現行版並存、獨立計算；出錯只會冇咗雙袖版，唔影響現行版
-      // 2026-12-02 推送 ATBK（T 袖重煉候選）：收市即買＋BULL_DIP 量縮閘 vol085＋AlphaTrend RSI A版＋BK-noVCP，
-      // 本地回測 T 袖總利潤 $5,021,310 → $54,475,359（+985%），逐隻 8/8 全贏原版，核心袖不變。
-      // 舊版還原：將下面 opts 改返 {} 即可。
+      // 2026-12-08 推送 S-R7（E4 獨立細倉＋衰減止賺 tpDecay，frac 0.75）：
+      // 落地批收市 T 袖 +$50,004,937，三組 8/8、9/10、6/6，核心袖不變。
+      // 舊版還原：將下面一行換返 runSleeveBacktest(dailyKlinesForTfdr, fund, {...23 opts...}) 即可。
       try {
-        const sleeve = runSleeveBacktest(dailyKlinesForTfdr, fund, { sameDayCloseBuy: true, bullDipGate: 'vol085', confMode: 'atRsiBuy-A+bkNoVCP', bkExit: 'max90', gsptD70: true, qdbTp15: true, wtCoreHalf: true, idnrCoreHalf: true, uoCoreHalf: true, ergCoreHalf: true, skewCoreHalf: true, nkurtT: true, chanCoreHalf: true, bopCoreHalf: true, ndurCoreHalf: true, ppoCoreHalf: true, gbCoreProtect: true, guppyCoreHalf: true, updayCoreHalf: true, kratioCoreHalf: true, kernelCoreHalf: true, condNew4Frac: true, tGivebackExit: true });
+        const sleeve = runSleeveWithE4(dailyKlinesForTfdr, fund, sym);
         setSleeveResult(sleeve);
         try { setRollingResult(runRollingBacktest(dailyKlinesForTfdr, fund, sleeve)); } catch (rollingErr) { console.warn('Rolling backtest error:', rollingErr); setRollingResult(null); }
       } catch (sleeveErr) {
