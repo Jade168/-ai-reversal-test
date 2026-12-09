@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: bake-data
@@ -30,6 +31,7 @@ jobs:
         run: node scripts/bake-data.mjs
 
       - name: Commit & push if changed
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -42,3 +44,10 @@ jobs:
           # 防撞 Peter 自己嘅 push：push 前先 rebase，撞咗重試一次
           git pull --rebase origin main
           git push origin main || { git pull --rebase origin main; git push origin main; }
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger deploy if data changed
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
