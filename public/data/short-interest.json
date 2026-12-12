@@ -1,7 +1,7 @@
 {
  "status": "ok",
  "displayOnly": true,
- "updatedAt": "2026-12-12T00:20:07.715Z",
+ "updatedAt": "2026-12-12T12:28:32.409Z",
  "finraSettlementDate": "2026-11-30",
  "candidatePool": "Yahoo screener 按沽空佔流通股同佔已發行股數各頭100隻合併 142 隻（美國上市、3個月平均成交股數>=100,000只作流動性門檻、市值>=US$50m），用拆股調整後沽空股數 ÷ 已發行股數重新計百分比",
  "balancedMethod": "市值頭50大之中（有效 50 隻，唔同頭三名重複）；突增門檻：FINRA今期沽空股數較上期增幅>=25% 而且沽空佔已發行股數上升>=0.5個百分點，符合 0 隻，冇符合就唔硬湊；綜合分 = 最新成交額（美元金額，唔係成交股數）百分位排名×50% + 沽空增幅百分位排名×25% + 沽空佔已發行股數%百分位排名×25%（百分位以市值頭50大有效池計）",
@@ -100,7 +100,7 @@
    "changePercent": -6.94,
    "averageDailyVolume": 41631227,
    "daysToCover": 5.59,
-   "floatShares": 548444592,
+   "floatShares": 548403191,
    "sharesOutstanding": 598261162,
    "yahooSharesOutstanding": 598261162,
    "splitAdjustment": null,
