@@ -1,28 +1,404 @@
 {
  "status": "ok",
  "displayOnly": true,
- "updatedAt": "2026-12-24T03:39:59.342Z",
- "finraSettlementDate": "2026-11-30",
- "candidatePool": "Yahoo screener 按沽空佔流通股同佔已發行股數各頭100隻合併 142 隻（美國上市、3個月平均成交股數>=100,000只作流動性門檻、市值>=US$50m），用拆股調整後沽空股數 ÷ 已發行股數重新計百分比",
- "balancedMethod": "市值頭50大之中（有效 50 隻，唔同頭三名重複）；突增門檻：FINRA今期沽空股數較上期增幅>=25% 而且沽空佔已發行股數上升>=0.5個百分點，符合 0 隻，冇符合就唔硬湊；綜合分 = 最新成交額（美元金額，唔係成交股數）百分位排名×50% + 沽空增幅百分位排名×25% + 沽空佔已發行股數%百分位排名×25%（百分位以市值頭50大有效池計）",
+ "updatedAt": "2026-12-26T03:18:54.703Z",
+ "finraSettlementDate": "2026-12-15",
+ "candidatePool": "Yahoo screener 按沽空佔流通股同佔已發行股數各頭100隻合併 143 隻（美國上市、3個月平均成交股數>=100,000只作流動性門檻、市值>=US$50m），用拆股調整後沽空股數 ÷ 已發行股數重新計百分比",
+ "balancedMethod": "市值頭50大之中（有效 50 隻，唔同頭三名重複）；突增門檻：FINRA今期沽空股數較上期增幅>=25% 而且沽空佔已發行股數上升>=0.5個百分點，符合 1 隻，冇符合就唔硬湊；綜合分 = 最新成交額（美元金額，唔係成交股數）百分位排名×50% + 沽空增幅百分位排名×25% + 沽空佔已發行股數%百分位排名×25%（百分位以市值頭50大有效池計）",
  "balancedThreshold": {
   "minChangePercent": 25,
   "minPercentagePointIncrease": 0.5
  },
- "balancedPoolSize": 0,
+ "balancedPoolSize": 1,
  "largeCapCandidateCount": 50,
  "largeCapValidCount": 50,
  "largeCapExcluded": [],
- "candidateCount": 142,
- "excludedCount": 2,
+ "candidateCount": 143,
+ "excludedCount": 96,
  "excluded": [
   {
-   "symbol": "LKNCY",
+   "symbol": "CAN",
    "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
   },
   {
    "symbol": "BV",
    "reason": "流通股大過已發行股數，疑似分母錯誤"
+  },
+  {
+   "symbol": "QMCO",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "METC",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "HTZ",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "LCID",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "FLNC",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "GRPN",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "SHOE",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "BETR",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "IIIV",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "XRX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CLSK",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "WYFI",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "MNRO",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "TRIP",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "WGS",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CAR",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "PCT",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "TMDX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "MMED",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "NRC",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CHTR",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CSIQ",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "LKNCY",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "MARA",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ONDS",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "DBX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ULCC",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CAKE",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "EOSE",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "NTLA",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "AFYA",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "VELO",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "HPK",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ANAB",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "BYND",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "FLWS",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "LENZ",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "NNE",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "BEAM",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "PLAY",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "SERV",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "BTDR",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "RUN",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "QUBT",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "SOUN",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "QDEL",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "NGNE",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "OCGN",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "NAVI",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "WULF",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "REPL",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "AKTS",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "JBLU",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "GO",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "NVAX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "INBX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CAPR",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CELC",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "IREN",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CCCC",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "UPST",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CRWV",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "IMRX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "FCEL",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "NUAI",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "AXTI",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "GLUE",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "AQST",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "INDI",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "JACK",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ASTS",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "NRXP",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "QBTS",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "OPEN",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "TNGX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "EDIT",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ABEO",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ENVX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CBRL",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "APLD",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "HIVE",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "PLUG",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "VUZI",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "CORZ",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "RXRX",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ALT",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "RCAT",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "EVGO",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "FDMT",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "LXEO",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ALMU",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "AAOI",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "ARRY",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
+  },
+  {
+   "symbol": "OLMA",
+   "reason": "Yahoo 沽空股數日期同 FINRA 結算日唔同"
   }
  ],
  "topByOutstanding": [
@@ -30,88 +406,118 @@
    "symbol": "WOLF",
    "name": "Wolfspeed, Inc.",
    "exchange": "A",
-   "price": 27.16,
-   "latestVolume": 1966352,
-   "latestVolumeDate": "2026-12-23",
-   "dollarVolume": 53406120.32,
-   "marketCap": 1455283840,
+   "price": 26.89,
+   "latestVolume": 878681,
+   "latestVolumeDate": "2026-12-24",
+   "dollarVolume": 23627732.09,
+   "marketCap": 1440816768,
    "marketCapRank": null,
-   "sharesShort": 30514096,
-   "finraSharesShort": 30514096,
-   "yahooSharesShort": 30514096,
-   "yahooShortDate": "2026-11-30",
-   "previousSharesShort": 29265785,
-   "changePercent": 4.27,
-   "averageDailyVolume": 2878493,
-   "daysToCover": 10.6,
+   "sharesShort": 30433963,
+   "finraSharesShort": 30433963,
+   "yahooSharesShort": 30433963,
+   "yahooShortDate": "2026-12-15",
+   "previousSharesShort": 30514096,
+   "changePercent": -0.26,
+   "averageDailyVolume": 2301121,
+   "daysToCover": 13.23,
    "floatShares": 31263954,
    "sharesOutstanding": 53581878,
    "yahooSharesOutstanding": 53581878,
    "splitAdjustment": null,
    "excludedReason": null,
-   "shortPercentFloat": 97.6,
-   "shortPercentOutstanding": 56.95,
-   "previousShortPercentOutstanding": 54.62,
-   "shortPercentPointIncrease": 2.33
+   "shortPercentFloat": 97.35,
+   "shortPercentOutstanding": 56.8,
+   "previousShortPercentOutstanding": 56.95,
+   "shortPercentPointIncrease": -0.15
   },
   {
-   "symbol": "XRX",
-   "name": "Xerox Holdings Corporation",
-   "exchange": "R",
-   "price": 1.165,
-   "latestVolume": 41462609,
-   "latestVolumeDate": "2026-12-23",
-   "dollarVolume": 48303939.485,
-   "marketCap": 164210096,
+   "symbol": "OXM",
+   "name": "Oxford Industries, Inc.",
+   "exchange": "A",
+   "price": 23.77,
+   "latestVolume": 385942,
+   "latestVolumeDate": "2026-12-24",
+   "dollarVolume": 9173841.34,
+   "marketCap": 356446816,
    "marketCapRank": null,
-   "sharesShort": 58451144,
-   "finraSharesShort": 58451144,
-   "yahooSharesShort": 58451144,
-   "yahooShortDate": "2026-11-30",
-   "previousSharesShort": 52308175,
-   "changePercent": 11.74,
-   "averageDailyVolume": 10583455,
-   "daysToCover": 5.52,
-   "floatShares": 121346514,
-   "sharesOutstanding": 140952877,
-   "yahooSharesOutstanding": 140952877,
+   "sharesShort": 5766902,
+   "finraSharesShort": 5766902,
+   "yahooSharesShort": 5766902,
+   "yahooShortDate": "2026-12-15",
+   "previousSharesShort": 5166622,
+   "changePercent": 11.62,
+   "averageDailyVolume": 1281383,
+   "daysToCover": 4.5,
+   "floatShares": 14306459,
+   "sharesOutstanding": 14995659,
+   "yahooSharesOutstanding": 14995659,
    "splitAdjustment": null,
    "excludedReason": null,
-   "shortPercentFloat": 48.17,
-   "shortPercentOutstanding": 41.47,
-   "previousShortPercentOutstanding": 37.11,
-   "shortPercentPointIncrease": 4.36
+   "shortPercentFloat": 40.31,
+   "shortPercentOutstanding": 38.46,
+   "previousShortPercentOutstanding": 34.45,
+   "shortPercentPointIncrease": 4.01
   },
   {
-   "symbol": "ONDS",
-   "name": "Ondas Inc",
-   "exchange": "R",
-   "price": 4.7,
-   "latestVolume": 35491268,
-   "latestVolumeDate": "2026-12-23",
-   "dollarVolume": 166808959.6,
-   "marketCap": 2811827456,
+   "symbol": "RH",
+   "name": "RH",
+   "exchange": "A",
+   "price": 56.89,
+   "latestVolume": 820837,
+   "latestVolumeDate": "2026-12-24",
+   "dollarVolume": 46697416.93,
+   "marketCap": 1077143424,
    "marketCapRank": null,
-   "sharesShort": 232811737,
-   "finraSharesShort": 232811737,
-   "yahooSharesShort": 232811737,
-   "yahooShortDate": "2026-11-30",
-   "previousSharesShort": 250164639,
-   "changePercent": -6.94,
-   "averageDailyVolume": 41631227,
-   "daysToCover": 5.59,
-   "floatShares": 548403191,
-   "sharesOutstanding": 598261162,
-   "yahooSharesOutstanding": 598261162,
+   "sharesShort": 6384395,
+   "finraSharesShort": 6384395,
+   "yahooSharesShort": 6384395,
+   "yahooShortDate": "2026-12-15",
+   "previousSharesShort": 4798753,
+   "changePercent": 33.04,
+   "averageDailyVolume": 2684820,
+   "daysToCover": 2.38,
+   "floatShares": 15943577,
+   "sharesOutstanding": 18933791,
+   "yahooSharesOutstanding": 18933791,
    "splitAdjustment": null,
    "excludedReason": null,
-   "shortPercentFloat": 42.45,
-   "shortPercentOutstanding": 38.91,
-   "previousShortPercentOutstanding": 41.82,
-   "shortPercentPointIncrease": -2.91
+   "shortPercentFloat": 40.04,
+   "shortPercentOutstanding": 33.72,
+   "previousShortPercentOutstanding": 25.34,
+   "shortPercentPointIncrease": 8.38
   }
  ],
- "balanced": [],
+ "balanced": [
+  {
+   "symbol": "ANT",
+   "name": "Anthropic, PBC",
+   "exchange": "R",
+   "price": 157.05,
+   "latestVolume": 104027107,
+   "latestVolumeDate": "2026-12-24",
+   "dollarVolume": 16337457154.35,
+   "marketCap": 2099231326208,
+   "marketCapRank": 8,
+   "sharesShort": 196307913,
+   "finraSharesShort": 196307913,
+   "yahooSharesShort": 109931786,
+   "yahooShortDate": "2026-11-30",
+   "previousSharesShort": 109931786,
+   "changePercent": 78.57,
+   "averageDailyVolume": 133925000,
+   "daysToCover": 1.47,
+   "floatShares": 224034042,
+   "sharesOutstanding": 13366642274,
+   "yahooSharesOutstanding": 7730103996,
+   "splitAdjustment": null,
+   "excludedReason": null,
+   "shortPercentFloat": 87.62,
+   "shortPercentOutstanding": 1.47,
+   "previousShortPercentOutstanding": 0.82,
+   "shortPercentPointIncrease": 0.65,
+   "balancedScore": 90.8
+  }
+ ],
  "sources": {
   "sharesShort": "FINRA consolidated short interest（每月兩次，第七個工作天公布）",
   "sharesOutstanding": "Yahoo Finance impliedSharesOutstanding（市值口徑）；拆股後用 Yahoo 調整後 sharesShort 同口徑",
